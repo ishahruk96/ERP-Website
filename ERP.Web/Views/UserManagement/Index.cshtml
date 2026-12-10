@@ -1,0 +1,686 @@
+﻿<!-- Views/UserManagement/Index.cshtml -->
+@{
+    ViewBag.Title = "User Management";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .pagination-btn {
+        padding: 0.375rem 0.75rem;
+        border: 1px solid #d1d5db;
+        border-radius: 0.375rem;
+        background-color: white;
+        color: #374151;
+        font-size: 0.875rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+
+        .pagination-btn:hover:not(:disabled) {
+            background-color: #f3f4f6;
+            border-color: #9ca3af;
+        }
+
+        .pagination-btn.active {
+            background-color: #111827;
+            color: white;
+            border-color: #111827;
+        }
+
+        .pagination-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background-color: #f3f4f6;
+        }
+
+    .new-user-btn {
+        background-color: #16a34a;
+        transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+        .new-user-btn:hover {
+            background-color: #15803d;
+            box-shadow: 0 6px 14px rgba(22, 163, 74, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .new-user-btn:active {
+            background-color: #166534;
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+        }
+
+    .badge-role {
+        padding: 4px 12px;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+
+    .badge-superadmin {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .badge-orgadmin {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .badge-user {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .badge-active {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .badge-inactive {
+        background: #e5e7eb;
+        color: #374151;
+    }
+
+    /* Modal Overlay */
+    .modal-bg {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 50;
+        padding: 1rem;
+        overflow-y: auto;
+    }
+
+        .modal-bg.hidden {
+            display: none;
+        }
+
+    .modal-card {
+        background: #fff;
+        border-radius: 0.75rem;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        width: 100%;
+        max-width: 48rem;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .modal-card-sm {
+        max-width: 24rem;
+    }
+</style>
+
+<div class="container mx-auto px-4 py-8">
+    <!-- Header Section -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4">
+        <div class="flex items-center justify-between flex-wrap gap-3">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">User Management</h1>
+                <p class="text-sm text-gray-500 mt-1">Manage users, roles, and permissions</p>
+            </div>
+            <button onclick="showAddUserModal()" class="new-user-btn inline-flex items-center gap-2 px-5 py-2 text-white text-sm font-medium rounded-lg">
+                <span class="text-lg leading-none">+</span> NEW USER
+            </button>
+        </div>
+    </header>
+
+    <!-- Filter Section -->
+    <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6 shadow-sm">
+        <div class="flex flex-wrap gap-4 items-end">
+            <div class="flex flex-col w-[220px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">Search</label>
+                <input type="text" id="searchText" placeholder="Name, email, phone..." class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition" />
+            </div>
+            <div class="flex flex-col w-[160px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">Role</label>
+                <select id="roleFilter" class="h-10 border border-gray-300 rounded-lg px-2 text-sm outline-none focus:border-gray-500 transition">
+                    <option value="">All Roles</option>
+                    <option value="SuperAdmin">Super Admin</option>
+                    <option value="OrgAdmin">Org Admin</option>
+                    <option value="User">User</option>
+                </select>
+            </div>
+            <div class="flex flex-col w-[160px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">Status</label>
+                <select id="statusFilter" class="h-10 border border-gray-300 rounded-lg px-2 text-sm outline-none focus:border-gray-500 transition">
+                    <option value="">All</option>
+                    <option value="true">Active</option>
+                    <option value="false">Inactive</option>
+                </select>
+            </div>
+            <div class="flex flex-col w-[100px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">Page Size</label>
+                <select id="pageSize" class="h-10 border border-gray-300 rounded-lg px-2 text-sm outline-none focus:border-gray-500 transition">
+                    <option value="10">10 / page</option>
+                    <option value="25" selected>25 / page</option>
+                    <option value="50">50 / page</option>
+                </select>
+            </div>
+            <div class="flex flex-col justify-end">
+                <label class="text-xs font-medium text-gray-600 mb-1 invisible">Action</label>
+                <button onclick="loadUsers()" class="h-10 bg-white border border-gray-300 text-gray-700 px-4 rounded-md hover:bg-gray-50 shadow-sm text-sm font-medium transition">
+                    Filter
+                </button>
+            </div>
+            <div class="flex flex-col justify-end">
+                <label class="text-xs font-medium text-gray-600 mb-1 invisible">Action</label>
+                <button onclick="resetFilters()" class="h-10 bg-white border border-gray-300 text-gray-700 px-4 rounded-md hover:bg-gray-50 shadow-sm text-sm font-medium transition">
+                    Reset Filters
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Users List -->
+    <div id="usersContainer">
+        <div class="flex flex-col items-center justify-center py-12">
+            <svg class="animate-spin h-8 w-8 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="mt-4 text-gray-600 font-medium">Loading users...</p>
+        </div>
+    </div>
+
+    <!-- Pagination Footer -->
+    <div id="paginationContainer" class="bg-white rounded-lg shadow-sm border border-gray-200 px-4 py-4 flex flex-col md:flex-row md:justify-between md:items-center gap-3 mt-6">
+        <div id="paginationInfo" class="text-sm text-gray-600"></div>
+        <div id="paginationControls" class="flex items-center gap-1 flex-wrap"></div>
+    </div>
+</div>
+
+<!-- User Add/Edit Modal -->
+<div id="userModal" class="modal-bg hidden">
+    <div class="modal-card">
+        <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+            <h3 id="modalTitle" class="text-lg font-bold text-gray-900">User Details</h3>
+            <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 transition" aria-label="Close">&times;</button>
+        </div>
+        <div id="modalContent" class="p-6 overflow-y-auto"></div>
+    </div>
+</div>
+
+<!-- Custom Confirm Modal (Delete/Activate/Deactivate) -->
+<div id="confirmModal" class="modal-bg hidden">
+    <div class="modal-card modal-card-sm text-center p-6">
+        <h2 id="confirmModalTitle" class="text-lg font-semibold text-gray-900 mb-2">Confirm Action</h2>
+        <p id="confirmModalMessage" class="text-sm text-gray-600 mb-1">Are you sure you want to proceed?</p>
+        <p id="confirmModalItemName" class="text-sm font-semibold text-gray-900 mb-4"></p>
+        <div class="flex justify-center gap-3">
+            <button type="button" onclick="closeConfirmModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 text-sm font-medium transition duration-150">
+                Cancel
+            </button>
+            <button type="button" id="confirmModalBtn" onclick="confirmModalAction()" class="text-white px-4 py-2 rounded text-sm font-medium transition duration-150 bg-blue-600 hover:bg-blue-700">
+                Confirm
+            </button>
+        </div>
+    </div>
+</div>
+
+@Html.AntiForgeryToken()
+<script>
+    // Phase 3: every User Management POST carries the anti-forgery token (validated by [ValidateAjaxAntiForgeryToken]).
+    // The layout loads jQuery twice (head and end of body), so the header is set on both instances.
+    (function () {
+        const setToken = () => window.jQuery.ajaxSetup({ headers: { 'RequestVerificationToken': window.jQuery('input[name="__RequestVerificationToken"]').first().val() } });
+        setToken();
+        document.addEventListener('DOMContentLoaded', setToken);
+    })();
+
+    let currentPage = 1, pageSize = 25, totalPages = 1;
+    let confirmCallback = null;
+
+    $(document).ready(function() {
+        loadUsers();
+        $('#searchText').on('keyup', function(e) { if (e.key === 'Enter') { currentPage = 1; loadUsers(); } });
+        $('#roleFilter, #statusFilter, #pageSize').on('change', function() { currentPage = 1; loadUsers(); });
+    });
+
+    function resetFilters() {
+        $('#searchText').val(''); $('#roleFilter').val(''); $('#statusFilter').val('');
+        currentPage = 1; loadUsers();
+    }
+
+    function loadUsers() {
+        const filter = {
+            SearchText: $('#searchText').val() || null,
+            RoleName: $('#roleFilter').val() || null,
+            IsActive: $('#statusFilter').val() ? ($('#statusFilter').val() === 'true') : null,
+            PageNumber: currentPage,
+            PageSize: parseInt($('#pageSize').val()) || 25
+        };
+
+        $('#usersContainer').html(`
+            <div class="flex flex-col items-center justify-center py-12">
+                <svg class="animate-spin h-8 w-8 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="mt-4 text-gray-600 font-medium">Loading users...</p>
+            </div>
+        `);
+
+        $.ajax({
+            url: '@Url.Action("GetUsers", "UserManagement")',
+            type: 'GET',
+            data: filter,
+            success: function(response) {
+                if (response.success) {
+                    renderUsers(response);
+                    renderPagination(response);
+                } else {
+                    $('#usersContainer').html('<div class="bg-white rounded-lg shadow-sm border p-8 text-center text-red-500">' + (response.message || 'Error loading users') + '</div>');
+                }
+            },
+            error: function() {
+                $('#usersContainer').html('<div class="bg-white rounded-lg shadow-sm border p-8 text-center text-red-500">Error loading users</div>');
+            }
+        });
+    }
+
+    function renderUsers(response) {
+        const users = response.data || [];
+        totalPages = response.totalPages || 1;
+
+        if (!users || users.length === 0) {
+            $('#usersContainer').html(`
+                <div class="bg-white rounded-lg shadow-sm border p-8 text-center text-gray-500">
+                    <svg class="h-12 w-12 text-gray-400 mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <p class="text-gray-600">No users found</p>
+                </div>
+            `);
+            return;
+        }
+
+        let html = '';
+        users.forEach(user => {
+            const roleBadge = 'badge-' + (user.RoleName || 'user').toLowerCase();
+            const statusBadge = user.IsActive ? 'badge-active' : 'badge-inactive';
+            const statusText = user.IsActive ? 'Active' : 'Inactive';
+
+            html += `<div class="bg-white rounded-lg border border-gray-200 p-4 mb-3 hover:shadow-md transition duration-150">
+                <div class="flex flex-wrap justify-between gap-4">
+                    <div class="flex-1 min-w-0">
+                        <div class="flex flex-wrap gap-2 items-center">
+                            <span class="font-bold text-gray-900 text-base">${user.FullName || user.UserName}</span>
+                            <span class="text-gray-500 text-sm">${user.UserName}</span>
+                            <span class="badge-role ${roleBadge}">${user.RoleName || 'User'}</span>
+                            <span class="badge-role ${statusBadge}">${statusText}</span>
+                        </div>
+                        <div class="text-sm text-gray-600 mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                            ${user.Email ? `<span class="flex items-center gap-1"><i class="fas fa-envelope text-gray-400"></i> ${user.Email}</span>` : ''}
+                            ${user.Phone ? `<span class="flex items-center gap-1"><i class="fas fa-phone text-gray-400"></i> ${user.Phone}</span>` : ''}
+                            ${user.LastLoginDate ? `<span class="flex items-center gap-1"><i class="fas fa-clock text-gray-400"></i> ${new Date(user.LastLoginDate).toLocaleString()}</span>` : ''}
+                        </div>
+                        ${user.ProjectPermissions && user.ProjectPermissions.length > 0 ? `
+                            <div class="text-xs text-gray-500 mt-2">
+                                <strong class="text-gray-700">Projects:</strong> ${user.ProjectPermissions.filter(p => p.CanView).map(p => p.ProjectName).join(', ')}
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div class="flex items-start gap-2 flex-shrink-0">
+                        <button onclick="editUser('${user.UserId}')" class="inline-flex items-center px-3 py-1.5 border border-blue-500 text-blue-600 hover:bg-blue-50 text-xs font-medium rounded-md transition duration-150">
+                            Edit
+                        </button>
+                        ${user.RoleName !== 'SuperAdmin' ? `
+                            ${user.IsActive ?
+                                `<button onclick="openActionModal('deactivate', '${user.UserId}', '${user.FullName || user.UserName}')" class="inline-flex items-center px-3 py-1.5 border border-red-500 text-red-600 hover:bg-red-50 text-xs font-medium rounded-md transition duration-150">Deactivate</button>` :
+                                `<button onclick="openActionModal('activate', '${user.UserId}', '${user.FullName || user.UserName}')" class="inline-flex items-center px-3 py-1.5 border border-green-500 text-green-600 hover:bg-green-50 text-xs font-medium rounded-md transition duration-150">Activate</button>`
+                            }
+                        ` : ''}
+                    </div>
+                </div>
+            </div>`;
+        });
+        $('#usersContainer').html(html);
+    }
+
+    function renderPagination(response) {
+        const totalCount = response.totalCount || 0;
+        const currentPage = response.pageNumber || 1;
+        const pageSize = response.pageSize || 25;
+        const totalPages = response.totalPages || 1;
+
+        $('#paginationInfo').text(`Showing ${((currentPage - 1) * pageSize) + 1} to ${Math.min(currentPage * pageSize, totalCount)} of ${totalCount} users`);
+
+        let controls = '';
+        const createBtn = (page, label, disabled = false, active = false) => {
+            const base = "pagination-btn";
+            if (active) return `<button class="${base} active">${label}</button>`;
+            if (disabled) return `<button class="${base}" disabled>${label}</button>`;
+            return `<button onclick="goToPage(${page})" class="${base}">${label}</button>`;
+        };
+
+        controls += createBtn(currentPage - 1, "← Prev", currentPage === 1);
+        for (let i = 1; i <= totalPages; i++) {
+            if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+                controls += createBtn(i, i, false, i === currentPage);
+            } else if (i === currentPage - 3 || i === currentPage + 3) {
+                controls += `<span class="px-2 text-gray-500">…</span>`;
+            }
+        }
+        controls += createBtn(currentPage + 1, "Next →", currentPage === totalPages);
+        $('#paginationControls').html(controls);
+    }
+
+    function goToPage(page) {
+        if (page < 1 || page > totalPages || page === currentPage) return;
+        currentPage = page;
+        loadUsers();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Modal Logic
+    function openActionModal(action, userId, userName) {
+        const isDeactivate = action === 'deactivate';
+        const actionText = isDeactivate ? 'Deactivate' : 'Activate';
+
+        document.getElementById('confirmModalTitle').textContent = `${actionText} User`;
+        document.getElementById('confirmModalMessage').textContent = `Are you sure you want to ${action.toLowerCase()} this user?`;
+        document.getElementById('confirmModalItemName').textContent = userName;
+
+        const btn = document.getElementById('confirmModalBtn');
+        btn.textContent = actionText;
+        btn.className = `text-white px-4 py-2 rounded text-sm font-medium transition duration-150 ${isDeactivate ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'}`;
+
+        confirmCallback = async () => {
+            const url = isDeactivate ? '@Url.Action("DeactivateUser", "UserManagement")' : '@Url.Action("ActivateUser", "UserManagement")';
+            $.ajax({
+                url: url,
+                type: 'POST',
+                data: { userId: userId },
+                success: function(response) {
+                    if (response.success) {
+                        loadUsers();
+                        showToast(`User ${action}d successfully`, 'success');
+                    } else {
+                        showToast(response.message || 'Error occurred', 'error');
+                    }
+                },
+                error: function() { showToast('Error processing request', 'error'); }
+            });
+        };
+
+        document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+        document.getElementById('confirmModal').classList.add('hidden');
+        confirmCallback = null;
+    }
+
+    function confirmModalAction() {
+        if (confirmCallback) {
+            const cb = confirmCallback;
+            closeConfirmModal();
+            cb();
+        }
+    }
+
+    function showToast(message, type = 'success') {
+        const toast = document.createElement('div');
+        toast.className = `fixed top-4 right-4 px-6 py-3 rounded-md shadow-lg text-white font-medium z-50 ${type === 'success' ? 'bg-green-600' : 'bg-red-600'}`;
+        toast.innerHTML = `<div class="flex items-center"><span>${message}</span></div>`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+
+    function showAddUserModal() {
+        $('#modalTitle').text('Add New User');
+        $('#modalContent').html(`
+            <form id="userForm">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-xs font-medium text-gray-600 mb-1 block">Username <span class="text-red-500">*</span></label>
+                        <input type="text" id="userName" class="w-full h-10 border border-gray-300 rounded-lg px-3 text-sm focus:border-gray-500 outline-none" required />
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-gray-600 mb-1 block">Email</label>
+                        <input type="email" id="email" class="w-full h-10 border border-gray-300 rounded-lg px-3 text-sm focus:border-gray-500 outline-none" />
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-gray-600 mb-1 block">Password <span class="text-red-500">*</span></label>
+                        <input type="password" id="password" class="w-full h-10 border border-gray-300 rounded-lg px-3 text-sm focus:border-gray-500 outline-none" required />
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-gray-600 mb-1 block">Full Name</label>
+                        <input type="text" id="fullName" class="w-full h-10 border border-gray-300 rounded-lg px-3 text-sm focus:border-gray-500 outline-none" />
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-gray-600 mb-1 block">Phone</label>
+                        <input type="text" id="phone" class="w-full h-10 border border-gray-300 rounded-lg px-3 text-sm focus:border-gray-500 outline-none" />
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-gray-600 mb-1 block">Role</label>
+                        <select id="roleName" class="w-full h-10 border border-gray-300 rounded-lg px-2 text-sm focus:border-gray-500 outline-none">
+                            <option value="User">User</option>
+                            <option value="OrgAdmin">Org Admin</option>
+                            <option value="SuperAdmin">Super Admin</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <label class="text-xs font-medium text-gray-600 mb-1 block">Assign Projects</label>
+                    <div id="projectCheckboxes" class="flex flex-wrap gap-3 mt-2"></div>
+                </div>
+                <div class="mt-6 flex justify-end gap-3 pt-4 border-t border-gray-200">
+                    <button type="button" onclick="closeModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 text-sm font-medium transition">Cancel</button>
+                    <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 text-sm font-medium transition">Create User</button>
+                </div>
+            </form>
+        `);
+
+        $.ajax({
+            url: '@Url.Action("GetProjects", "UserManagement")',
+            type: 'GET',
+            success: function(response) {
+                if (response.success) {
+                    let html = '';
+                    response.data.forEach(p => {
+                        html += `<label class="flex items-center gap-2 text-sm cursor-pointer">
+                            <input type="checkbox" value="${p.ProjectID}" class="project-checkbox w-4 h-4 text-blue-600 rounded" /> ${p.Name}
+                        </label>`;
+                    });
+                    $('#projectCheckboxes').html(html || '<span class="text-gray-500 text-sm">No projects available</span>');
+                }
+            }
+        });
+
+        $('#userForm').on('submit', function(e) {
+            e.preventDefault();
+            const projectIds = [];
+            $('.project-checkbox:checked').each(function() { projectIds.push(parseInt($(this).val())); });
+
+            const data = {
+                UserName: $('#userName').val().trim(),
+                Email: $('#email').val().trim(),
+                Password: $('#password').val(),
+                FullName: $('#fullName').val().trim(),
+                Phone: $('#phone').val().trim(),
+                RoleName: $('#roleName').val(),
+                ProjectIds: projectIds
+            };
+
+            if (!data.UserName || !data.Password) { showToast('Username and Password are required', 'error'); return; }
+
+            $.ajax({
+                url: '@Url.Action("CreateUser", "UserManagement")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                success: function(response) {
+                    if (response.success) {
+                        closeModal();
+                        loadUsers();
+                        showToast('User created successfully', 'success');
+                    }
+                    else { showToast(response.message || 'Error creating user', 'error'); }
+                },
+                error: function() { showToast('Error creating user', 'error'); }
+            });
+        });
+
+        $('#userModal').removeClass('hidden');
+        $('body').css('overflow', 'hidden');
+    }
+
+    function editUser(userId) {
+        $.ajax({
+            url: '@Url.Action("GetUser", "UserManagement")',
+            type: 'GET',
+            data: { id: userId },
+            success: function(response) {
+                if (response.success) {
+                    const user = response.data;
+                    showEditUserModal(user);
+                } else { showToast(response.message || 'Error loading user', 'error'); }
+            },
+            error: function() { showToast('Error loading user', 'error'); }
+        });
+    }
+
+    function showEditUserModal(user) {
+        $('#modalTitle').text('Edit User - ' + user.UserName);
+        $('#modalContent').html(`
+            <form id="editUserForm">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-xs font-medium text-gray-600 mb-1 block">Username</label>
+                        <input type="text" id="editUserName" value="${user.UserName}" disabled class="w-full h-10 border border-gray-300 rounded-lg px-3 text-sm bg-gray-100 text-gray-500 outline-none" />
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-gray-600 mb-1 block">Email</label>
+                        <input type="email" id="editEmail" value="${user.Email || ''}" class="w-full h-10 border border-gray-300 rounded-lg px-3 text-sm focus:border-gray-500 outline-none" />
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-gray-600 mb-1 block">Full Name</label>
+                        <input type="text" id="editFullName" value="${user.FullName || ''}" class="w-full h-10 border border-gray-300 rounded-lg px-3 text-sm focus:border-gray-500 outline-none" />
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-gray-600 mb-1 block">Phone</label>
+                        <input type="text" id="editPhone" value="${user.Phone || ''}" class="w-full h-10 border border-gray-300 rounded-lg px-3 text-sm focus:border-gray-500 outline-none" />
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-gray-600 mb-1 block">Role</label>
+                        <select id="editRoleName" class="w-full h-10 border border-gray-300 rounded-lg px-2 text-sm focus:border-gray-500 outline-none">
+                            <option value="User" ${user.RoleName === 'User' ? 'selected' : ''}>User</option>
+                            <option value="OrgAdmin" ${user.RoleName === 'OrgAdmin' ? 'selected' : ''}>Org Admin</option>
+                            <option value="SuperAdmin" ${user.RoleName === 'SuperAdmin' ? 'selected' : ''}>Super Admin</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-gray-600 mb-1 block">Status</label>
+                        <div class="mt-2">
+                            <span class="badge-role ${user.IsActive ? 'badge-active' : 'badge-inactive'}">${user.IsActive ? 'Active' : 'Inactive'}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <label class="text-xs font-medium text-gray-600 mb-2 block">Project Permissions</label>
+                    <div id="editProjectPermissions" class="space-y-2"></div>
+                </div>
+                <div class="mt-6 flex justify-end gap-3 pt-4 border-t border-gray-200">
+                    <button type="button" onclick="closeModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 text-sm font-medium transition">Cancel</button>
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm font-medium transition">Update Permissions</button>
+                </div>
+            </form>
+        `);
+
+        $.ajax({
+            url: '@Url.Action("GetProjects", "UserManagement")',
+            type: 'GET',
+            success: function(response) {
+                if (response.success) {
+                    let html = '';
+                    response.data.forEach(p => {
+                        const perm = (user.ProjectPermissions || []).find(pp => pp.ProjectId === p.ProjectID);
+                        html += `<div class="border border-gray-200 rounded-lg p-3">
+                            <div class="font-semibold text-sm text-gray-800 mb-2">${p.Name}</div>
+                            <div class="flex flex-wrap gap-4">
+                                <label class="text-sm flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="perm-checkbox w-4 h-4 text-blue-600 rounded" data-project="${p.ProjectID}" data-action="view" ${perm?.CanView ? 'checked' : ''} /> View</label>
+                                <label class="text-sm flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="perm-checkbox w-4 h-4 text-blue-600 rounded" data-project="${p.ProjectID}" data-action="create" ${perm?.CanCreate ? 'checked' : ''} /> Create</label>
+                                <label class="text-sm flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="perm-checkbox w-4 h-4 text-blue-600 rounded" data-project="${p.ProjectID}" data-action="edit" ${perm?.CanEdit ? 'checked' : ''} /> Edit</label>
+                                <label class="text-sm flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="perm-checkbox w-4 h-4 text-blue-600 rounded" data-project="${p.ProjectID}" data-action="delete" ${perm?.CanDelete ? 'checked' : ''} /> Delete</label>
+                                <label class="text-sm flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="perm-checkbox w-4 h-4 text-blue-600 rounded" data-project="${p.ProjectID}" data-action="approve" ${perm?.CanApprove ? 'checked' : ''} /> Approve</label>
+                            </div>
+                        </div>`;
+                    });
+                    $('#editProjectPermissions').html(html || '<span class="text-gray-500 text-sm">No projects available</span>');
+                }
+            }
+        });
+
+        $('#editUserForm').on('submit', function(e) {
+            e.preventDefault();
+            $.ajax({
+                url: '@Url.Action("AssignRole", "UserManagement")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ UserId: user.UserId, RoleId: null }),
+                success: function(response) {
+                    const projectIds = [];
+                    $('.perm-checkbox:checked').each(function() {
+                        const projectId = parseInt($(this).data('project'));
+                        if (!projectIds.includes(projectId)) projectIds.push(projectId);
+                    });
+
+                    let completed = 0;
+                    projectIds.forEach(projectId => {
+                        const perm = {
+                            UserId: user.UserId,
+                            ProjectId: projectId,
+                            CanView: $(`.perm-checkbox[data-project="${projectId}"][data-action="view"]`).is(':checked'),
+                            CanCreate: $(`.perm-checkbox[data-project="${projectId}"][data-action="create"]`).is(':checked'),
+                            CanEdit: $(`.perm-checkbox[data-project="${projectId}"][data-action="edit"]`).is(':checked'),
+                            CanDelete: $(`.perm-checkbox[data-project="${projectId}"][data-action="delete"]`).is(':checked'),
+                            CanApprove: $(`.perm-checkbox[data-project="${projectId}"][data-action="approve"]`).is(':checked')
+                        };
+                        $.ajax({
+                            url: '@Url.Action("UpdateUserPermission", "UserManagement")',
+                            type: 'POST',
+                            contentType: 'application/json',
+                            data: JSON.stringify(perm),
+                            success: function() {
+                                completed++;
+                                if (completed === projectIds.length) {
+                                    closeModal();
+                                    loadUsers();
+                                    showToast('Permissions updated successfully', 'success');
+                                }
+                            },
+                            error: function() {
+                                completed++;
+                                if (completed === projectIds.length) {
+                                    closeModal();
+                                    loadUsers();
+                                    showToast('Permissions updated with some errors', 'error');
+                                }
+                            }
+                        });
+                    });
+                    if (projectIds.length === 0) {
+                        closeModal();
+                        loadUsers();
+                        showToast('Permissions updated successfully', 'success');
+                    }
+                },
+                error: function() { showToast('Error updating permissions', 'error'); }
+            });
+        });
+
+        $('#userModal').removeClass('hidden');
+        $('body').css('overflow', 'hidden');
+    }
+
+    function closeModal() {
+        $('#userModal').addClass('hidden');
+        $('body').css('overflow', '');
+    }
+</script>

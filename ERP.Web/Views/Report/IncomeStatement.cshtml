@@ -1,0 +1,423 @@
+﻿<!-- Views/Report/IncomeStatement.cshtml -->
+@{
+    ViewBag.Title = "Income Statement";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* Mobile Responsive Styles */
+    .report-container {
+        max-width: 100%;
+        overflow-x: auto;
+    }
+    .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: flex-end;
+    }
+    .filter-group {
+        flex: 1 1 180px;
+        min-width: 140px;
+    }
+    .filter-group label {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #4a5568;
+        margin-bottom: 4px;
+    }
+    .filter-group input, .filter-group select {
+        width: 100%;
+        padding: 8px 10px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font-size: 0.9rem;
+    }
+    .filter-group input:focus, .filter-group select:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+    }
+    .btn-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+    }
+    .btn {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .btn-primary { background: #2563eb; color: white; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: #16a34a; color: white; }
+    .btn-success:hover { background: #15803d; }
+    .btn-danger { background: #dc2626; color: white; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-secondary { background: #6b7280; color: white; }
+    .btn-secondary:hover { background: #4b5563; }
+    .btn-sm { padding: 5px 12px; font-size: 0.75rem; }
+
+    .report-card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        padding: 20px;
+        margin-top: 20px;
+        border: 1px solid #e5e7eb;
+    }
+    .report-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 4px;
+    }
+    .report-subtitle {
+        font-size: 0.85rem;
+        color: #6b7280;
+        margin-bottom: 16px;
+    }
+    .section-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #374151;
+        padding-bottom: 8px;
+        border-bottom: 2px solid #e5e7eb;
+        margin-bottom: 12px;
+    }
+    .amount-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 0;
+        border-bottom: 1px solid #f3f4f6;
+        font-size: 0.9rem;
+    }
+    .amount-row .label { color: #374151; }
+    .amount-row .value { font-weight: 500; }
+    .amount-total {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-top: 2px solid #d1d5db;
+        font-weight: 700;
+        font-size: 1rem;
+        margin-top: 4px;
+    }
+    .amount-total .value { color: #2563eb; }
+    .net-income {
+        background: #f0fdf4;
+        border-radius: 6px;
+        padding: 12px 16px;
+        margin-top: 12px;
+        border: 1px solid #bbf7d0;
+    }
+    .net-income .label { font-weight: 600; color: #166534; }
+    .net-income .value { font-weight: 700; font-size: 1.1rem; color: #16a34a; }
+    .net-income.negative { background: #fef2f2; border-color: #fecaca; }
+    .net-income.negative .value { color: #dc2626; }
+
+    /* Loading Spinner */
+    .spinner {
+        display: inline-block;
+        width: 30px;
+        height: 30px;
+        border: 3px solid #e5e7eb;
+        border-top-color: #2563eb;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+    }
+    @@keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Mobile adjustments */
+    @@media (max-width: 640px) {
+        .filter-group { flex: 1 1 100%; min-width: unset; }
+        .btn-group .btn { flex: 1 1 auto; justify-content: center; }
+        .report-card { padding: 12px; }
+    }
+
+    /* Print styles */
+    @@media print {
+        .no-print { display: none !important; }
+        .report-card { box-shadow: none; border: 1px solid #ddd; }
+        .btn-group { display: none !important; }
+    }
+</style>
+
+<div class="report-container">
+    <!-- Filter Section -->
+    <div class="report-card no-print">
+        <div class="filter-row">
+            <div class="filter-group">
+                <label>Organization</label>
+                <select id="orgId" class="filter-select">
+                    <option value="">All</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Project</label>
+                <select id="projectId" class="filter-select">
+                    <option value="">All</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>From Date</label>
+                <input type="date" id="fromDate" />
+            </div>
+            <div class="filter-group">
+                <label>To Date</label>
+                <input type="date" id="toDate" />
+            </div>
+        </div>
+        <div class="btn-group">
+            <button class="btn btn-primary" id="btnLoad">
+                <i class="fas fa-search"></i> Load Report
+            </button>
+            <button class="btn btn-success" id="btnExcel">
+                <i class="fas fa-file-excel"></i> Excel
+            </button>
+            <button class="btn btn-danger" id="btnPdf">
+                <i class="fas fa-file-pdf"></i> PDF
+            </button>
+            <button class="btn btn-secondary" id="btnPrint">
+                <i class="fas fa-print"></i> Print
+            </button>
+        </div>
+    </div>
+
+    <!-- Loading -->
+    <div id="loading" class="report-card text-center" style="display:none;">
+        <div class="spinner"></div>
+        <p style="margin-top:12px;color:#6b7280;">Loading report...</p>
+    </div>
+
+    <!-- Results -->
+    <div id="reportContent" class="report-card" style="display:none;">
+        <div class="report-title">Income Statement</div>
+        <div class="report-subtitle" id="periodText">Period: All Time</div>
+
+        <!-- Revenues -->
+        <div>
+            <div class="section-title">Revenues</div>
+            <div id="revenueList"></div>
+            <div class="amount-total">
+                <span>Total Revenues</span>
+                <span class="value" id="totalRevenue">0.00</span>
+            </div>
+        </div>
+
+        <!-- Expenses -->
+        <div style="margin-top:20px;">
+            <div class="section-title">Expenses</div>
+            <div id="expenseList"></div>
+            <div class="amount-total">
+                <span>Total Expenses</span>
+                <span class="value" id="totalExpense">0.00</span>
+            </div>
+        </div>
+
+        <!-- Net Income -->
+        <div class="net-income" id="netIncomeBox">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="label">Net Income</span>
+                <span class="value" id="netIncome">0.00</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- No Data -->
+    <div id="noData" class="report-card text-center" style="display:none;color:#6b7280;padding:40px 20px;">
+        <i class="fas fa-inbox" style="font-size:2rem;color:#d1d5db;margin-bottom:12px;"></i>
+        <p>No data found for the selected filters.</p>
+        <p style="font-size:0.85rem;">Please adjust your filters and try again.</p>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Set default dates
+            const now = new Date();
+            const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+            const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+            $('#fromDate').val(firstDay.toISOString().split('T')[0]);
+            $('#toDate').val(lastDay.toISOString().split('T')[0]);
+
+            // Load filters
+            loadFilters();
+
+            // Load report on page load
+            loadReport();
+
+            // Events
+            $('#btnLoad').on('click', loadReport);
+            $('#btnExcel').on('click', exportExcel);
+            $('#btnPdf').on('click', exportPdf);
+            $('#btnPrint').on('click', function() { window.print(); });
+        });
+
+        function loadFilters() {
+            $.ajax({
+                url: '@Url.Action("GetFilterData", "Report")',
+                type: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        const orgSelect = $('#orgId');
+                        const projSelect = $('#projectId');
+
+                        response.organizations.forEach(function(org) {
+                            orgSelect.append($('<option>', { value: org.OrganizationID, text: org.Name }));
+                        });
+
+                        response.projects.forEach(function(proj) {
+                            projSelect.append($('<option>', { value: proj.ProjectID, text: proj.Name }));
+                        });
+                    }
+                },
+                error: function() {
+                    console.error('Failed to load filters');
+                }
+            });
+        }
+
+        function loadReport() {
+            const orgId = $('#orgId').val() || '';
+            const projectId = $('#projectId').val() || '';
+            const fromDate = $('#fromDate').val() || '';
+            const toDate = $('#toDate').val() || '';
+
+            $('#loading').show();
+            $('#reportContent').hide();
+            $('#noData').hide();
+
+            $.ajax({
+                url: '@Url.Action("GetIncomeStatementData", "Report")',
+                type: 'GET',
+                data: { orgId, projectId, fromDate, toDate },
+                success: function(response) {
+                    $('#loading').hide();
+
+                    if (response.success && (response.revenues.length > 0 || response.expenses.length > 0)) {
+                        renderReport(response);
+                        $('#reportContent').show();
+                    } else {
+                        $('#noData').show();
+                    }
+                },
+                error: function() {
+                    $('#loading').hide();
+                    alert('Error loading report. Please try again.');
+                }
+            });
+        }
+
+        function renderReport(data) {
+            // Period
+            if (data.fromDate && data.toDate) {
+                $('#periodText').text(`Period: ${data.fromDate} to ${data.toDate}`);
+            } else {
+                $('#periodText').text('Period: All Time');
+            }
+
+            // Revenues
+            let revenueHtml = '';
+            data.revenues.forEach(function(item) {
+                revenueHtml += `
+                    <div class="amount-row">
+                        <span class="label">${item.AccountHead}</span>
+                        <span class="value">${formatCurrency(item.Amount)}</span>
+                    </div>
+                `;
+            });
+            $('#revenueList').html(revenueHtml || '<div style="color:#9ca3af;padding:8px 0;">No revenue data</div>');
+            $('#totalRevenue').text(formatCurrency(data.totals.TotalRevenue));
+
+            // Expenses
+            let expenseHtml = '';
+            data.expenses.forEach(function(item) {
+                expenseHtml += `
+                    <div class="amount-row">
+                        <span class="label">${item.AccountHead}</span>
+                        <span class="value">${formatCurrency(item.Amount)}</span>
+                    </div>
+                `;
+            });
+            $('#expenseList').html(expenseHtml || '<div style="color:#9ca3af;padding:8px 0;">No expense data</div>');
+            $('#totalExpense').text(formatCurrency(data.totals.TotalExpense));
+
+            // Net Income
+            const netIncome = data.totals.NetIncome;
+            const netIncomeEl = $('#netIncome');
+            const boxEl = $('#netIncomeBox');
+            netIncomeEl.text(formatCurrency(netIncome));
+
+            if (netIncome < 0) {
+                boxEl.addClass('negative');
+            } else {
+                boxEl.removeClass('negative');
+            }
+        }
+
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(amount);
+        }
+
+        function getFilterParams() {
+            return {
+                orgId: $('#orgId').val() || '',
+                projectId: $('#projectId').val() || '',
+                fromDate: $('#fromDate').val() || '',
+                toDate: $('#toDate').val() || ''
+            };
+        }
+
+        function exportExcel() {
+            const params = getFilterParams();
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '@Url.Action("ExportIncomeStatementExcel", "Report")';
+
+            Object.keys(params).forEach(key => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = key;
+                input.value = params[key];
+                form.appendChild(input);
+            });
+
+            document.body.appendChild(form);
+            form.submit();
+            document.body.removeChild(form);
+        }
+
+        function exportPdf() {
+            const params = getFilterParams();
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '@Url.Action("ExportIncomeStatementPdf", "Report")';
+
+            Object.keys(params).forEach(key => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = key;
+                input.value = params[key];
+                form.appendChild(input);
+            });
+
+            document.body.appendChild(form);
+            form.submit();
+            document.body.removeChild(form);
+        }
+    </script>
+}

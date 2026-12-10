@@ -1,0 +1,180 @@
+﻿@model ERP.Common.Models.AccountType
+@{
+    ViewBag.Title = "Create Account Type";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="max-w-3xl mx-auto p-6">
+    <div class="mb-6">
+        <h2 class="text-3xl font-bold text-gray-800 mb-6">@ViewBag.Title</h2>
+        <p class="text-gray-600 mt-2">Add a new account type to the system</p>
+    </div>
+
+    <!-- Alert Message Section -->
+    @if (!string.IsNullOrEmpty(ViewBag.ErrorMessage))
+    {
+        <div id="alert-box" class="mb-4 flex items-center justify-between bg-red-100 border border-red-300 text-red-800 px-4 py-3 rounded-lg relative">
+            <span>@ViewBag.ErrorMessage</span>
+            <button type="button" id="alert-close" class="text-red-600 hover:text-red-800 ml-4">✕</button>
+        </div>
+    }
+    else if (!string.IsNullOrEmpty(ViewBag.SuccessMessage))
+    {
+        <div id="alert-box" class="mb-4 flex items-center justify-between bg-green-100 border border-green-300 text-green-800 px-4 py-3 rounded-lg relative">
+            <span>@ViewBag.SuccessMessage</span>
+            <button type="button" id="alert-close" class="text-green-600 hover:text-green-800 ml-4">✕</button>
+        </div>
+    }
+
+    <div class="bg-white rounded-lg shadow-md p-6 [border:1px_solid_#0000001c]">
+        @using (Html.BeginForm("TypeCreate", "Account", FormMethod.Post, new { id = "accountTypeForm", @class = "space-y-6", novalidate = "novalidate" }))
+        {
+            @Html.AntiForgeryToken()
+
+            <!-- Type Name -->
+            <div>
+                <label for="TypeName" class="block text-sm font-medium text-gray-700 mb-2">
+                    Type Name <span class="text-red-500">*</span>
+                </label>
+                @Html.TextBoxFor(m => m.TypeName, new
+                {
+                    @class = "w-full px-4 py-2 border border-gray-300 rounded-lg bg-white placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150",
+                    placeholder = "e.g., Assets, Liabilities, Equity",
+                    id = "TypeName"
+                })
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="TypeName"></p>
+            </div>
+
+            <!-- Normal Balance -->
+            <div>
+                <label for="NormalBalance" class="block text-sm font-medium text-gray-700 mb-2">
+                    Normal Balance <span class="text-red-500">*</span>
+                </label>
+                @Html.DropDownListFor(
+                    m => m.NormalBalance,
+                    new SelectList(new[]
+                    {
+                        new { Value = "", Text = "-- Select Balance Type --" },
+                        new { Value = "D", Text = "Debit" },
+                        new { Value = "C", Text = "Credit" }
+                    }, "Value", "Text"),
+                    new
+                    {
+                        @class = "w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150",
+                        id = "NormalBalance"
+                    }
+                )
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="NormalBalance"></p>
+
+                <p class="text-sm text-gray-500 mt-2">
+                    <span class="font-medium">Debit:</span> Assets, Expenses |
+                    <span class="font-medium">Credit:</span> Liabilities, Equity, Revenue
+                </p>
+            </div>
+
+            <!-- Description -->
+            <div>
+                <label asp-for="Description" class="block text-sm font-medium text-gray-700 mb-2">
+                    Description
+                </label>
+                @Html.TextAreaFor(m => m.Description, 4, 0, new
+                {
+                    @class = "w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition duration-150 resize-vertical",
+                    placeholder = "Enter a brief description of this account type",
+                    id = "Description"
+                })
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="Description"></p>
+            </div>
+
+            <!-- Buttons -->
+            <div class="md:col-span-2 flex gap-2 pt-4">
+                <button type="submit"
+                        class="bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Save
+                </button>
+                <a href="@Url.Action("TypeList", "Account")"
+                   class="bg-gray-500 hover:bg-gray-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Cancel
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Close alert box
+            $(document).on("click", "#alert-close", function () {
+                $("#alert-box").fadeOut(300);
+            });
+
+            // Redirect after success
+            var successMessage = '@Html.Raw(ViewBag.SuccessMessage)';
+            if (successMessage && successMessage.includes('successfully')) {
+                setTimeout(function () {
+                    window.location.href = '@Url.Action("TypeList", "Account")';
+                }, 1500);
+            }
+
+            // ====== Validation Helpers ======
+            function setError(fieldName, message) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text(message).removeClass('hidden');
+            }
+
+            function clearError(fieldName) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text('').addClass('hidden');
+            }
+
+            function validateForm() {
+                let isValid = true;
+
+                // Clear all first
+                ['TypeName', 'NormalBalance'].forEach(clearError);
+
+                const typeName = $('#TypeName').val();
+                if (!typeName || !typeName.trim()) {
+                    setError('TypeName', 'Type Name is required.');
+                    isValid = false;
+                }
+
+                const normalBalance = $('#NormalBalance').val();
+                if (!normalBalance) {
+                    setError('NormalBalance', 'Normal Balance is required.');
+                    isValid = false;
+                }
+
+                return isValid;
+            }
+
+            // Clear error on input/change
+            $('#TypeName').on('input change', function () {
+                clearError('TypeName');
+            });
+
+            $('#NormalBalance').on('change', function () {
+                clearError('NormalBalance');
+            });
+
+            $('#Description').on('input change', function () {
+                clearError('Description');
+            });
+
+            // Form submit validation
+            $('#accountTypeForm').on('submit', function (e) {
+                if (!validateForm()) {
+                    e.preventDefault();
+                    return false;
+                }
+            });
+        });
+    </script>
+}
+<style>
+
+    input, select, textarea {
+        max-width: 100%;
+    }
+</style>

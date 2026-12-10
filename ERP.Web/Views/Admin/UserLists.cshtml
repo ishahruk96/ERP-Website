@@ -1,0 +1,76 @@
+@{
+    ViewBag.Title = "User List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@* Read-only user list for SuperAdmin (AdminController.UserLists). Creating users, changing roles and
+   activating / deactivating is done on Security > User List (UserManagement), which applies the role rules. *@
+<link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+
+<div class="container mx-auto px-4 py-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Users</h1>
+            <p class="text-sm text-gray-500">Read-only overview. Use User Management to create users or change roles.</p>
+        </div>
+        <a href="/UserManagement/Index" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm">Open User Management</a>
+    </div>
+
+    <div class="bg-white border rounded-lg p-3 mb-4 flex flex-wrap gap-2 items-center">
+        <input id="ulSearch" type="text" placeholder="Search user name / e-mail" class="border rounded px-3 py-2 text-sm flex-1 min-w-[200px]" />
+        <select id="ulActive" class="border rounded px-3 py-2 text-sm">
+            <option value="">All</option>
+            <option value="true">Active</option>
+            <option value="false">Inactive</option>
+        </select>
+        <button id="ulFilter" class="px-4 py-2 bg-gray-800 text-white rounded text-sm">Filter</button>
+    </div>
+
+    <div class="bg-white border rounded-lg overflow-x-auto">
+        <table class="min-w-full text-sm">
+            <thead class="bg-gray-50 text-gray-600 text-xs uppercase">
+                <tr><th class="px-4 py-2 text-left">User name</th><th class="px-4 py-2 text-left">E-mail</th><th class="px-4 py-2 text-left">Role</th><th class="px-4 py-2 text-left">Status</th><th class="px-4 py-2 text-left">Last sign-in</th></tr>
+            </thead>
+            <tbody id="ulRows"><tr><td colspan="5" class="px-4 py-6 text-center text-gray-500">Loading...</td></tr></tbody>
+        </table>
+    </div>
+    <div class="flex items-center justify-between mt-3 text-sm text-gray-600">
+        <span id="ulInfo"></span>
+        <div class="flex gap-2">
+            <button id="ulPrev" class="px-3 py-1 border rounded">&lsaquo; Prev</button>
+            <button id="ulNext" class="px-3 py-1 border rounded">Next &rsaquo;</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        let page = 1, totalPages = 1;
+        const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const fmt = v => { if (!v) return ''; const m = /\/Date\((-?\d+)\)\//.exec(v); const d = m ? new Date(parseInt(m[1])) : new Date(v); return isNaN(d) ? '' : d.toLocaleString(); };
+        async function load() {
+            const q = new URLSearchParams({ PageNumber: page, PageSize: 25 });
+            const s = document.getElementById('ulSearch').value.trim(), a = document.getElementById('ulActive').value;
+            if (s) q.append('SearchText', s);
+            if (a) q.append('IsActive', a);
+            const body = document.getElementById('ulRows');
+            try {
+                const r = await (await fetch('/UserManagement/GetUsers?' + q, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })).json();
+                if (!r.success) { body.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-red-600">${esc(r.message || 'Could not load users')}</td></tr>`; return; }
+                totalPages = Math.max(1, r.totalPages || 1);
+                body.innerHTML = (r.data || []).map(u => `<tr class="border-t">
+                    <td class="px-4 py-2 font-medium">${esc(u.UserName)}</td><td class="px-4 py-2">${esc(u.Email)}</td>
+                    <td class="px-4 py-2">${esc(u.RoleName || '-')}</td>
+                    <td class="px-4 py-2">${u.IsActive ? '<span class="text-green-700">Active</span>' : '<span class="text-red-600">Inactive</span>'}</td>
+                    <td class="px-4 py-2">${esc(fmt(u.LastLoginDate))}</td></tr>`).join('') ||
+                    '<tr><td colspan="5" class="px-4 py-6 text-center text-gray-500">No users found</td></tr>';
+                document.getElementById('ulInfo').textContent = `Page ${page} of ${totalPages} - ${r.totalCount || 0} user(s)`;
+            } catch (e) {
+                body.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-red-600">Could not load users</td></tr>';
+            }
+        }
+        document.getElementById('ulFilter').addEventListener('click', () => { page = 1; load(); });
+        document.getElementById('ulPrev').addEventListener('click', () => { if (page > 1) { page--; load(); } });
+        document.getElementById('ulNext').addEventListener('click', () => { if (page < totalPages) { page++; load(); } });
+        load();
+    })();
+</script>

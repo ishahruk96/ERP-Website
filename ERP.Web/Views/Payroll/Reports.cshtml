@@ -1,0 +1,292 @@
+@using ERP.Common.Models
+@{
+    ViewBag.Title = "Payroll Reports";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var periods = ViewBag.Periods as IEnumerable<PayrollPeriod> ?? new List<PayrollPeriod>();
+    var departments = ViewBag.Departments as IEnumerable<Department> ?? new List<Department>();
+}
+
+<style>
+    .new-report-btn {
+        background-color: #16a34a;
+        transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+        .new-report-btn:hover {
+            background-color: #15803d;
+            box-shadow: 0 6px 14px rgba(22, 163, 74, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .new-report-btn:active {
+            background-color: #166534;
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+        }
+
+    .menu-link.active {
+        background-color: #eff6ff;
+        color: #2563eb;
+        font-weight: 600;
+    }
+
+    /* ===== Print Specific Styles ===== */
+    @@media print {
+        @@page {
+            size: A4 landscape;
+            margin: 10mm;
+        }
+
+        body * {
+            visibility: hidden;
+        }
+
+        #printArea, #printArea * {
+            visibility: visible;
+        }
+
+        #printArea {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            box-shadow: none !important;
+            border: none !important;
+        }
+
+        * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+        }
+
+        th, td {
+            border: 1px solid #000 !important;
+            padding: 6px !important;
+            font-size: 11px !important;
+            color: #000 !important;
+        }
+
+        thead {
+            display: table-header-group !important;
+            background-color: #f3f4f6 !important;
+        }
+
+        th {
+            font-weight: bold !important;
+            text-transform: uppercase !important;
+        }
+
+        #rTitle {
+            font-size: 16px !important;
+            margin-bottom: 10px !important;
+            border: none !important;
+        }
+    }
+</style>
+
+<div class="container mx-auto px-4 py-8">
+    <!-- HEADER -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4 no-print">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">Payroll, HR &amp; Salary Reports</h1>
+            <p class="text-gray-500 text-sm mt-1">All figures come from posted payroll, salary payments and the general ledger.</p>
+        </div>
+    </header>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <!-- LEFT MENU -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 h-fit text-sm no-print" id="reportMenu">
+            <div class="font-bold text-gray-800 uppercase tracking-wide mb-2 pb-2 border-b border-gray-100">Payroll</div>
+            <a href="#" data-r="summary-period" class="menu-link block px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-50 mb-0.5 transition-colors">Monthly payroll summary</a>
+            <a href="#" data-r="summary-department" class="menu-link block px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-50 mb-0.5 transition-colors">Department summary</a>
+            <a href="#" data-r="summary-status" class="menu-link block px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-50 mb-0.5 transition-colors">Summary by status</a>
+            <a href="#" data-r="employee-wise" class="menu-link block px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-50 mb-0.5 transition-colors">Employee-wise payroll</a>
+            <a href="#" data-r="pending" class="menu-link block px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-50 mb-0.5 transition-colors">Pending (not approved)</a>
+            <a href="#" data-r="unpaid" class="menu-link block px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-50 mb-0.5 transition-colors">Approved, not fully paid</a>
+            <a href="#" data-r="partially-paid" class="menu-link block px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-50 mb-0.5 transition-colors">Partially paid</a>
+            <a href="#" data-r="paid" class="menu-link block px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-50 mb-0.5 transition-colors">Paid salaries</a>
+            <a href="#" data-r="deductions" class="menu-link block px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-50 mb-0.5 transition-colors">Deduction report</a>
+            <a href="#" data-r="exceptions" class="menu-link block px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-50 mb-0.5 transition-colors">Exception report</a>
+
+            <div class="font-bold text-gray-800 uppercase tracking-wide mt-4 mb-2 pb-2 border-b border-gray-100">HR</div>
+            <a href="#" data-r="payments" class="menu-link block px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-50 mb-0.5 transition-colors">Salary payment report</a>
+            <a href="#" data-r="monthly-payments" class="menu-link block px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-50 mb-0.5 transition-colors">Monthly salary payment summary</a>
+
+            <div class="font-bold text-gray-800 uppercase tracking-wide mt-4 mb-2 pb-2 border-b border-gray-100">Accounting</div>
+            <a href="#" data-r="ledger-expense" class="menu-link block px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-50 mb-0.5 transition-colors">Salary expense ledger</a>
+            <a href="#" data-r="ledger-payable" class="menu-link block px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-50 mb-0.5 transition-colors">Salary payable ledger</a>
+            <a href="#" data-r="ledger-payment" class="menu-link block px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-50 mb-0.5 transition-colors">Salary payment account ledger</a>
+            <a href="#" data-r="salary-journals" class="menu-link block px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-50 mb-0.5 transition-colors">Salary transaction history</a>
+        </div>
+
+        <!-- RIGHT AREA -->
+        <div class="md:col-span-3">
+            <!-- FILTER BAR -->
+            <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6 shadow-sm no-print">
+                <form id="rf" class="flex flex-wrap gap-4 items-end">
+                    <div class="flex flex-col w-[180px]">
+                        <label class="text-xs font-medium text-gray-600 mb-1">Period</label>
+                        <select id="fPeriod" name="periodId" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="runReport()">
+                            <option value="">All periods</option>
+                            @foreach (var p in periods)
+                            {
+                                <option value="@p.PeriodId">@p.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="flex flex-col w-[180px]">
+                        <label class="text-xs font-medium text-gray-600 mb-1">Department</label>
+                        <select id="fDepartment" name="departmentId" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="runReport()">
+                            <option value="">All departments</option>
+                            @foreach (var d in departments)
+                            {
+                                <option value="@d.DepartmentID">@d.DepartmentName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="flex flex-col w-[150px]">
+                        <label class="text-xs font-medium text-gray-600 mb-1">From Date</label>
+                        <input type="date" id="fFrom" name="fromDate" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="runReport()" />
+                    </div>
+                    <div class="flex flex-col w-[150px]">
+                        <label class="text-xs font-medium text-gray-600 mb-1">To Date</label>
+                        <input type="date" id="fTo" name="toDate" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="runReport()" />
+                    </div>
+
+                    <div class="flex flex-col ml-auto flex-row gap-2">
+                        <button type="button" id="csvBtn" class="h-10 bg-white border border-gray-300 text-gray-700 px-4 rounded-md hover:bg-gray-50 shadow-sm text-sm font-medium flex items-center gap-2">
+                            Export CSV
+                        </button>
+                        <button type="button" onclick="window.print()" class="h-10 bg-white border border-gray-300 text-gray-700 px-4 rounded-md hover:bg-gray-50 shadow-sm text-sm font-medium flex items-center gap-2">
+                            Print
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- REPORT CONTAINER -->
+            <div id="printArea" class="bg-white rounded-lg shadow-sm border border-gray-200 min-h-[400px]">
+                <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
+                    <h2 class="text-lg font-bold text-gray-900 uppercase tracking-wide" id="rTitle">Select a report</h2>
+                </div>
+                <div class="overflow-x-auto p-4" id="rBody">
+                    <p class="text-center text-gray-500 py-10">Choose a report on the left to view data.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    var current = 'summary-period', lastRows = [], lastCols = [];
+    var labels = { PendingReview: 'Pending Review', PendingApproval: 'Pending Approval', PartiallyPaid: 'Partially Paid' };
+
+    function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function num(v) { return (Number(v) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function date(v) { if (!v) return ''; var m = /\/Date\((-?\d+)\)\//.exec(v); var d = m ? new Date(+m[1]) : new Date(v); return isNaN(d) ? v : d.toISOString().substring(0, 10); }
+
+    var groupCols = [['GroupName', 'Group'], ['Employees', 'Employees', 'int'], ['Gross', 'Gross', 'n'], ['Deductions', 'Deductions', 'n'], ['Net', 'Net', 'n'], ['Paid', 'Paid', 'n'], ['Remaining', 'Remaining', 'n']];
+    var statusCols = [['PeriodName', 'Period'], ['EmployeeCode', 'Code'], ['EmployeeName', 'Employee'], ['DepartmentName', 'Department'], ['GrossSalary', 'Gross', 'n'], ['TotalDeduction', 'Deductions', 'n'], ['NetSalary', 'Net', 'n'], ['PaidAmount', 'Paid', 'n'], ['RemainingAmount', 'Remaining', 'n'], ['Status', 'Status', 's'], ['LastPaymentDate', 'Last payment', 'd']];
+
+    var defs = {
+        'summary-period': ['Monthly payroll summary', groupCols],
+        'summary-department': ['Department summary', groupCols],
+        'summary-status': ['Payroll by status', groupCols.map(function (c) { return c[0] === 'GroupName' ? ['GroupName', 'Status', 's'] : c; })],
+        'employee-wise': ['Employee-wise payroll', statusCols],
+        'pending': ['Payroll pending review / approval', statusCols],
+        'unpaid': ['Approved payroll not fully paid', statusCols],
+        'partially-paid': ['Partially paid salaries', statusCols],
+        'paid': ['Paid salaries', statusCols],
+        'deductions': ['Deductions by component', [['GroupName', 'Component'], ['Employees', 'Employees', 'int'], ['Deductions', 'Amount', 'n']]],
+        'exceptions': ['Exception report (select a period)', [['Severity', 'Severity'], ['EmployeeCode', 'Code'], ['EmployeeName', 'Employee'], ['Code', 'Check'], ['Message', 'Details']]],
+        'payments': ['Salary payments', [['PaymentDate', 'Date', 'd'], ['EmployeeCode', 'Code'], ['EmployeeName', 'Employee'], ['PeriodName', 'Period'], ['PaymentMethod', 'Method'], ['PaymentAccountName', 'Paid from'], ['PaymentReference', 'Reference'], ['JournalReference', 'Journal'], ['Amount', 'Amount', 'n'], ['Status', 'Status']]],
+        'monthly-payments': ['Monthly salary payment summary', [['GroupName', 'Month'], ['Employees', 'Employees', 'int'], ['Paid', 'Paid', 'n']]],
+        'ledger-expense': ['Salary expense ledger', null],
+        'ledger-payable': ['Salary payable ledger', null],
+        'ledger-payment': ['Salary payment account ledger', null],
+        'salary-journals': ['Salary transaction history', [['TransactionDate', 'Date', 'd'], ['ReferenceNumber', 'Reference'], ['Description', 'Description'], ['AccountCode', 'Account'], ['AccountName', 'Account name'], ['Debit', 'Debit', 'n'], ['Credit', 'Credit', 'n'], ['MappingKey', 'Journal status']]]
+    };
+    var ledgerCols = [['TransactionDate', 'Date', 'd'], ['ReferenceNumber', 'Reference'], ['Description', 'Description'], ['Debit', 'Debit', 'n'], ['Credit', 'Credit', 'n'], ['RunningBalance', 'Balance (Dr - Cr)', 'n']];
+
+    function cell(v, t) { return t === 'n' ? num(v) : t === 'd' ? date(v) : t === 's' ? esc(labels[v] || v) : esc(v); }
+
+    function render(rows, cols, title) {
+        lastRows = rows; lastCols = cols;
+        $('#rTitle').text(title + ' (' + rows.length + ')');
+        if (!rows.length) { $('#rBody').html('<p class="p-6 text-center text-gray-500">No data for the selected filters.</p>'); return; }
+
+        var h = '<table class="min-w-full divide-y divide-gray-200 text-sm"><thead class="bg-gray-50"><tr>' +
+            cols.map(function (c) { return '<th class="px-4 py-3 ' + (c[2] === 'n' || c[2] === 'int' ? 'text-right' : 'text-left') + ' font-semibold text-gray-700 uppercase tracking-wide text-xs">' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody class="bg-white divide-y divide-gray-200">';
+
+        rows.forEach(function (r) {
+            h += '<tr class="hover:bg-gray-50">' + cols.map(function (c) { return '<td class="px-4 py-3 ' + (c[2] === 'n' || c[2] === 'int' ? 'text-right text-gray-900 font-medium' : 'text-gray-600') + '">' + cell(r[c[0]], c[2]) + '</td>'; }).join('') + '</tr>';
+        });
+
+        h += '</tbody><tfoot class="bg-gray-50 font-bold"><tr>' + cols.map(function (c, i) {
+            if (c[2] === 'n' && c[0] !== 'RunningBalance') return '<td class="px-4 py-4 text-right text-gray-900">' + num(rows.reduce(function (a, r) { return a + (Number(r[c[0]]) || 0); }, 0)) + '</td>';
+            return '<td class="px-4 py-4 text-gray-900">' + (i === 0 ? 'TOTAL' : '') + '</td>';
+        }).join('') + '</tr></tfoot></table>';
+
+        $('#rBody').html(h);
+    }
+
+    function runReport() {
+        var def = defs[current];
+        $('#rTitle').text(def[0] + ' - loading...');
+
+        // Form theke value ber kora
+        var params = {
+            report: current,
+            periodId: $('select[name="periodId"]').val(),
+            departmentId: $('select[name="departmentId"]').val(),
+            fromDate: $('input[name="fromDate"]').val(),
+            toDate: $('input[name="toDate"]').val()
+        };
+
+        $.getJSON('@Url.Action("GetReport")', params, function (res) {
+            if (!res.success) {
+                $('#rTitle').text(def[0]);
+                $('#rBody').html('<p class="p-6 text-red-600 text-sm text-center">' + esc(res.message) + '</p>');
+                return;
+            }
+            if (current.indexOf('ledger-') === 0) render(res.data, ledgerCols, def[0] + ' - ' + res.account);
+            else render(res.data, def[1], def[0]);
+        }).fail(function (x) {
+            $('#rBody').html('<p class="p-6 text-red-600 text-sm text-center">Report failed (' + x.status + ').</p>');
+        });
+    }
+
+    $(document).ready(function () {
+        $('#reportMenu a').on('click', function (e) {
+            e.preventDefault();
+            current = $(this).data('r');
+            $('#reportMenu a').removeClass('active');
+            $(this).addClass('active');
+            runReport();
+        });
+
+        $('#rf').on('submit', function (e) {
+            e.preventDefault();
+            runReport();
+        });
+
+        $('#csvBtn').on('click', function () {
+            if (!lastRows.length) return;
+            var lines = [lastCols.map(function (c) { return '"' + c[1] + '"'; }).join(',')];
+            lastRows.forEach(function (r) { lines.push(lastCols.map(function (c) { var v = c[2] === 'd' ? date(r[c[0]]) : r[c[0]]; return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }).join(',')); });
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/csv' }));
+            a.download = current + '.csv'; a.click();
+        });
+
+        $('#reportMenu a[data-r="summary-period"]').addClass('active');
+        runReport();
+    });
+</script>

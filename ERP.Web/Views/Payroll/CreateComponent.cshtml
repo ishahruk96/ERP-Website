@@ -1,0 +1,179 @@
+﻿@model ERP.Common.Models.SalaryComponent
+@{
+    ViewBag.Title = "Create Salary Component";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .save-btn {
+        background-color: #16a34a;
+        transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+        .save-btn:hover {
+            background-color: #15803d;
+            box-shadow: 0 6px 14px rgba(22, 163, 74, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .save-btn:active {
+            background-color: #166534;
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+        }
+
+    .select2-container--default .select2-selection--single {
+        height: 40px !important;
+        border-radius: 0.5rem !important;
+        border: 1px solid #d1d5db !important;
+        display: flex !important;
+        align-items: center !important;
+        padding-left: 0.75rem !important;
+        font-size: 0.875rem !important;
+        background-color: #fff !important;
+    }
+
+    .select2-container--default .select2-selection__arrow {
+        height: 100% !important;
+        right: 10px !important;
+    }
+
+    .select2-container--default .select2-dropdown {
+        border-radius: 0.5rem !important;
+        border: 1px solid #e5e7eb !important;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+    }
+
+    .select2-container--default .select2-results__option--highlighted {
+        background-color: #111827 !important;
+        color: white !important;
+    }
+
+    input, select, textarea {
+        max-width: 100%;
+    }
+</style>
+
+<div class="container mx-auto px-4 py-8 max-w-2xl">
+    <!-- HEADER -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4 flex flex-wrap justify-between items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">Create Salary Component</h1>
+            <p class="text-gray-500 text-sm mt-1">Add a new earning or deduction component</p>
+        </div>
+        <a href="@Url.Action("Components")" class="bg-white border border-gray-300 text-gray-700 font-medium py-2.5 px-4 rounded-md text-sm hover:bg-gray-50 transition-colors shadow-sm flex items-center gap-2">
+            &larr; BACK TO LIST
+        </a>
+    </header>
+
+    <!-- MAIN FORM CARD -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        @using (Html.BeginForm())
+        {
+            @Html.AntiForgeryToken()
+
+            <div class="flex flex-col gap-5">
+                <!-- ROW 1 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Component Name <span class="text-red-500">*</span></label>
+                        @Html.TextBoxFor(m => m.Name, new
+                        {
+                            @class = "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition",
+                            placeholder = "e.g., Basic Salary"
+                        })
+                        @Html.ValidationMessageFor(m => m.Name, "", new { @class = "text-sm text-red-500 mt-1 block" })
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Component Type <span class="text-red-500">*</span></label>
+                        <select name="ComponentType" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition bg-white">
+                            <option value="Earning">Earning</option>
+                            <option value="Deduction">Deduction</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- ROW 2 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                        <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700">
+                            @Html.CheckBoxFor(m => m.IsFixed, new { @class = "w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2" })
+                            <span class="font-medium">Is Fixed Amount</span>
+                        </label>
+                        <p class="text-xs text-gray-500 mt-1">Fixed vs formula-based calculation</p>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                        <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700">
+                            @Html.CheckBoxFor(m => m.IsTaxable, new { @class = "w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2" })
+                            <span class="font-medium">Is Taxable</span>
+                        </label>
+                        <p class="text-xs text-gray-500 mt-1">Affects tax calculation</p>
+                    </div>
+                </div>
+
+                <!-- ROW 3 -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Account Head (for accounting)</label>
+                    <select id="ddlAccountHead" name="AccountHeadId" class="w-full">
+                        <option value="">-- Select Account Head --</option>
+                    </select>
+                </div>
+
+                <!-- ACTIONS -->
+                <div class="flex items-center gap-3 pt-6 border-t border-gray-200 mt-2">
+                    <button type="submit" class="save-btn text-white px-6 py-2.5 rounded-md font-medium shadow-sm flex items-center gap-2">
+                        CREATE COMPONENT
+                    </button>
+                    <a href="@Url.Action("Components")" class="bg-gray-200 text-gray-700 px-6 py-2.5 rounded-md font-medium hover:bg-gray-300 transition-colors">
+                        Cancel
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            // Initialize Select2 on the Account Head dropdown
+            $('#ddlAccountHead').select2({
+                placeholder: '-- Select Account Head --',
+                allowClear: true,
+                width: '100%'
+            });
+
+            // Load account heads from the Account controller API
+            $.getJSON('/Payroll/GetAccountHeads')
+                .done(function (response) {
+                    // Support multiple response shapes: {data:[...]}, {Data:[...]}, or plain array
+                    const heads = response.data || response.Data || response;
+
+                    const $select = $('#ddlAccountHead');
+                    $select.empty().append('<option value="">-- Select Account Head --</option>');
+
+                    if (Array.isArray(heads)) {
+                        heads.forEach(function (item) {
+                            const id = item.HeadID || item.headID || item.ID || item.id;
+                            const name = item.HeadName || item.headName || item.Name || item.name;
+
+                            if (id && name) {
+                                $select.append(`<option value="${id}">${name}</option>`);
+                            }
+                        });
+                    }
+
+                    // Refresh select2 after options are added
+                    $select.trigger('change.select2');
+                })
+                .fail(function (xhr, status, error) {
+                    console.error('Failed to load account heads:', error);
+                    console.error('Response:', xhr.responseText);
+                });
+        });
+    </script>
+}

@@ -1,0 +1,353 @@
+﻿@model IEnumerable<ERP.Common.Models.SalaryComponent>
+@{
+    ViewBag.Title = "Salary Components";
+    // Phase 3: buttons follow the server rules (D3: only PayrollSetup roles manage periods / components)
+    bool canSetup = ERP.Common.Security.ErpRoles.IsInGroup(Session["RoleName"] as string, ERP.Common.Security.ErpRoles.PayrollSetup);
+}
+
+<style>
+    .new-component-btn {
+        background-color: #16a34a;
+        transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+        .new-component-btn:hover {
+            background-color: #15803d;
+            box-shadow: 0 6px 14px rgba(22, 163, 74, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .new-component-btn:active {
+            background-color: #166534;
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+        }
+</style>
+
+<div class="container mx-auto px-4 py-8">
+    <!-- Header Section -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">Salary Components</h1>
+                <p class="text-sm text-gray-500 mt-1">Manage earnings and deductions components</p>
+            </div>
+            @if (canSetup)
+            {
+                <a href="@Url.Action("CreateComponent")"
+                   class="new-component-btn inline-flex items-center gap-2 px-5 py-2 text-white text-sm font-medium rounded-lg">
+                    <span class="text-lg leading-none">+</span> NEW COMPONENT
+                </a>
+            }
+        </div>
+    </header>
+
+    <!-- Earnings -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+        <div class="px-4 py-3 border-b border-gray-200 flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-green-100 text-green-700 text-xs">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                </svg>
+            </span>
+            <h2 class="text-lg font-semibold text-green-600">Earnings</h2>
+        </div>
+        <div class="overflow-x-auto p-4">
+            <table class="min-w-full divide-y divide-gray-200 text-sm">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">NAME</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">TYPE</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">ACCOUNT HEAD</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">TAXABLE</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">ACTIVE</th>
+                        <th class="px-4 py-3 text-center font-semibold text-gray-700">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    @{
+                        var earningComps = Model.Where(c => c.ComponentType == "Earning").ToList();
+                    }
+                    @if (!earningComps.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-gray-500 py-8">
+                                <div class="flex flex-col items-center">
+                                    <svg class="h-12 w-12 text-gray-400 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                    <p class="text-gray-600">No earnings components found</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var comp in earningComps)
+                        {
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-4 py-3 font-medium text-gray-900">@comp.Name</td>
+                                <td class="px-4 py-3">
+                                    <span class="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">Earning</span>
+                                </td>
+                                <td class="px-4 py-3 text-gray-600 account-head-name" data-head-id="@comp.AccountHeadId">
+                                    @(comp.AccountHeadId.HasValue ? "Loading..." : "—")
+                                </td>
+                                <td class="px-4 py-3 text-gray-600">
+                                    @if (comp.IsTaxable)
+                                    {
+                                        <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">Yes</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="px-2 py-1 bg-gray-100 text-gray-600 rounded-full text-xs font-medium">No</span>
+                                    }
+                                </td>
+                                <td class="px-4 py-3 text-gray-600">
+                                    @if (comp.IsActive)
+                                    {
+                                        <span class="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="px-2 py-1 bg-red-100 text-red-700 rounded-full text-xs font-medium">Inactive</span>
+                                    }
+                                </td>
+                                <td class="px-4 py-3 text-center">
+                                    <div class="flex justify-center gap-2">
+                                        @if (canSetup)
+                                        {
+                                            <a href="@Url.Action("EditComponent", new { id = comp.ComponentId })"
+                                               class="inline-flex items-center px-3 py-1.5 border border-yellow-500 text-yellow-600 hover:bg-yellow-50 text-xs font-medium rounded-md transition duration-150">
+                                                Edit
+                                            </a>
+                                            <button type="button"
+                                                    data-name="@comp.Name"
+                                                    onclick="openDeleteModal(@comp.ComponentId, this.getAttribute('data-name'))"
+                                                    class="inline-flex items-center px-3 py-1.5 border border-red-500 text-red-600 hover:bg-red-50 text-xs font-medium rounded-md transition duration-150">
+                                                Delete
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Deductions -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="px-4 py-3 border-b border-gray-200 flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-red-100 text-red-700 text-xs">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                </svg>
+            </span>
+            <h2 class="text-lg font-semibold text-red-600">Deductions</h2>
+        </div>
+        <div class="overflow-x-auto p-4">
+            <table class="min-w-full divide-y divide-gray-200 text-sm">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">NAME</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">TYPE</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">ACCOUNT HEAD</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">TAXABLE</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">ACTIVE</th>
+                        <th class="px-4 py-3 text-center font-semibold text-gray-700">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    @{
+                        var deductionComps = Model.Where(c => c.ComponentType == "Deduction").ToList();
+                    }
+                    @if (!deductionComps.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-gray-500 py-8">
+                                <div class="flex flex-col items-center">
+                                    <svg class="h-12 w-12 text-gray-400 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                    <p class="text-gray-600">No deductions components found</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var comp in deductionComps)
+                        {
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-4 py-3 font-medium text-gray-900">@comp.Name</td>
+                                <td class="px-4 py-3">
+                                    <span class="px-2 py-1 bg-red-100 text-red-700 rounded-full text-xs font-medium">Deduction</span>
+                                </td>
+                                <td class="px-4 py-3 text-gray-600 account-head-name" data-head-id="@comp.AccountHeadId">
+                                    @(comp.AccountHeadId.HasValue ? "Loading..." : "—")
+                                </td>
+                                <td class="px-4 py-3 text-gray-600">
+                                    @if (comp.IsTaxable)
+                                    {
+                                        <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">Yes</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="px-2 py-1 bg-gray-100 text-gray-600 rounded-full text-xs font-medium">No</span>
+                                    }
+                                </td>
+                                <td class="px-4 py-3 text-gray-600">
+                                    @if (comp.IsActive)
+                                    {
+                                        <span class="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="px-2 py-1 bg-red-100 text-red-700 rounded-full text-xs font-medium">Inactive</span>
+                                    }
+                                </td>
+                                <td class="px-4 py-3 text-center">
+                                    <div class="flex justify-center gap-2">
+                                        @if (canSetup)
+                                        {
+                                            <a href="@Url.Action("EditComponent", new { id = comp.ComponentId })"
+                                               class="inline-flex items-center px-3 py-1.5 border border-yellow-500 text-yellow-600 hover:bg-yellow-50 text-xs font-medium rounded-md transition duration-150">
+                                                Edit
+                                            </a>
+                                            <button type="button"
+                                                    data-name="@comp.Name"
+                                                    onclick="openDeleteModal(@comp.ComponentId, this.getAttribute('data-name'))"
+                                                    class="inline-flex items-center px-3 py-1.5 border border-red-500 text-red-600 hover:bg-red-50 text-xs font-medium rounded-md transition duration-150">
+                                                Delete
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 transition-all duration-300">
+    <div class="bg-white rounded-lg shadow-lg w-full max-w-sm p-6 text-center">
+        <h2 class="text-lg font-semibold text-gray-900 mb-2">Delete Salary Component</h2>
+        <p class="text-sm text-gray-600 mb-1">Are you sure you want to delete this component?</p>
+        <p id="deleteItemName" class="text-sm font-semibold text-gray-900 mb-4"></p>
+        <div class="flex justify-center gap-3">
+            <button type="button" onclick="closeDeleteModal()"
+                    class="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 text-sm font-medium transition duration-150">
+                Cancel
+            </button>
+            <button type="button" onclick="confirmDelete()" id="confirmDeleteBtn"
+                    class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 text-sm font-medium transition duration-150">
+                Delete
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let deleteId = null;
+
+    // Load heads once and map id -> name, then fill in each cell
+    $(document).ready(function () {
+        const $cells = $('.account-head-name');
+
+        const hasAnyHead = $cells.filter(function () {
+            return $(this).data('head-id');
+        }).length > 0;
+
+        if (!hasAnyHead) return;
+
+        $.getJSON('/Payroll/GetAccountHeads')
+            .done(function (response) {
+                const heads = response.data || response.Data || response;
+                const headMap = {};
+
+                if (Array.isArray(heads)) {
+                    heads.forEach(function (item) {
+                        const id = item.HeadID || item.headID || item.ID || item.id;
+                        const name = item.HeadName || item.headName || item.Name || item.name;
+                        if (id && name) {
+                            headMap[String(id)] = name;
+                        }
+                    });
+                }
+
+                $cells.each(function () {
+                    const headId = $(this).data('head-id');
+                    if (headId) {
+                        $(this).text(headMap[String(headId)] || '—');
+                    }
+                });
+            })
+            .fail(function (xhr, status, error) {
+                console.error('Failed to load account heads:', error);
+                $cells.each(function () {
+                    if ($(this).data('head-id')) {
+                        $(this).text('—');
+                    }
+                });
+            });
+    });
+
+    function openDeleteModal(id, name) {
+        deleteId = id;
+        document.getElementById('deleteItemName').textContent = name;
+        document.getElementById('deleteModal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+        document.getElementById('deleteModal').classList.add('hidden');
+        deleteId = null;
+    }
+
+    function confirmDelete() {
+        if (!deleteId) { closeDeleteModal(); return; }
+
+        const btn = document.getElementById('confirmDeleteBtn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = 'Deleting...';
+        btn.disabled = true;
+
+        $.ajax({
+            url: '@Url.Action("DeleteComponent")',
+            type: 'POST',
+            data: { id: deleteId },
+            success: function (response) {
+                if (response.Success) {
+                    showNotification(response.Message, 'success');
+                    location.reload();
+                } else {
+                    showNotification(response.Message, 'error');
+                }
+            },
+            error: function () {
+                showNotification('Error deleting component.', 'error');
+            },
+            complete: function () {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                closeDeleteModal();
+            }
+        });
+    }
+
+    // Close modal on backdrop click
+    document.getElementById('deleteModal').addEventListener('click', function (e) {
+        if (e.target === this) closeDeleteModal();
+    });
+
+    // Close modal on Escape
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeDeleteModal();
+    });
+</script>

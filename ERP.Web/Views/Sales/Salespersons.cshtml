@@ -1,0 +1,454 @@
+﻿@{
+    ViewBag.Title = "Salespersons";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@Html.Partial("_SalesCommon")
+
+<style>
+    .pagination-btn {
+        padding: 0.375rem 0.75rem;
+        border: 1px solid #d1d5db;
+        border-radius: 0.375rem;
+        background-color: white;
+        color: #374151;
+        font-size: 0.875rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+
+        .pagination-btn:hover:not(:disabled) {
+            background-color: #f3f4f6;
+            border-color: #9ca3af;
+        }
+
+        .pagination-btn.active {
+            background-color: #111827;
+            color: white;
+            border-color: #111827;
+        }
+
+        .pagination-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background-color: #f3f4f6;
+        }
+
+    .new-sales-btn {
+        background-color: #16a34a;
+        transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+        .new-sales-btn:hover {
+            background-color: #15803d;
+            box-shadow: 0 6px 14px rgba(22, 163, 74, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .new-sales-btn:active {
+            background-color: #166534;
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+        }
+
+    .btn-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        border: 1px solid;
+        background: transparent;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .btn-edit {
+        border-color: #f59e0b;
+        color: #d97706;
+        background: #fff;
+    }
+
+        .btn-edit:hover {
+            background: #fffbeb;
+        }
+
+    .btn-delete {
+        border-color: #ef4444;
+        color: #ef4444;
+        background: #fff;
+    }
+
+        .btn-delete:hover {
+            background: #fef2f2;
+        }
+
+    .inp.input-error {
+        border-color: #dc2626 !important;
+        box-shadow: 0 0 0 1px #dc2626 inset;
+    }
+</style>
+
+<div class="container mx-auto px-4 py-8">
+    <!-- HEADER -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">Salespersons</h1>
+            </div>
+            <button class="new-sales-btn text-white px-5 py-2.5 rounded-md font-medium flex items-center gap-2 shadow-sm" onclick="openForm({ SalespersonID: 0, CommissionPercent: 0, MonthlyTarget: 0, IsActive: true })">
+                <span class="text-lg leading-none">+</span> ADD SALESPERSON
+            </button>
+        </div>
+    </header>
+
+    <!-- FILTER BAR -->
+    <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6 shadow-sm">
+        <div class="flex flex-wrap gap-4 items-end">
+            <div class="flex flex-col w-[260px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">Search Salesperson</label>
+                <input id="fSearch" type="text" placeholder="Name, code, email, phone..." class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition" oninput="applyFilter()" />
+            </div>
+
+            <div class="flex flex-col justify-end h-10 pb-1">
+                <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700 whitespace-nowrap">
+                    <input id="fActive" type="checkbox" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2" onchange="applyFilter()" />
+                    Active only
+                </label>
+            </div>
+
+            <div class="flex flex-col">
+                <label class="text-xs font-medium text-gray-600 mb-1 invisible">Action</label>
+                <button type="button" onclick="resetFilter()" class="h-10 bg-white border border-gray-300 text-gray-700 px-4 rounded-md hover:bg-gray-50 shadow-sm text-sm font-medium flex items-center gap-2">
+                    Reset Filters
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN TABLE -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="overflow-x-auto p-4">
+            <table class="min-w-full divide-y divide-gray-200 text-sm table-fixed">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">EMPLOYEE</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-56">CONTACT</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-28">COMMISSION %</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-32">MONTHLY TARGET</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-36">SALES THIS MONTH</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-40">ACHIEVEMENT</th>
+                        <th class="px-4 py-3 text-center font-semibold text-gray-700 w-24">STATUS</th>
+                        <th class="px-4 py-3 text-center font-semibold text-gray-700 w-32">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody" class="bg-white divide-y divide-gray-200"></tbody>
+            </table>
+        </div>
+
+        <!-- PAGINATION FOOTER -->
+        <div class="px-4 py-4 border-t flex flex-col md:flex-row md:justify-between md:items-center gap-3">
+            <div class="text-sm text-gray-600">
+                <span id="pageInfo">Showing 0 to 0 of 0 results</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <select id="pageSize" class="border border-gray-300 rounded-md text-sm px-2 py-1.5" onchange="changePageSize(this.value)">
+                    <option value="5">5 / page</option>
+                    <option value="10" selected>10 / page</option>
+                    <option value="20">20 / page</option>
+                    <option value="50">50 / page</option>
+                </select>
+                <div id="paginationControls" class="flex items-center gap-1 flex-wrap"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FORM MODAL -->
+<div id="formModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden transition-all duration-300">
+    <div class="bg-white rounded-lg shadow-lg w-full max-w-lg mx-4 max-h-[90vh] flex flex-col transform transition-all duration-300 overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center bg-white sticky top-0 z-10">
+            <h2 class="text-xl font-bold text-gray-900">Salesperson</h2>
+            <button type="button" onclick="closeForm()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
+        </div>
+
+        <div class="px-6 py-5 grid grid-cols-1 md:grid-cols-2 gap-4 overflow-y-auto">
+            <input type="hidden" id="SalespersonID" />
+
+            <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Employee *</label>
+                <select id="EmployeeID" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition bg-white"></select>
+                <span class="text-red-500 text-xs hidden mt-1 block" id="err_EmployeeID"></span>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Commission %</label>
+                <input id="CommissionPercent" type="number" min="0" max="100" step="0.01" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition" />
+                <span class="text-red-500 text-xs hidden mt-1 block" id="err_CommissionPercent"></span>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Monthly target (net sales)</label>
+                <input id="MonthlyTarget" type="number" min="0" step="0.01" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition" />
+                <span class="text-red-500 text-xs hidden mt-1 block" id="err_MonthlyTarget"></span>
+            </div>
+
+            <div class="md:col-span-2">
+                <label class="flex items-center gap-2 text-sm text-gray-700">
+                    <input id="IsActive" type="checkbox" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2" /> Active
+                </label>
+            </div>
+        </div>
+
+        <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex justify-end gap-3 sticky bottom-0 z-10">
+            <button type="button" class="bg-gray-200 text-gray-700 px-5 py-2 rounded-md hover:bg-gray-300 font-medium transition-colors" onclick="closeForm()">Cancel</button>
+            <button type="button" class="bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-2 rounded-md transition" id="btnSave" onclick="save()">Save</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let allRows = [];
+    let filteredRows = [];
+    let isSaving = false;
+    let currentPage = 1;
+    let pageSize = 10;
+
+    /* ============ TOAST NOTIFICATION ============ */
+    function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `fixed top-4 right-4 px-6 py-3 rounded-md shadow-lg text-white font-medium z-[100] ${type === 'success' ? 'bg-green-600' : 'bg-red-600'}`;
+        toast.innerHTML = `<div class="flex items-center"><span>${message}</span></div>`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+
+    /* ============ INIT ============ */
+    async function init() {
+        try {
+            const emps = (await S.get('/Sales/GetEmployees')).data || [];
+            document.getElementById('EmployeeID').innerHTML = '<option value="">-- Select --</option>' + S.options(emps, 'EmployeeID', e => `${e.EmployeeCode || ''} ${e.Name}`);
+            load();
+        } catch (e) {
+            showToast(e.message || 'Failed to load employees.', 'error');
+        }
+    }
+
+    async function load() {
+        try {
+            allRows = (await S.get('/Sales/GetSalespersons')).data || [];
+            applyFilter();
+        } catch (e) {
+            showToast(e.message || 'Failed to load salespersons.', 'error');
+            allRows = [];
+        }
+    }
+
+    /* ============ FILTER ============ */
+    function applyFilter() {
+        const q = (S.val('fSearch') || '').trim().toLowerCase();
+        const activeOnly = document.getElementById('fActive').checked;
+
+        // Notun data sob theke upore ashar jonno sort
+        allRows.sort((a, b) => b.SalespersonID - a.SalespersonID);
+
+        filteredRows = allRows.filter(s => {
+            const matchesSearch = !q ||
+                (s.EmployeeName && s.EmployeeName.toLowerCase().includes(q)) ||
+                (s.EmployeeCode && s.EmployeeCode.toLowerCase().includes(q)) ||
+                (s.Email && s.Email.toLowerCase().includes(q)) ||
+                (s.Phone && s.Phone.toLowerCase().includes(q));
+            const matchesActive = !activeOnly || s.IsActive === true;
+            return matchesSearch && matchesActive;
+        });
+
+        currentPage = 1;
+        renderTable();
+    }
+
+    function resetFilter() {
+        S.set('fSearch', '');
+        document.getElementById('fActive').checked = false;
+        applyFilter();
+    }
+
+    function changePageSize(size) {
+        pageSize = parseInt(size);
+        currentPage = 1;
+        renderTable();
+    }
+
+    function goToPage(page) {
+        if (page < 1 || page > Math.ceil(filteredRows.length / pageSize)) return;
+        currentPage = page;
+        renderTable();
+    }
+
+    /* ============ RENDER ============ */
+    function renderTable() {
+        const total = filteredRows.length;
+        const totalPages = Math.ceil(total / pageSize) || 1;
+        if (currentPage > totalPages) currentPage = totalPages;
+        if (currentPage < 1) currentPage = 1;
+
+        const startIndex = (currentPage - 1) * pageSize;
+        const endIndex = Math.min(startIndex + pageSize, total);
+        const rowsToRender = filteredRows.slice(startIndex, endIndex);
+
+        document.getElementById('tbody').innerHTML = rowsToRender.map(s => {
+            const pct = s.MonthlyTarget > 0 ? Math.round(s.CurrentMonthSales / s.MonthlyTarget * 100) : null;
+            return `
+            <tr class="hover:bg-gray-50 transition-colors">
+                <td class="px-4 py-3 font-semibold text-gray-900 truncate">${S.esc(s.EmployeeName)} <div class="text-xs text-gray-400 font-normal">${S.esc(s.EmployeeCode)}</div></td>
+                <td class="px-4 py-3 text-gray-600 text-sm truncate">${S.esc(s.Email)}<div class="text-xs text-gray-400">${S.esc(s.Phone)}</div></td>
+                <td class="px-4 py-3 text-right text-gray-600 font-medium">${s.CommissionPercent}%</td>
+                <td class="px-4 py-3 text-right text-gray-600">${S.money(s.MonthlyTarget)}</td>
+                <td class="px-4 py-3 text-right font-medium text-gray-900">${S.money(s.CurrentMonthSales)}</td>
+                <td class="px-4 py-3 text-left">${pct === null ? '<span class="text-gray-400">-</span>' : `
+                    <div class="w-32 bg-gray-200 rounded h-2"><div class="h-2 rounded ${pct >= 100 ? 'bg-green-600' : 'bg-blue-600'}" style="width:${Math.min(pct, 100)}%"></div></div>
+                    <span class="text-xs text-gray-500">${pct}%</span>`}
+                </td>
+                <td class="px-4 py-3 text-center">
+                    <span class="px-2 py-1 rounded-full text-xs font-medium ${s.IsActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+                        ${s.IsActive ? 'Active' : 'Inactive'}
+                    </span>
+                </td>
+                <td class="px-4 py-3 text-center">
+                    <div class="flex items-center justify-center gap-2">
+                        <button class="btn-action btn-edit" onclick="openForm(allRows.find(x => x.SalespersonID === ${s.SalespersonID}))">Edit</button>
+                    </div>
+                </td>
+            </tr>`;
+        }).join('') || '<tr><td class="px-4 py-8 text-center text-gray-500" colspan="8">No salespersons yet.</td></tr>';
+
+        document.getElementById('pageInfo').textContent = total === 0
+            ? 'Showing 0 to 0 of 0 results'
+            : `Showing ${startIndex + 1} to ${endIndex} of ${total} results`;
+
+        renderPagination(totalPages);
+    }
+
+    function renderPagination(totalPages) {
+        const container = document.getElementById('paginationControls');
+        let html = '';
+
+        const createBtn = (page, label, disabled = false, active = false) => {
+            const base = "pagination-btn";
+            if (active) return `<button class="${base} active">${label}</button>`;
+            if (disabled) return `<button class="${base}" disabled>${label}</button>`;
+            return `<button onclick="goToPage(${page})" class="${base}">${label}</button>`;
+        };
+
+        html += createBtn(currentPage - 1, "← Prev", currentPage === 1);
+        for (let i = 1; i <= totalPages; i++) {
+            html += createBtn(i, i, false, i === currentPage);
+        }
+        html += createBtn(currentPage + 1, "Next →", currentPage === totalPages);
+
+        container.innerHTML = html;
+    }
+
+    /* ============ FORM ============ */
+    function showModal() {
+        document.getElementById('formModal').classList.remove('hidden');
+    }
+
+    function closeForm() {
+        document.getElementById('formModal').classList.add('hidden');
+        clearErrors();
+    }
+
+    function openForm(s) {
+        ['SalespersonID', 'EmployeeID', 'CommissionPercent', 'MonthlyTarget'].forEach(k => S.set(k, s[k]));
+        document.getElementById('EmployeeID').disabled = s.SalespersonID > 0;
+        document.getElementById('IsActive').checked = s.IsActive !== false;
+        clearErrors();
+        showModal();
+    }
+
+    /* ============ VALIDATION ============ */
+    function clearErrors() {
+        document.querySelectorAll('.err').forEach(el => { el.textContent = ''; el.classList.add('hidden'); });
+        document.querySelectorAll('.inp.input-error').forEach(el => el.classList.remove('input-error'));
+        document.querySelectorAll('[id^="err_"]').forEach(el => { el.textContent = ''; el.classList.add('hidden'); });
+    }
+
+    function setError(field, msg) {
+        const el = document.getElementById('err_' + field);
+        if (el) { el.textContent = msg; el.classList.remove('hidden'); }
+        const inp = document.getElementById(field);
+        if (inp) inp.classList.add('input-error');
+    }
+
+    function validate(m) {
+        clearErrors();
+        let ok = true;
+        if (!m.EmployeeID) { setError('EmployeeID', 'Employee is required.'); ok = false; }
+        if (m.CommissionPercent != null && (Number(m.CommissionPercent) < 0 || Number(m.CommissionPercent) > 100)) {
+            setError('CommissionPercent', 'Commission must be between 0 and 100.'); ok = false;
+        }
+        if (m.MonthlyTarget != null && Number(m.MonthlyTarget) < 0) {
+            setError('MonthlyTarget', 'Monthly target cannot be negative.'); ok = false;
+        }
+        if (!ok) { const first = document.querySelector('.input-error'); if (first) first.focus(); }
+        return ok;
+    }
+
+    /* ============ SAVE ============ */
+    async function save() {
+        if (isSaving) return;
+        const m = {
+            SalespersonID: S.val('SalespersonID') || 0,
+            EmployeeID: S.val('EmployeeID') || 0,
+            CommissionPercent: S.num(S.val('CommissionPercent')),
+            MonthlyTarget: S.num(S.val('MonthlyTarget')),
+            IsActive: document.getElementById('IsActive').checked
+        };
+        if (!validate(m)) return;
+
+        isSaving = true;
+        const btn = document.getElementById('btnSave');
+        const oldTxt = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = 'Saving...';
+
+        try {
+            const res = await S.post('/Sales/SaveSalesperson', m);
+            const success = res && (res.success === true || res.Success === true || res.data === true);
+            if (success) {
+                const msg = (res && (res.message || res.Message)) || 'Salesperson saved successfully!';
+                closeForm();
+                showToast(msg, 'success');
+                await load();
+            } else {
+                const errs = (res && (res.errors || res.Errors)) || {};
+                let anyFieldErr = false;
+                Object.keys(errs).forEach(k => {
+                    const field = k.split('[')[0];
+                    if (document.getElementById('err_' + field)) {
+                        setError(field, Array.isArray(errs[k]) ? errs[k][0] : errs[k]);
+                        anyFieldErr = true;
+                    }
+                });
+                if (!anyFieldErr) showToast((res && (res.message || res.Message)) || 'Save failed.', 'error');
+            }
+        } catch (e) {
+            showToast(e.message || 'Save failed.', 'error');
+        } finally {
+            isSaving = false;
+            btn.disabled = false;
+            btn.innerHTML = oldTxt;
+        }
+    }
+
+    /* ============ ESC to close ============ */
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            const m = document.getElementById('formModal');
+            if (m && !m.classList.contains('hidden')) closeForm();
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', init);
+</script>

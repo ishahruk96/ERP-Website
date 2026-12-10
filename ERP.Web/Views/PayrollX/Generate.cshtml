@@ -1,0 +1,211 @@
+﻿@{
+    ViewBag.Title = "Generate Payroll";
+    var period = ViewBag.Period as ERP.Common.Models.PayrollPeriod;
+    var employees = ViewBag.Employees as IEnumerable<ERP.Common.Models.Employee>;
+}
+
+<div class="py-6 max-w-4xl mx-auto">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Generate Payroll</h1>
+            <p class="text-sm text-gray-500 mt-1">@period?.Name</p>
+        </div>
+        <a href="@Url.Action("Periods")" class="text-gray-600 hover:text-gray-800">
+            <i class="fa-solid fa-arrow-left mr-1"></i> Back
+        </a>
+    </div>
+
+    <!-- Period Info -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+                <p class="text-xs text-gray-500">Period</p>
+                <p class="font-medium text-gray-900">@period?.Name</p>
+            </div>
+            <div>
+                <p class="text-xs text-gray-500">Date Range</p>
+                <p class="font-medium text-gray-900">@period?.StartDate.ToString("dd MMM yyyy") - @period?.EndDate.ToString("dd MMM yyyy")</p>
+            </div>
+            <div>
+                <p class="text-xs text-gray-500">Status</p>
+                <span class="px-2 py-1 text-xs font-medium rounded-full bg-yellow-100 text-yellow-700">@period?.Status</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <p class="text-sm text-gray-600 mb-4">
+            <i class="fa-solid fa-info-circle text-blue-500 mr-2"></i>
+            This will calculate salaries for all active employees based on their salary structure.
+            Existing payroll data for this period will be regenerated.
+        </p>
+
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Employees</label>
+            <div class="flex items-center gap-4 mb-2">
+                <button type="button" id="selectAllEmployees" class="text-sm text-blue-600 hover:text-blue-800">Select All</button>
+                <button type="button" id="deselectAllEmployees" class="text-sm text-gray-600 hover:text-gray-800">Deselect All</button>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 max-h-60 overflow-y-auto border border-gray-200 rounded-lg p-3 bg-gray-50">
+                @if (employees != null && employees.Any())
+                {
+                    foreach (var emp in employees)
+                    {
+                        <label class="flex items-center gap-2 text-sm text-gray-700">
+                            <input type="checkbox" name="employeeIds" value="@emp.EmployeeID" checked class="employee-check w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500" />
+                            <span>@emp.FirstName @emp.LastName</span>
+                        </label>
+                    }
+                }
+                else
+                {
+                    <div class="col-span-full text-center py-4 text-gray-500">No active employees found.</div>
+                }
+            </div>
+            <p class="text-xs text-gray-400 mt-1">Leave unchecked to generate for all employees</p>
+        </div>
+
+        <div class="flex items-center gap-4 pt-4 border-t border-gray-200">
+            <button type="button" id="generatePayrollBtn" class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">
+                <i class="fa-solid fa-play mr-2"></i> Generate Payroll
+            </button>
+            <a href="@Url.Action("Periods")" class="px-6 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">
+                Cancel
+            </a>
+        </div>
+
+        <!-- Progress -->
+        <div id="progressContainer" class="hidden mt-4">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-sm text-gray-600">Generating payroll...</span>
+                <span id="progressText" class="text-sm text-gray-500">0%</span>
+            </div>
+            <div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+                <div id="progressBar" class="h-full bg-blue-600 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div id="progressDetails" class="mt-2 text-sm text-gray-500"></div>
+        </div>
+
+        <!-- Results -->
+        <div id="resultContainer" class="hidden mt-4 p-4 rounded-lg"></div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        let selectedEmployees = [];
+
+        $('#selectAllEmployees').on('click', function() {
+            $('.employee-check').prop('checked', true);
+        });
+
+        $('#deselectAllEmployees').on('click', function() {
+            $('.employee-check').prop('checked', false);
+        });
+
+        $('#generatePayrollBtn').on('click', function() {
+            var selected = [];
+            $('.employee-check:checked').each(function() {
+                selected.push($(this).val());
+            });
+
+            var periodId = @period?.PeriodId;
+
+            if (selected.length === 0) {
+                showNotification('Please select at least one employee.', 'error');
+                return;
+            }
+
+            // Show progress
+            $('#progressContainer').removeClass('hidden');
+            $('#resultContainer').addClass('hidden');
+            $('#generatePayrollBtn').prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin mr-2"></i> Generating...');
+
+            $.ajax({
+                url: '@Url.Action("GeneratePayroll")',
+                type: 'POST',
+                data: { periodId: periodId, employeeIds: selected },
+                xhr: function() {
+                    var xhr = new window.XMLHttpRequest();
+                    xhr.upload.addEventListener('progress', function(evt) {
+                        if (evt.lengthComputable) {
+                            var percentComplete = Math.round(evt.loaded / evt.total * 100);
+                            $('#progressBar').css('width', percentComplete + '%');
+                            $('#progressText').text(percentComplete + '%');
+                        }
+                    }, false);
+                    return xhr;
+                },
+                success: function(response) {
+                    $('#progressBar').css('width', '100%');
+                    $('#progressText').text('100%');
+
+                    var resultHtml = '';
+                    if (response.Success) {
+                        resultHtml = `
+                            <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                                <div class="flex items-center gap-2 text-green-700">
+                                    <i class="fa-solid fa-check-circle text-xl"></i>
+                                    <span class="font-semibold">${response.Message}</span>
+                                </div>
+                                <div class="mt-2 grid grid-cols-2 gap-2 text-sm">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-gray-500">Generated:</span>
+                                        <span class="font-medium text-green-600">${response.GeneratedCount}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-gray-500">Failed:</span>
+                                        <span class="font-medium text-red-600">${response.FailedCount}</span>
+                                    </div>
+                                </div>
+                                ${response.Errors && response.Errors.length > 0 ? `
+                                    <div class="mt-2">
+                                        <p class="text-sm text-red-600 font-medium">Errors:</p>
+                                        <ul class="text-sm text-red-500 list-disc list-inside">
+                                            ${response.Errors.map(e => `<li>${e}</li>`).join('')}
+                                        </ul>
+                                    </div>
+                                ` : ''}
+                                <div class="mt-3">
+                                    <a href="@Url.Action("PayrollList", new { periodId = period?.PeriodId })" class="text-sm text-blue-600 hover:text-blue-800">
+                                        <i class="fa-solid fa-list mr-1"></i> View Payroll
+                                    </a>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        resultHtml = `
+                            <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                                <div class="flex items-center gap-2 text-red-700">
+                                    <i class="fa-solid fa-exclamation-circle text-xl"></i>
+                                    <span class="font-semibold">${response.Message}</span>
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    $('#resultContainer').html(resultHtml).removeClass('hidden');
+                    showNotification(response.Message, response.Success ? 'success' : 'error');
+                    $('#generatePayrollBtn').prop('disabled', false).html('<i class="fa-solid fa-play mr-2"></i> Generate Payroll');
+                },
+                error: function(xhr) {
+                    $('#generatePayrollBtn').prop('disabled', false).html('<i class="fa-solid fa-play mr-2"></i> Generate Payroll');
+                    var errorMsg = 'An error occurred while generating payroll.';
+                    try {
+                        var response = JSON.parse(xhr.responseText);
+                        if (response.Message) errorMsg = response.Message;
+                    } catch(e) {}
+                    showNotification(errorMsg, 'error');
+                    $('#resultContainer').html(`
+                        <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                            <div class="flex items-center gap-2 text-red-700">
+                                <i class="fa-solid fa-exclamation-circle text-xl"></i>
+                                <span class="font-semibold">${errorMsg}</span>
+                            </div>
+                        </div>
+                    `).removeClass('hidden');
+                }
+            });
+        });
+    });
+</script>

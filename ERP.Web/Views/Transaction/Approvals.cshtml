@@ -1,0 +1,554 @@
+﻿<!-- Views/Approval/Index.cshtml -->
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    // Phase 3: approve / reject buttons follow the server rules (JournalApprove role, D4 maker-checker)
+    bool canApproveJournals = ERP.Common.Security.ErpRoles.IsInGroup(Session["RoleName"] as string, ERP.Common.Security.ErpRoles.JournalApprove);
+    string currentUserId = (Session["UserId"] as string ?? "").ToLowerInvariant();
+}
+
+<style>
+    .status-pending {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .status-approved {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .status-rejected {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .status-draft {
+        background: #e5e7eb;
+        color: #374151;
+    }
+
+    .status-posted {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .status-reversed {
+        background: #fce4ec;
+        color: #880e4f;
+    }
+
+    .badge-status {
+        display: inline-block;
+        padding: 3px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .approval-card {
+        border-left: 4px solid #3b82f6;
+        transition: all 0.2s ease;
+    }
+
+        .approval-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .approval-card.rejected {
+            border-left-color: #ef4444;
+        }
+
+        .approval-card.approved {
+            border-left-color: #22c55e;
+        }
+
+        .approval-card.pending {
+            border-left-color: #f59e0b;
+        }
+</style>
+
+<div id="approvalPage" class="container mx-auto px-4 py-8">
+    <!-- Header -->
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-gray-900">Transaction Approvals</h1>
+        <p class="text-sm text-gray-500 mt-1">Review and manage pending transaction approvals</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-sm border p-4">
+            <div class="text-sm text-gray-500">Pending</div>
+            <div class="text-2xl font-bold text-yellow-600" id="pendingCount">0</div>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border p-4">
+            <div class="text-sm text-gray-500">Approved</div>
+            <div class="text-2xl font-bold text-green-600" id="approvedCount">0</div>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border p-4">
+            <div class="text-sm text-gray-500">Rejected</div>
+            <div class="text-2xl font-bold text-red-600" id="rejectedCount">0</div>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border p-4">
+            <div class="text-sm text-gray-500">Total</div>
+            <div class="text-2xl font-bold text-gray-900" id="totalCount">0</div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-lg shadow-sm border p-4 mb-6">
+        <div class="flex flex-wrap gap-3 items-center">
+            <select id="statusFilter" class="px-3 py-2 border border-gray-300 rounded-md text-sm">
+                <option value="">All Status</option>
+                <option value="Pending">Pending</option>
+                <option value="Approved">Approved</option>
+                <option value="Rejected">Rejected</option>
+            </select>
+            <input type="text" id="searchFilter" placeholder="Search reference/description..."
+                   class="px-3 py-2 border border-gray-300 rounded-md text-sm flex-1 min-w-[200px]">
+            <input type="date" id="dateFilter" class="px-3 py-2 border border-gray-300 rounded-md text-sm">
+            <button id="refreshBtn" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm">
+                <i class="fas fa-sync mr-1"></i> Refresh
+            </button>
+        </div>
+    </div>
+
+    <!-- Approval List -->
+    <div class="bg-white rounded-lg shadow-sm border">
+        <div class="p-4 border-b flex justify-between items-center">
+            <h2 class="text-lg font-semibold text-gray-900">Approval Queue</h2>
+            <span class="text-sm text-gray-500" id="resultCount">0 transactions</span>
+        </div>
+
+        <div id="approvalList" class="divide-y divide-gray-200 p-4">
+            <!-- Items will be loaded here -->
+        </div>
+
+        <!-- Pagination -->
+        <div class="px-4 py-4 border-t flex flex-col md:flex-row md:justify-between md:items-center gap-3">
+            <div class="text-sm text-gray-600">
+                Showing <span id="showingStart">0</span> to <span id="showingEnd">0</span> of
+                <span id="totalRecords">0</span> entries
+            </div>
+            <div class="flex items-center gap-3">
+                <select id="itemsPerPage" class="border rounded-md text-sm px-2 py-1">
+                    <option value="5">5</option>
+                    <option value="10" selected>10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                </select>
+                <div id="pagination" class="flex items-center gap-1"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Approval Modal -->
+<div id="approvalModal" class="fixed inset-0 z-50 hidden items-center justify-center">
+    <div class="absolute inset-0 bg-black opacity-50"></div>
+    <div class="relative bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div class="px-6 py-4 border-b sticky top-0 bg-white">
+            <h3 id="modalTitle" class="text-lg font-semibold">Transaction Details</h3>
+        </div>
+        <div class="px-6 py-4" id="modalContent">
+            <!-- Dynamic content -->
+        </div>
+        <div class="px-6 py-3 flex justify-end gap-2 border-t sticky bottom-0 bg-white">
+            <button id="modalCancelBtn" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300">Close</button>
+            <button id="modalRejectBtn" class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 hidden">Reject</button>
+            <button id="modalApproveBtn" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 hidden">Approve</button>
+        </div>
+    </div>
+</div>
+
+<!-- Reject Reason Modal -->
+<div id="rejectModal" class="fixed inset-0 z-50 hidden items-center justify-center">
+    <div class="absolute inset-0 bg-black opacity-50"></div>
+    <div class="relative bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+        <div class="px-6 py-4 border-b">
+            <h3 class="text-lg font-semibold text-red-600">Reject Transaction</h3>
+        </div>
+        <div class="px-6 py-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Rejection Reason <span class="text-red-500">*</span></label>
+            <textarea id="rejectionReason" rows="3" placeholder="Please provide a reason for rejection..."
+                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500"></textarea>
+            <p id="rejectError" class="text-red-500 text-sm hidden mt-1">Reason is required</p>
+        </div>
+        <div class="px-6 py-3 flex justify-end gap-2 border-t">
+            <button id="rejectCancelBtn" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300">Cancel</button>
+            <button id="rejectConfirmBtn" class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">Confirm Reject</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const CAN_APPROVE = @(canApproveJournals ? "true" : "false");
+        const CURRENT_USER = '@currentUserId';
+        // D4: the user who created or submitted a journal can not approve / reject it (enforced on the server too)
+        const isMaker = t => [t.CreatedBy, t.Status === 'PendingApproval' ? t.UpdatedBy : null]
+            .some(id => id && String(id).toLowerCase() === CURRENT_USER);
+        let currentPage = 1;
+        let itemsPerPage = 10;
+        let totalRecords = 0;
+        let currentApprovalId = null;
+        let currentTransactionId = null;
+
+        // Load approvals
+        async function loadApprovals(page = 1) {
+            const status = $('#statusFilter').val();
+            const search = $('#searchFilter').val().trim();
+            const date = $('#dateFilter').val();
+
+            const params = new URLSearchParams({
+                pageNumber: page,
+                pageSize: itemsPerPage
+            });
+            if (status) params.append('status', status);
+            if (search) params.append('search', search);
+            if (date) params.append('date', date);
+
+            try {
+                // Approvals are handled by TransactionController (journals in 'PendingApproval' status);
+                // there is no separate Approval controller / table.
+                const response = await fetch(`/Transaction/GetPendingApprovals?${params.toString()}`);
+                const result = await response.json();
+
+                if (result.success) {
+                    const approvals = (result.data || []).map(toApproval);
+                    totalRecords = result.totalCount || 0;
+                    renderApprovals(approvals);
+                    renderPagination(totalRecords);
+                    updateStats(approvals);
+                } else {
+                    $('#approvalList').html(`<div class="text-center py-8 text-red-500">${result.message || 'Error loading approvals'}</div>`);
+                }
+            } catch (error) {
+                console.error('Error loading approvals:', error);
+                $('#approvalList').html('<div class="text-center py-8 text-red-500">Error loading approvals</div>');
+            }
+        }
+
+        // MVC JSON dates arrive as "/Date(ms)/"
+        function parseMvcDate(v) {
+            if (!v) return null;
+            const m = /\/Date\((-?\d+)\)\//.exec(v);
+            return m ? new Date(parseInt(m[1])) : new Date(v);
+        }
+
+        // Maps a pending journal (Account.Transactions) to the card model used by this page
+        function toApproval(t) {
+            const amount = (t.Details || []).reduce((a, d) => a + (d.Debit || 0), 0);
+            return {
+                ApprovalID: t.TransactionID,
+                TransactionID: t.TransactionID,
+                Status: t.Status === 'PendingApproval' ? 'Pending' : (t.Status || 'Pending'),
+                ApprovalLevel: t.ReferenceNumber || '-',
+                TransactionDescription: `${t.ReferenceNumber || ''} ${t.Description ? '- ' + t.Description : ''} (${amount.toFixed(2)})`,
+                CreatedDate: parseMvcDate(t.UpdatedDate || t.CreatedDate),
+                IsMine: isMaker(t)
+            };
+        }
+
+        // Render approvals
+        function renderApprovals(approvals) {
+            if (!approvals || approvals.length === 0) {
+                $('#approvalList').html(`
+                        <div class="text-center py-12">
+                            <i class="fas fa-check-circle text-4xl text-gray-300 mb-3"></i>
+                            <p class="text-gray-500">No pending approvals</p>
+                            <p class="text-sm text-gray-400">All transactions have been processed</p>
+                        </div>
+                    `);
+                return;
+            }
+
+            let html = '';
+            approvals.forEach((approval, index) => {
+                const statusClass = approval.Status.toLowerCase();
+                const statusColor = statusClass === 'pending' ? 'pending' :
+                    statusClass === 'approved' ? 'approved' : 'rejected';
+
+                html += `
+                        <div class="approval-card ${statusColor} bg-white p-4 rounded-lg mb-3 shadow-sm border">
+                            <div class="flex flex-wrap justify-between items-start gap-2">
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center gap-3 flex-wrap">
+                                        <span class="badge-status status-${statusColor}">${approval.Status || 'Pending'}</span>
+                                        <span class="text-sm font-medium text-gray-600">#${approval.TransactionID || 'N/A'}</span>
+                                        <span class="text-sm text-gray-600">Level: ${approval.ApprovalLevel || 'N/A'}</span>
+                                    </div>
+                                    <div class="mt-1 text-sm text-gray-800">
+                                        ${approval.TransactionDescription || 'No description'}
+                                    </div>
+                                    <div class="mt-1 text-xs text-gray-500">
+                                        Created: ${approval.CreatedDate ? new Date(approval.CreatedDate).toLocaleString() : 'N/A'}
+                                    </div>
+                                </div>
+                                <div class="flex gap-2 flex-shrink-0">
+                                    <button onclick="viewApproval(${approval.ApprovalID})"
+                                            class="px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 text-sm">
+                                        <i class="fas fa-eye"></i> View
+                                    </button>
+                                    ${approval.Status === 'Pending' && CAN_APPROVE && approval.IsMine ? `
+                                        <span class="px-3 py-1 text-xs text-gray-500 self-center" title="Maker-checker">Your journal - another approver must approve it</span>
+                                    ` : ''}
+                                    ${approval.Status === 'Pending' && CAN_APPROVE && !approval.IsMine ? `
+                                        <button onclick="approveTransaction(${approval.ApprovalID})"
+                                                class="px-3 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200 text-sm">
+                                            <i class="fas fa-check"></i> Approve
+                                        </button>
+                                        <button onclick="showRejectModal(${approval.ApprovalID})"
+                                                class="px-3 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-sm">
+                                            <i class="fas fa-times"></i> Reject
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+            });
+
+            $('#approvalList').html(html);
+            updatePaginationInfo(approvals.length);
+        }
+
+        // Update stats
+        function updateStats(approvals) {
+            const pending = approvals.filter(a => a.Status === 'Pending').length;
+            const approved = approvals.filter(a => a.Status === 'Approved').length;
+            const rejected = approvals.filter(a => a.Status === 'Rejected').length;
+
+            $('#pendingCount').text(pending);
+            $('#approvedCount').text(approved);
+            $('#rejectedCount').text(rejected);
+            $('#totalCount').text(approvals.length);
+        }
+
+        // Update pagination info
+        function updatePaginationInfo(count) {
+            const start = (currentPage - 1) * itemsPerPage + 1;
+            const end = Math.min(start + count - 1, totalRecords);
+            $('#showingStart').text(totalRecords === 0 ? 0 : start);
+            $('#showingEnd').text(end);
+            $('#totalRecords').text(totalRecords);
+            $('#resultCount').text(`${totalRecords} transactions`);
+        }
+
+        // Render pagination
+        function renderPagination(total) {
+            const totalPages = Math.max(1, Math.ceil(total / itemsPerPage));
+            let html = '';
+
+            const createButton = (page, label, disabled = false, active = false) => {
+                const base = "px-3 py-1.5 border text-sm font-medium rounded-md transition-colors duration-200";
+                if (active) return `<button class="${base} bg-black text-white border-black">${label}</button>`;
+                if (disabled) return `<button class="${base} bg-gray-100 text-gray-400 border-gray-200" disabled>${label}</button>`;
+                return `<button onclick="changePage(${page})" class="${base} bg-white text-gray-700 border-gray-300 hover:bg-gray-50">${label}</button>`;
+            };
+
+            html += createButton(currentPage - 1, '← Prev', currentPage === 1);
+
+            const totalPagesVisible = 5;
+            let start = Math.max(1, currentPage - 2);
+            let end = Math.min(totalPages, start + totalPagesVisible - 1);
+
+            if (start > 1) html += createButton(1, '1') + '<span class="px-2 text-gray-400">...</span>';
+            for (let i = start; i <= end; i++) {
+                html += createButton(i, i, false, i === currentPage);
+            }
+            if (end < totalPages) {
+                html += '<span class="px-2 text-gray-400">...</span>' + createButton(totalPages, totalPages);
+            }
+
+            html += createButton(currentPage + 1, 'Next →', currentPage === totalPages);
+            $('#pagination').html(html);
+        }
+
+        // Change page
+        function changePage(page) {
+            currentPage = page;
+            loadApprovals(page);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // View approval details
+        async function viewApproval(approvalId) {
+            try {
+                const response = await fetch(`/Transaction/GetTransactionForAdjustment?transactionId=${approvalId}`);
+                const result = await response.json();
+
+                if (result.success) {
+                    const t = result.data;
+                    const lines = (t.Details || []).map(d => `
+                            <tr><td class="py-1 pr-3">${d.AccountName || d.AccountID}</td>
+                                <td class="py-1 pr-3 text-right">${d.Debit ? d.Debit.toFixed(2) : ''}</td>
+                                <td class="py-1 text-right">${d.Credit ? d.Credit.toFixed(2) : ''}</td></tr>`).join('');
+                    let contentHtml = `
+                            <div class="space-y-4">
+                                <div class="grid grid-cols-2 gap-3 text-sm">
+                                    <div><span class="font-medium">Transaction:</span> #${t.TransactionID}</div>
+                                    <div><span class="font-medium">Status:</span> ${t.Status}</div>
+                                    <div><span class="font-medium">Reference:</span> ${t.ReferenceNumber || ''}</div>
+                                    <div><span class="font-medium">Date:</span> ${t.TransactionDate ? parseMvcDate(t.TransactionDate).toLocaleDateString() : 'N/A'}</div>
+                                    <div class="col-span-2"><span class="font-medium">Organization / Project:</span> ${t.OrganizationName || ''} / ${t.ProjectName || ''}</div>
+                                    ${t.Description ? `<div class="col-span-2"><span class="font-medium">Description:</span> ${t.Description}</div>` : ''}
+                                </div>
+                                <table class="w-full text-sm"><thead><tr class="border-b"><th class="text-left py-1">Account</th><th class="text-right py-1">Debit</th><th class="text-right py-1">Credit</th></tr></thead>
+                                    <tbody>${lines}</tbody></table>
+                            </div>
+                        `;
+
+                    $('#modalContent').html(contentHtml);
+                    $('#modalTitle').text('Approval Details');
+                    $('#modalApproveBtn').addClass('hidden');
+                    $('#modalRejectBtn').addClass('hidden');
+                    $('#approvalModal').removeClass('hidden').addClass('flex');
+                    $('body').css('overflow', 'hidden');
+                }
+            } catch (error) {
+                console.error('Error viewing approval:', error);
+                alert('Error loading approval details');
+            }
+        }
+
+        // Approve transaction
+        async function approveTransaction(approvalId) {
+            if (!confirm('Are you sure you want to approve this transaction?')) return;
+
+            try {
+                const response = await fetch('/Transaction/ApproveTransaction', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ transactionId: approvalId })
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    alert('Transaction approved successfully!');
+                    loadApprovals(currentPage);
+                } else {
+                    alert(result.message || 'Failed to approve transaction');
+                }
+            } catch (error) {
+                console.error('Error approving:', error);
+                alert('Error approving transaction');
+            }
+        }
+
+        // Show reject modal
+        function showRejectModal(approvalId) {
+            currentApprovalId = approvalId;
+            $('#rejectionReason').val('');
+            $('#rejectError').addClass('hidden');
+            $('#rejectModal').removeClass('hidden').addClass('flex');
+            $('body').css('overflow', 'hidden');
+            $('#rejectionReason').focus();
+        }
+
+        // Confirm reject
+        async function confirmReject() {
+            const reason = $('#rejectionReason').val().trim();
+            if (!reason) {
+                $('#rejectError').removeClass('hidden');
+                return;
+            }
+
+            try {
+                const response = await fetch('/Transaction/RejectTransaction', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ transactionId: currentApprovalId, rejectionReason: reason })
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    $('#rejectModal').addClass('hidden').removeClass('flex');
+                    $('body').css('overflow', '');
+                    alert('Transaction rejected successfully!');
+                    loadApprovals(currentPage);
+                } else {
+                    alert(result.message || 'Failed to reject transaction');
+                }
+            } catch (error) {
+                console.error('Error rejecting:', error);
+                alert('Error rejecting transaction');
+            }
+        }
+
+        // Event handlers
+        $(document).ready(function () {
+            loadApprovals();
+
+            // Refresh
+            $('#refreshBtn').on('click', () => loadApprovals(currentPage));
+
+            // Status filter
+            $('#statusFilter').on('change', () => {
+                currentPage = 1;
+                loadApprovals(currentPage);
+            });
+
+            // Search filter with debounce
+            let searchTimer;
+            $('#searchFilter').on('input', function () {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(() => {
+                    currentPage = 1;
+                    loadApprovals(currentPage);
+                }, 500);
+            });
+
+            // Date filter
+            $('#dateFilter').on('change', () => {
+                currentPage = 1;
+                loadApprovals(currentPage);
+            });
+
+            // Items per page
+            $('#itemsPerPage').on('change', function () {
+                itemsPerPage = parseInt(this.value);
+                currentPage = 1;
+                loadApprovals(currentPage);
+            });
+
+            // Modal close
+            $('#modalCancelBtn').on('click', function () {
+                $('#approvalModal').addClass('hidden').removeClass('flex');
+                $('body').css('overflow', '');
+            });
+            $('#approvalModal .absolute').on('click', function () {
+                $('#approvalModal').addClass('hidden').removeClass('flex');
+                $('body').css('overflow', '');
+            });
+
+            // Reject modal
+            $('#rejectCancelBtn').on('click', function () {
+                $('#rejectModal').addClass('hidden').removeClass('flex');
+                $('body').css('overflow', '');
+            });
+            $('#rejectModal .absolute').on('click', function () {
+                $('#rejectModal').addClass('hidden').removeClass('flex');
+                $('body').css('overflow', '');
+            });
+            $('#rejectConfirmBtn').on('click', confirmReject);
+            $('#rejectionReason').on('input', function () {
+                if ($(this).val().trim()) {
+                    $('#rejectError').addClass('hidden');
+                }
+            });
+            // Enter key for reject reason
+            $('#rejectionReason').on('keydown', function (e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    confirmReject();
+                }
+            });
+        });
+
+        // Make functions global for onclick
+        window.changePage = changePage;
+        window.viewApproval = viewApproval;
+        window.approveTransaction = approveTransaction;
+        window.showRejectModal = showRejectModal;
+    </script>
+}

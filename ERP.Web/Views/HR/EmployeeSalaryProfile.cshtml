@@ -1,0 +1,429 @@
+@model ERP.Common.Models.EmployeeFullModel
+@using ERP.Common.Models
+@using ERP.Common.Security
+@{
+    ViewBag.Title = "Employee Salary Profile";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var info = ViewBag.PaymentInfo as EmployeePaymentInfo ?? new EmployeePaymentInfo { EmployeeID = Model.EmployeeID };
+    var structure = ViewBag.Structure as ERP.Common.ViewModels.SalaryStructureViewModel;
+    var history = (ViewBag.StructureHistory as IEnumerable<EmployeeSalaryStructure> ?? Enumerable.Empty<EmployeeSalaryStructure>()).ToList();
+    var payrolls = ViewBag.Payrolls as List<PayrollPaymentStatusRow> ?? new List<PayrollPaymentStatusRow>();
+    var payments = ViewBag.Payments as List<SalaryPaymentRow> ?? new List<SalaryPaymentRow>();
+    var loans = ViewBag.Loans as List<EmployeeLoan> ?? new List<EmployeeLoan>();
+    var changes = ViewBag.Changes as List<AuditLog> ?? new List<AuditLog>();
+    string role = ViewBag.Role;
+    bool canSalary = ErpRoles.IsInGroup(role, ErpRoles.SalaryManage);
+    bool canHr = ErpRoles.IsInGroup(role, ErpRoles.HRManage);
+}
+
+<style>
+    .btn-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        border: 1px solid;
+        background: transparent;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .btn-print {
+        border-color: #16a34a;
+        color: #16a34a;
+        background: #fff;
+    }
+
+        .btn-print:hover {
+            background: #f0fdf4;
+        }
+
+    .btn-back {
+        border-color: #6b7280;
+        color: #4b5563;
+        background: #fff;
+    }
+
+        .btn-back:hover {
+            background: #f9fafb;
+        }
+
+    .input-focus-ring:focus {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.25);
+        border-color: #16a34a;
+    }
+</style>
+
+<div class="container mx-auto px-4 py-8">
+    <!-- HEADER -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4 flex flex-wrap justify-between items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">@Model.FirstName @Model.LastName <span class="text-gray-500 font-medium normal-case text-xl ml-2">@Model.EmployeeCode</span></h1>
+            <p class="text-gray-500 text-sm mt-1">
+                @Model.DepartmentName / @Model.DesignationName &middot;
+                Joined @(Model.HireDate.HasValue ? Model.HireDate.Value.ToString("dd MMM yyyy") : "-")
+                @if (Model.TerminationDate.HasValue)
+                {
+                    <span class="text-red-600">&middot; Left @Model.TerminationDate.Value.ToString("dd MMM yyyy") (@Model.TerminationReason)</span>
+                }
+                &middot;
+                <span class="px-2 py-0.5 rounded-full text-xs font-medium @(Model.IsActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700")">
+                    @(Model.IsActive ? "Active" : "Inactive")
+                </span>
+            </p>
+        </div>
+        <div class="flex gap-2">
+            <a href="/Payroll/EmployeeSalaryStructure?employeeId=@Model.EmployeeID" class="btn-action btn-print">SALARY STRUCTURE</a>
+            <a href="/HR/EmployeeList" class="btn-action btn-back">&larr; BACK</a>
+        </div>
+    </header>
+
+    <!-- STAT CARDS -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Current Gross / Net</p>
+            <p class="text-2xl font-bold text-gray-900">@(structure != null ? structure.TotalEarnings.ToString("N2") : "0.00")</p>
+            <p class="text-sm text-gray-500 mt-1">Net @(structure != null ? structure.NetSalary.ToString("N2") : "0.00")</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Salary Paid (All Periods)</p>
+            <p class="text-2xl font-bold text-green-600">@payrolls.Sum(p => p.PaidAmount).ToString("N2")</p>
+            <p class="text-sm text-gray-500 mt-1">Outstanding @payrolls.Where(p => p.Status == "Approved" || p.Status == "PartiallyPaid").Sum(p => p.RemainingAmount).ToString("N2")</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Loan Balance</p>
+            <p class="text-2xl font-bold text-red-600">@loans.Where(l => l.Status == "Active").Sum(l => l.RemainingBalance).ToString("N2")</p>
+            <p class="text-sm text-gray-500 mt-1"><a class="text-blue-600 hover:underline" href="/Payroll/EmployeeLoans?employeeId=@Model.EmployeeID">@loans.Count loan(s)</a></p>
+        </div>
+    </div>
+
+    <!-- FORMS SECTION -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        <!-- PAYMENT INFO FORM -->
+        <form id="payInfoForm" class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
+            <h2 class="text-lg font-bold text-gray-900 uppercase tracking-wide mb-4 border-b border-gray-100 pb-2">Bank / Payment Details</h2>
+            <input type="hidden" name="EmployeeID" value="@Model.EmployeeID" />
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Payment Method</label>
+                    <select name="PaymentMethod" class="input-focus-ring w-full border border-gray-300 rounded-lg px-3 py-2 text-sm transition" @(canSalary ? "" : "disabled")>
+                        @foreach (var m in new[] { "Bank", "Cash", "MobileBanking", "Cheque" })
+                        {
+                            <option value="@m" @(info.PaymentMethod == m ? "selected" : "")>@m</option>
+                        }
+                    </select>
+                </div>
+                <div><label class="block text-sm font-medium text-gray-700 mb-1">Bank</label><input name="BankName" value="@info.BankName" class="input-focus-ring w-full border border-gray-300 rounded-lg px-3 py-2 text-sm transition" /></div>
+                <div><label class="block text-sm font-medium text-gray-700 mb-1">Branch</label><input name="BranchName" value="@info.BranchName" class="input-focus-ring w-full border border-gray-300 rounded-lg px-3 py-2 text-sm transition" /></div>
+                <div><label class="block text-sm font-medium text-gray-700 mb-1">Account Name</label><input name="AccountName" value="@info.AccountName" class="input-focus-ring w-full border border-gray-300 rounded-lg px-3 py-2 text-sm transition" /></div>
+                <div><label class="block text-sm font-medium text-gray-700 mb-1">Account Number</label><input name="AccountNumber" value="@info.AccountNumber" class="input-focus-ring w-full border border-gray-300 rounded-lg px-3 py-2 text-sm transition" /></div>
+                <div><label class="block text-sm font-medium text-gray-700 mb-1">Routing Number</label><input name="RoutingNumber" value="@info.RoutingNumber" class="input-focus-ring w-full border border-gray-300 rounded-lg px-3 py-2 text-sm transition" /></div>
+                <div><label class="block text-sm font-medium text-gray-700 mb-1">Tax ID</label><input name="TaxIdentificationNo" value="@info.TaxIdentificationNo" class="input-focus-ring w-full border border-gray-300 rounded-lg px-3 py-2 text-sm transition" /></div>
+                <div><label class="block text-sm font-medium text-gray-700 mb-1">Wallet Provider</label><input name="MobileWalletProvider" value="@info.MobileWalletProvider" class="input-focus-ring w-full border border-gray-300 rounded-lg px-3 py-2 text-sm transition" /></div>
+                <div><label class="block text-sm font-medium text-gray-700 mb-1">Wallet Number</label><input name="MobileWalletNumber" value="@info.MobileWalletNumber" class="input-focus-ring w-full border border-gray-300 rounded-lg px-3 py-2 text-sm transition" /></div>
+            </div>
+            @if (canSalary)
+            {
+                <button type="submit" class="mt-5 px-5 py-2 bg-green-500 hover:bg-green-600 text-white rounded-md text-sm font-medium shadow-sm transition-colors">SAVE PAYMENT DETAILS</button>
+            }
+            <p class="text-xs text-gray-500 mt-3">@(info.UpdatedDate.HasValue ? "Last changed " + info.UpdatedDate.Value.ToString("dd MMM yyyy HH:mm") : "Not recorded yet")</p>
+        </form>
+
+        <!-- LEAVING FORM -->
+        <form id="leaveForm" class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
+            <h2 class="text-lg font-bold text-gray-900 uppercase tracking-wide mb-4 border-b border-gray-100 pb-2">Joining / Leaving</h2>
+            <p class="text-sm text-gray-700 mb-4">Joined: <strong>@(Model.HireDate.HasValue ? Model.HireDate.Value.ToString("dd MMM yyyy") : "not recorded")</strong></p>
+            <input type="hidden" name="employeeId" value="@Model.EmployeeID" />
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div><label class="block text-sm font-medium text-gray-700 mb-1">Last Working Day</label><input type="date" name="terminationDate" value="@(Model.TerminationDate.HasValue ? Model.TerminationDate.Value.ToString("yyyy-MM-dd") : "")" class="input-focus-ring w-full border border-gray-300 rounded-lg px-3 py-2 text-sm transition" /></div>
+                <div><label class="block text-sm font-medium text-gray-700 mb-1">Reason</label><input name="reason" value="@Model.TerminationReason" class="input-focus-ring w-full border border-gray-300 rounded-lg px-3 py-2 text-sm transition" /></div>
+            </div>
+            <label class="flex items-center gap-2 mt-4 cursor-pointer text-sm text-gray-700">
+                <input type="checkbox" name="deactivate" value="true" checked class="w-4 h-4 text-red-600 bg-gray-100 border-gray-300 rounded focus:ring-red-500 focus:ring-2" />
+                <span>Set employee inactive</span>
+            </label>
+            <input type="hidden" name="deactivate" value="false" />
+            <p class="text-xs text-gray-500 mt-2">Payroll pays up to the last working day (prorated) and excludes later periods. Clear the date to re-activate.</p>
+            @if (canHr)
+            {
+                <button type="submit" class="mt-5 px-5 py-2 bg-red-500 hover:bg-red-600 text-white rounded-md text-sm font-medium shadow-sm transition-colors">SAVE LEAVING DATE</button>
+            }
+        </form>
+    </div>
+
+    <!-- PAYROLL STATUS TABLE -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+        <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+            <h2 class="text-lg font-bold text-gray-900 uppercase tracking-wide">Payroll and Payment Status</h2>
+        </div>
+        <div class="overflow-x-auto p-4">
+            <table class="min-w-full divide-y divide-gray-200 text-sm">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">PERIOD</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700">GROSS</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700">DEDUCTIONS</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700">NET</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700">PAID</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700">REMAINING</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">STATUS</th>
+                        <th class="px-4 py-3 text-center font-semibold text-gray-700 w-24">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    @if (!payrolls.Any())
+                    {
+                        <tr><td colspan="8" class="px-4 py-8 text-center text-gray-500">No payroll yet.</td></tr>
+                    }
+                    @foreach (var p in payrolls)
+                    {
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="px-4 py-3 font-semibold text-gray-900">@p.PeriodName</td>
+                            <td class="px-4 py-3 text-right text-gray-900 font-medium">@p.GrossSalary.ToString("N2")</td>
+                            <td class="px-4 py-3 text-right text-red-600">@p.TotalDeduction.ToString("N2")</td>
+                            <td class="px-4 py-3 text-right text-green-700 font-bold">@p.NetSalary.ToString("N2")</td>
+                            <td class="px-4 py-3 text-right text-gray-600">@p.PaidAmount.ToString("N2")</td>
+                            <td class="px-4 py-3 text-right text-gray-900 font-medium">@p.RemainingAmount.ToString("N2")</td>
+                            <td class="px-4 py-3">@p.Status)</td>
+                            <td class="px-4 py-3 text-center">
+                                <a class="btn-action btn-view" href="/Payroll/PayrollDetails/@p.PayrollId">Details</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- PAYMENT HISTORY TABLE -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+        <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+            <h2 class="text-lg font-bold text-gray-900 uppercase tracking-wide">Salary Payment History</h2>
+        </div>
+        <div class="overflow-x-auto p-4">
+            <table class="min-w-full divide-y divide-gray-200 text-sm">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">DATE</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">PERIOD</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">METHOD</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">REFERENCE</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700">AMOUNT</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">STATUS</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    @if (!payments.Any())
+                    {
+                        <tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">No payments yet.</td></tr>
+                    }
+                    @foreach (var r in payments)
+                    {
+                        <tr class="hover:bg-gray-50 transition-colors @(r.Status == "Cancelled" ? "text-gray-400 line-through opacity-70" : "")">
+                            <td class="px-4 py-3 whitespace-nowrap">@r.PaymentDate.ToString("dd MMM yyyy")</td>
+                            <td class="px-4 py-3">@r.PeriodName</td>
+                            <td class="px-4 py-3">@r.PaymentMethod</td>
+                            <td class="px-4 py-3 text-gray-600">@r.PaymentReference</td>
+                            <td class="px-4 py-3 text-right font-medium">@r.Amount.ToString("N2")</td>
+                            <td class="px-4 py-3 no-underline">@r.Status)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- HISTORY SECTION -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- STRUCTURE HISTORY -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+                <h2 class="text-lg font-bold text-gray-900 uppercase tracking-wide">Salary Structure History</h2>
+            </div>
+            <div class="overflow-x-auto p-4">
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">FROM</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">COMPONENT</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">AMOUNT</th>
+                            <th class="px-4 py-3 text-center font-semibold text-gray-700">STATE</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        @if (!history.Any())
+                        {
+                            <tr><td colspan="4" class="px-4 py-8 text-center text-gray-500">No salary structure.</td></tr>
+                        }
+                        @foreach (var h in history)
+                        {
+                            <tr class="hover:bg-gray-50 transition-colors @(h.IsActive ? "" : "text-gray-400 bg-gray-50/50")">
+                                <td class="px-4 py-3 whitespace-nowrap">@h.EffectiveFrom.ToString("dd MMM yyyy")</td>
+                                <td class="px-4 py-3 font-medium">@h.ComponentName</td>
+                                <td class="px-4 py-3 text-right font-medium">@h.Amount.ToString("N2")</td>
+                                <td class="px-4 py-3 text-center">
+                                    @if (h.IsActive)
+                                    {
+                                        <span class="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-700">Current</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-600">Ended</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- CHANGE HISTORY -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+                <h2 class="text-lg font-bold text-gray-900 uppercase tracking-wide">Change History</h2>
+            </div>
+            <div class="overflow-x-auto p-4">
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">WHEN</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">WHO</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">WHAT</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        @if (!changes.Any())
+                        {
+                            <tr><td colspan="3" class="px-4 py-8 text-center text-gray-500">No recorded changes.</td></tr>
+                        }
+                        @foreach (var c in changes)
+                        {
+                            <tr class="hover:bg-gray-50 transition-colors">
+                                <td class="px-4 py-3 whitespace-nowrap">@c.EventTime.ToString("dd MMM yyyy HH:mm")</td>
+                                <td class="px-4 py-3 font-semibold text-gray-900">@c.UserName</td>
+                                <td class="px-4 py-3 text-gray-600">@c.Description</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CONFIRM REMOVE DATE MODAL -->
+<div id="confirmModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[100] transition-all duration-300">
+    <div class="bg-white rounded-lg shadow-lg w-full max-w-sm p-6 text-center">
+        <h2 class="text-lg font-semibold text-gray-900 mb-2">Re-activate Employee</h2>
+        <p class="text-sm text-gray-600 mb-4">Remove the leaving date and re-activate the employee?</p>
+        <div class="flex justify-center gap-3">
+            <button onclick="closeConfirmModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 text-sm font-medium transition duration-150">
+                Cancel
+            </button>
+            <button onclick="confirmLeaveForm()" id="confirmBtn" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 text-sm font-medium transition duration-150">
+                Yes, Re-activate
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- UNIVERSAL MESSAGE MODAL -->
+<div id="msgModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[110] hidden transition-opacity duration-300">
+    <div class="bg-white rounded-lg shadow-lg w-full max-w-sm mx-4 transform scale-95 opacity-0 transition-all duration-300 relative" id="msgModalCard">
+        <div class="pt-8 pb-8 px-6 text-center flex flex-col items-center">
+            <div id="msgIconWrap" class="bg-green-500 rounded-full h-16 w-16 flex items-center justify-center mb-4">
+                <svg id="msgIcon" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+            </div>
+            <h2 id="msgTitle" class="text-xl font-bold text-gray-900 mb-2">Successfully</h2>
+            <p id="msgBody" class="text-gray-500 text-sm">Saved successfully!</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        function post(url, form) {
+            $.post(url, $(form).serialize(), function (r) {
+                var ok = r && (r.success || r.Success);
+                var msg = r.message || r.Message || 'Operation completed.';
+
+                if (ok) {
+                    showMessage('success', msg);
+                    setTimeout(function () { location.reload(); }, 1500);
+                } else {
+                    showMessage('error', msg);
+                }
+            }).fail(function (x) {
+                showMessage('error', 'Request failed (' + x.status + ').');
+            });
+        }
+
+        $('#payInfoForm').on('submit', function (e) { e.preventDefault(); post('/HR/SaveEmployeePaymentInfo', this); });
+
+        $('#leaveForm').on('submit', function (e) {
+            e.preventDefault();
+            if (!this.terminationDate.value) {
+                $('#confirmModal').removeClass('hidden');
+            } else {
+                post('/HR/SetEmployeeTermination', this);
+            }
+        });
+
+        window.closeConfirmModal = function () {
+            $('#confirmModal').addClass('hidden');
+        }
+
+        window.confirmLeaveForm = function () {
+            $('#confirmModal').addClass('hidden');
+            post('/HR/SetEmployeeTermination', $('#leaveForm')[0]);
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                const m = document.getElementById('confirmModal');
+                if (m && !m.classList.contains('hidden')) closeConfirmModal();
+            }
+        });
+    })();
+
+    // ---- Message Modal Logic ----
+    const MSG_ICONS = {
+        success: { bg: 'bg-green-500', title: 'Successfully', svg: '<path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />' },
+        error: { bg: 'bg-red-500', title: 'Error!', svg: '<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />' }
+    };
+
+    function showMessage(type, message) {
+        const cfg = MSG_ICONS[type] || MSG_ICONS.success;
+        document.getElementById('msgIconWrap').className = `${cfg.bg} rounded-full h-16 w-16 flex items-center justify-center mb-4`;
+        document.getElementById('msgIcon').innerHTML = cfg.svg;
+        document.getElementById('msgTitle').textContent = cfg.title;
+        document.getElementById('msgBody').textContent = message || '';
+
+        const modal = document.getElementById('msgModal');
+        const card = document.getElementById('msgModalCard');
+
+        modal.classList.remove('hidden');
+        setTimeout(() => {
+            card.classList.remove('scale-95', 'opacity-0');
+            card.classList.add('scale-100', 'opacity-100');
+        }, 10);
+
+        clearTimeout(window.__msgTimer);
+        window.__msgTimer = setTimeout(closeMessage, 2500);
+    }
+
+    function closeMessage() {
+        const modal = document.getElementById('msgModal');
+        const card = document.getElementById('msgModalCard');
+        card.classList.remove('scale-100', 'opacity-100');
+        card.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => modal.classList.add('hidden'), 300);
+    }
+</script>

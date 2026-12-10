@@ -1,0 +1,379 @@
+﻿<!-- Views/Transaction/CreateCorrection.cshtml -->
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var transaction = ViewBag.Transaction as ERP.Common.Models.Transaction;
+    var accounts = ViewBag.Accounts as List<ERP.Common.Models.Account>;
+}
+
+<style>
+    .transaction-detail-card {
+        background: #f9fafb;
+        border-radius: 8px;
+        padding: 16px;
+    }
+
+    .detail-row {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr;
+        gap: 8px;
+        padding: 6px 0;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+    .correction-row {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr;
+        gap: 8px;
+        padding: 6px 0;
+        border-bottom: 1px solid #e5e7eb;
+        align-items: center;
+    }
+
+        .correction-row:last-child {
+            border-bottom: none;
+        }
+
+        .correction-row input, .correction-row select {
+            padding: 4px 8px;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            font-size: 13px;
+            width: 100%;
+        }
+
+            .correction-row input:focus, .correction-row select:focus {
+                outline: none;
+                border-color: #3b82f6;
+                box-shadow: 0 0 0 2px rgba(59,130,246,0.2);
+            }
+</style>
+
+<div class="container mx-auto px-4 py-8 max-w-5xl">
+    <div class="bg-white rounded-lg shadow-sm border p-6">
+        <!-- Header -->
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-gray-900">Create Correction</h1>
+            <p class="text-sm text-gray-500 mt-1">Correct specific accounts in a transaction</p>
+        </div>
+
+        <!-- Original Transaction Info -->
+        @if (transaction != null)
+        {
+            <div class="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <h3 class="text-sm font-semibold text-gray-700 mb-2">Original Transaction</h3>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
+                    <div><span class="text-gray-500">ID:</span> #@transaction.TransactionID</div>
+                    <div><span class="text-gray-500">Reference:</span> @transaction.ReferenceNumber</div>
+                    <div><span class="text-gray-500">Date:</span> @transaction.TransactionDate.ToShortDateString()</div>
+                    <div class="col-span-2"><span class="text-gray-500">Description:</span> @transaction.Description</div>
+                    <div><span class="text-gray-500">Amount:</span> <span class="font-semibold">@(transaction.TotalCost?.ToString("N2") ?? "0.00")</span></div>
+                </div>
+            </div>
+
+            <!-- Transaction Details -->
+            if (transaction.Details != null && transaction.Details.Any())
+            {
+                <div class="mb-6">
+                    <h3 class="text-sm font-semibold text-gray-700 mb-2">Original Transaction Details</h3>
+                    <div class="transaction-detail-card">
+                        <div class="detail-row font-semibold text-gray-600 text-xs uppercase tracking-wider">
+                            <span>Account</span>
+                            <span class="text-right">Debit</span>
+                            <span class="text-right">Credit</span>
+                        </div>
+                        @foreach (var detail in transaction.Details)
+                        {
+                            <div class="detail-row text-sm">
+                                <span>@detail.AccountName</span>
+                                <span class="text-right">@detail.Debit.ToString("N2")</span>
+                                <span class="text-right">@detail.Credit.ToString("N2")</span>
+                            </div>
+                        }
+                        <div class="detail-row font-semibold text-gray-700">
+                            <span>Total</span>
+                            <span class="text-right text-blue-600">@(transaction.Details.Sum(d => d.Debit).ToString("N2"))</span>
+                            <span class="text-right text-green-600">@(transaction.Details.Sum(d => d.Credit).ToString("N2"))</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Correction Form -->
+                <form id="correctionForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="transactionId" value="@transaction.TransactionID" />
+
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Reason for Correction <span class="text-red-500">*</span>
+                        </label>
+                        <textarea id="reason" name="reason" rows="2" required
+                                  placeholder="Please provide a reason for this correction..."
+                                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"></textarea>
+                    </div>
+
+                    <!-- Correction Entries -->
+                    <div class="mb-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <h3 class="text-sm font-semibold text-gray-700">Correction Entries</h3>
+                            <button type="button" id="addCorrectionBtn"
+                                    class="px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm">
+                                <i class="fas fa-plus mr-1"></i> Add Entry
+                            </button>
+                        </div>
+
+                        <div class="border border-gray-300 rounded-lg overflow-hidden">
+                            <div class="correction-row font-semibold text-gray-600 text-xs uppercase tracking-wider bg-gray-100 px-3">
+                                <span>Account</span>
+                                <span class="text-right">Original Debit</span>
+                                <span class="text-right">Original Credit</span>
+                                <span class="text-right">Corrected Debit</span>
+                                <span class="text-right">Corrected Credit</span>
+                            </div>
+                            <div id="correctionEntries" class="px-3">
+                                <!-- Dynamic entries -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                        <div class="flex items-start gap-2">
+                            <i class="fas fa-info-circle text-yellow-600 mt-1"></i>
+                            <div>
+                                <p class="text-sm font-medium text-yellow-800">How corrections work</p>
+                                <p class="text-sm text-yellow-700">A correction will create a new transaction that records the difference between original and corrected amounts for each account.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-start gap-3 pt-4 border-t">
+                        <button type="button" onclick="window.location.href='/Transaction/Index'"
+                                class="px-6 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 font-medium">
+                            Cancel
+                        </button>
+                        <button type="submit" id="submitBtn"
+                                class="px-6 py-2 bg-yellow-600 text-white rounded-md hover:bg-yellow-700 font-medium">
+                            <i class="fas fa-pencil-alt mr-1"></i> Create Correction
+                        </button>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <div class="text-center py-8 text-gray-500">No transaction details found</div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-12">
+                <i class="fas fa-exclamation-circle text-4xl text-red-400 mb-3"></i>
+                <p class="text-gray-600">Transaction not found</p>
+                <a href="/Transaction/Index" class="mt-3 inline-block px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                    Back to Transactions
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Response Modal -->
+<div id="responseModal" class="fixed inset-0 z-50 hidden items-center justify-center">
+    <div class="absolute inset-0 bg-black opacity-50"></div>
+    <div class="relative bg-white rounded-lg shadow-xl max-w-lg w-full mx-4">
+        <div class="px-6 py-4 border-b">
+            <h3 id="responseModalTitle" class="text-lg font-semibold">Status</h3>
+        </div>
+        <div class="px-6 py-4">
+            <p id="responseModalMessage" class="text-sm leading-relaxed"></p>
+        </div>
+        <div class="px-6 py-3 flex justify-end gap-2 border-t">
+            <button id="responseModalCancel" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300">Close</button>
+            <button id="responseModalOk" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">OK</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let correctionId = 1;
+        let originalDetails = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(transaction?.Details ?? new List<ERP.Common.Models.TransactionDetail>()));
+        let accounts = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.Accounts ?? new List<ERP.Common.Models.Account>()));
+
+        function showResponseModal(isSuccess, message) {
+            const $modal = $('#responseModal');
+            const $title = $('#responseModalTitle');
+            const $message = $('#responseModalMessage');
+
+            $title.text(isSuccess ? 'Success' : 'Error');
+            $title.css('color', isSuccess ? '#16a34a' : '#dc2626');
+            $message.text(message || (isSuccess ? 'Operation completed.' : 'An error occurred.'));
+
+            $modal.removeClass('hidden').addClass('flex');
+            $('body').css('overflow', 'hidden');
+        }
+
+        function closeResponseModal() {
+            $('#responseModal').removeClass('flex').addClass('hidden');
+            $('body').css('overflow', '');
+        }
+
+        function getAccountOptions(selectedId = null) {
+            let html = '<option value="">Select Account</option>';
+            accounts.forEach(acc => {
+                const selected = (selectedId && acc.AccountID == selectedId) ? 'selected' : '';
+                html += `<option value="${acc.AccountID}" ${selected}>${acc.AccountName}</option>`;
+            });
+            return html;
+        }
+
+        function getOriginalAmounts(accountId) {
+            const detail = originalDetails.find(d => d.AccountID == accountId);
+            if (detail) {
+                return { debit: detail.Debit || 0, credit: detail.Credit || 0 };
+            }
+            return { debit: 0, credit: 0 };
+        }
+
+        function addCorrectionEntry(accountId = null, origDebit = 0, origCredit = 0, adjDebit = 0, adjCredit = 0) {
+            const id = correctionId++;
+            const rowHtml = `
+                <div class="correction-row" data-id="${id}">
+                    <select class="account-select" data-id="${id}">
+                        ${getAccountOptions(accountId)}
+                    </select>
+                    <input type="number" class="orig-debit text-right" value="${origDebit}" step="0.01" readonly>
+                    <input type="number" class="orig-credit text-right" value="${origCredit}" step="0.01" readonly>
+                    <input type="number" class="adj-debit text-right" value="${adjDebit}" step="0.01" min="0">
+                    <input type="number" class="adj-credit text-right" value="${adjCredit}" step="0.01" min="0">
+                    <button type="button" class="remove-entry text-red-600 hover:text-red-800" data-id="${id}">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            $('#correctionEntries').append(rowHtml);
+
+            // Auto-fill original amounts when account is selected
+            $(`.account-select[data-id="${id}"]`).on('change', function() {
+                const selectedId = parseInt(this.value);
+                const $row = $(this).closest('.correction-row');
+                if (selectedId) {
+                    const amounts = getOriginalAmounts(selectedId);
+                    $row.find('.orig-debit').val(amounts.debit.toFixed(2));
+                    $row.find('.orig-credit').val(amounts.credit.toFixed(2));
+                    // Also set adjusted to original by default
+                    $row.find('.adj-debit').val(amounts.debit.toFixed(2));
+                    $row.find('.adj-credit').val(amounts.credit.toFixed(2));
+                } else {
+                    $row.find('.orig-debit, .orig-credit, .adj-debit, .adj-credit').val('0');
+                }
+            });
+
+            // Remove entry
+            $(`.remove-entry[data-id="${id}"]`).on('click', function() {
+                $(this).closest('.correction-row').remove();
+            });
+        }
+
+        $(document).ready(function() {
+            // Add initial correction entry
+            if (originalDetails.length > 0) {
+                const first = originalDetails[0];
+                addCorrectionEntry(first.AccountID, first.Debit, first.Credit, first.Debit, first.Credit);
+            } else {
+                addCorrectionEntry();
+            }
+
+            // Add more entries
+            $('#addCorrectionBtn').on('click', function() {
+                addCorrectionEntry();
+            });
+
+            // Submit form
+            $('#correctionForm').on('submit', async function(e) {
+                e.preventDefault();
+
+                const reason = $('#reason').val().trim();
+                if (!reason) {
+                    showResponseModal(false, 'Please provide a reason for the correction');
+                    return;
+                }
+
+                const corrections = [];
+                let hasError = false;
+
+                $('#correctionEntries .correction-row').each(function() {
+                    const $row = $(this);
+                    const accountId = parseInt($row.find('.account-select').val());
+                    const origDebit = parseFloat($row.find('.orig-debit').val()) || 0;
+                    const origCredit = parseFloat($row.find('.orig-credit').val()) || 0;
+                    const adjDebit = parseFloat($row.find('.adj-debit').val()) || 0;
+                    const adjCredit = parseFloat($row.find('.adj-credit').val()) || 0;
+
+                    if (!accountId) {
+                        hasError = true;
+                        return;
+                    }
+
+                    // Only include if there's a difference
+                    if (origDebit !== adjDebit || origCredit !== adjCredit) {
+                        corrections.push({
+                            AccountID: accountId,
+                            OriginalDebit: origDebit,
+                            OriginalCredit: origCredit,
+                            AdjustedDebit: adjDebit,
+                            AdjustedCredit: adjCredit
+                        });
+                    }
+                });
+
+                if (hasError || corrections.length === 0) {
+                    showResponseModal(false, hasError ? 'Please select accounts for all entries' : 'No corrections specified');
+                    return;
+                }
+
+                const transactionId = $('input[name="transactionId"]').val();
+                const token = $('input[name="__RequestVerificationToken"]').val();
+
+                $('#submitBtn').text('Processing...').prop('disabled', true);
+
+                try {
+                    const response = await fetch('/Transaction/CreateCorrection', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': token
+                        },
+                        body: JSON.stringify({
+                            transactionId: parseInt(transactionId),
+                            reason: reason,
+                            details: corrections
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        showResponseModal(true, result.message || 'Correction created successfully!');
+                        setTimeout(() => {
+                            window.location.href = '/Transaction/Adjustments';
+                        }, 2000);
+                    } else {
+                        showResponseModal(false, result.message || 'Failed to create correction');
+                        $('#submitBtn').text('Create Correction').prop('disabled', false);
+                    }
+                } catch (error) {
+                    console.error('Error creating correction:', error);
+                    showResponseModal(false, 'Error creating correction: ' + error.message);
+                    $('#submitBtn').text('Create Correction').prop('disabled', false);
+                }
+            });
+
+            // Modal handlers
+            $('#responseModalOk, #responseModalCancel').on('click', closeResponseModal);
+            $('#responseModal .absolute').on('click', closeResponseModal);
+        });
+    </script>
+}

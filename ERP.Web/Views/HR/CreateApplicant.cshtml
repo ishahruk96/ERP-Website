@@ -1,0 +1,191 @@
+﻿@{
+    ViewBag.Title = "CreateApplicant";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container mx-auto px-4 py-8 max-w-3xl">
+    <h1 class="text-3xl font-bold text-gray-800 mb-2">Create Application</h1>
+    <p class="text-gray-600 mb-8">Add a new application to the system</p>
+
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-8">
+        <form id="applicantForm" method="post" enctype="multipart/form-data">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Applicant Name -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Applicant Name <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+                           placeholder="Enter applicant name"
+                           id="applicantName"
+                           name="ApplicantName"
+                           required="required" />
+                </div>
+
+                <!-- Job Position - Dynamic -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Job Position <span class="text-red-500">*</span>
+                    </label>
+                    <select class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition bg-white"
+                            id="jobId"
+                            name="JobID"
+                            required="required">
+                        <option value="">-- Loading jobs... --</option>
+                    </select>
+                </div>
+
+                <!-- Email -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Email <span class="text-red-500">*</span>
+                    </label>
+                    <input type="email"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+                           placeholder="Enter email address"
+                           id="email"
+                           name="Email"
+                           required="required" />
+                </div>
+
+                <!-- Phone -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Phone <span class="text-red-500">*</span>
+                    </label>
+                    <input type="tel"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+                           placeholder="Enter phone number"
+                           id="phone"
+                           name="Phone"
+                           required="required" />
+                </div>
+
+                <!-- Status Dropdown -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Status <span class="text-red-500">*</span>
+                    </label>
+                    <select class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition bg-white"
+                            id="status"
+                            name="Status"
+                            required="required">
+                        <option value="">-- Select --</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Reviewed">Reviewed</option>
+                        <option value="Shortlisted">Shortlisted</option>
+                        <option value="Rejected">Rejected</option>
+                        <option value="Hired">Hired</option>
+                    </select>
+                </div>
+
+                <!-- Document Upload (Full Width) -->
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Document <span class="text-red-500">*</span>
+                    </label>
+                    <input type="file"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                           id="resumeFile"
+                           name="ResumeFile"
+                           accept=".pdf,.doc,.docx"
+                           required="required" />
+                    <p class="mt-1 text-sm text-gray-500">Accepted formats: PDF, DOC, DOCX (Max 5MB)</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex gap-3 mt-8">
+                <button type="submit"
+                        id="saveBtn"
+                        class="px-6 py-2.5 bg-green-500 hover:bg-green-600 text-white font-medium rounded-md transition duration-150 disabled:opacity-50">
+                    Save
+                </button>
+                <a href="~/HR/ApplicantList"
+                   class="px-6 py-2.5 bg-gray-500 hover:bg-gray-600 text-white font-medium rounded-md transition duration-150 text-center">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    async function loadJobs() {
+        try {
+            const response = await fetch('/HR/GetJobPostings');
+            const data = await response.json();
+            const jobs = Array.isArray(data) ? data : (data.data || []);
+
+            const select = document.getElementById('jobId');
+            select.innerHTML = '<option value="">-- Select Job --</option>';
+
+            jobs.filter(j => j.Status === 'Active' || j.Status === 'Open').forEach(job => {
+                const option = document.createElement('option');
+                option.value = job.JobID;
+                option.textContent = job.Title;
+                select.appendChild(option);
+            });
+        } catch (error) {
+            console.error('Error loading jobs:', error);
+        }
+    }
+
+    document.getElementById('applicantForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const saveBtn = document.getElementById('saveBtn');
+        saveBtn.innerHTML = 'Saving...';
+        saveBtn.disabled = true;
+
+        const formData = new FormData();
+        formData.append('ApplicantName', document.getElementById('applicantName').value.trim());
+        formData.append('JobID', document.getElementById('jobId').value);
+        formData.append('Email', document.getElementById('email').value.trim());
+        formData.append('Phone', document.getElementById('phone').value.trim());
+        formData.append('Status', document.getElementById('status').value);
+
+        const fileInput = document.getElementById('resumeFile');
+        if (fileInput.files.length > 0) {
+            formData.append('ResumeFile', fileInput.files[0]);
+        } else {
+            showToast('Please upload a document', 'error');
+            saveBtn.innerHTML = 'Save';
+            saveBtn.disabled = false;
+            return;
+        }
+
+        try {
+            const response = await fetch('/HR/CreateApplicant', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                showToast('Applicant created successfully!', 'success');
+                setTimeout(() => window.location.href = '/HR/ApplicantList', 1500);
+            } else {
+                showToast(data.message || 'Failed to create applicant', 'error');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showToast('An error occurred', 'error');
+        } finally {
+            saveBtn.innerHTML = 'Save';
+            saveBtn.disabled = false;
+        }
+    });
+
+    function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `fixed top-4 right-4 px-6 py-3 rounded-md shadow-lg text-white font-medium z-50 ${
+            type === 'success' ? 'bg-green-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600'
+        }`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+
+    document.addEventListener('DOMContentLoaded', loadJobs);
+</script>

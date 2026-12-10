@@ -1,0 +1,239 @@
+﻿@model ERP.Service.Interfaces.SalaryPaymentRequest
+@using ERP.Common.Models
+@{
+    ViewBag.Title = "Record Salary Payment";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var payroll = ViewBag.Payroll as Payroll;
+    var accounts = ViewBag.PaymentAccounts as IEnumerable<AccountOption> ?? new List<AccountOption>();
+    var info = ViewBag.PaymentInfo as EmployeePaymentInfo;
+    var payable = payroll.Status == "Approved" || payroll.Status == "PartiallyPaid";
+}
+
+<style>
+    .save-btn {
+        background-color: #16a34a;
+        transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+        .save-btn:hover {
+            background-color: #15803d;
+            box-shadow: 0 6px 14px rgba(22, 163, 74, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .save-btn:active {
+            background-color: #166534;
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+        }
+
+    .input-focus-ring:focus {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.25);
+        border-color: #16a34a;
+    }
+
+    .input-error {
+        border-color: #dc2626 !important;
+        box-shadow: 0 0 0 1px #dc2626 inset;
+    }
+
+    .err.show {
+        display: block !important;
+        color: #dc2626 !important;
+        font-size: 0.75rem !important;
+        margin-top: 0.25rem !important;
+    }
+</style>
+
+<div class="container mx-auto px-4 py-8 max-w-4xl">
+    <!-- HEADER -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4 flex flex-wrap justify-between items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">Record Salary Payment</h1>
+            <p class="text-gray-500 text-sm mt-1">@payroll.EmployeeName (@payroll.EmployeeCode)</p>
+        </div>
+        <a href="@Url.Action("PayrollDetails", new { id = payroll.PayrollId })" class="bg-white border border-gray-300 text-gray-700 font-medium py-2.5 px-4 rounded-md text-sm hover:bg-gray-50 transition-colors shadow-sm flex items-center gap-2">
+            &larr; BACK TO DETAILS
+        </a>
+    </header>
+
+    <!-- MAIN CARD -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <!-- STATS -->
+        <div class="bg-gray-50 rounded-lg p-4 mb-6 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm border border-gray-100">
+            <div>
+                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Net Salary</p>
+                <p class="text-lg font-bold text-gray-900">@payroll.NetSalary.ToString("N2")</p>
+            </div>
+            <div>
+                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Already Paid</p>
+                <p class="text-lg font-bold text-gray-900">@payroll.PaidAmount.ToString("N2")</p>
+            </div>
+            <div>
+                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Remaining</p>
+                <p class="text-xl font-bold text-green-700">@payroll.RemainingAmount.ToString("N2")</p>
+            </div>
+            <div>
+                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Status</p>
+                @Html.Partial("_StatusBadge", payroll.Status)
+            </div>
+        </div>
+
+        <!-- PAYMENT INFO ALERT -->
+        @if (info != null)
+        {
+            <div class="text-sm border border-blue-200 bg-blue-50 rounded-lg p-4 mb-6 text-blue-800 flex items-start gap-3">
+                <svg class="h-5 w-5 shrink-0 mt-0.5 text-blue-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <div>
+                    <strong>Employee's Default Payment Method:</strong> @info.PaymentMethod
+                    @if (info.PaymentMethod == "Bank")
+                    {<span>- @info.BankName @info.BranchName, A/C @info.AccountNumber (@info.AccountName)</span>}
+                    @if (info.PaymentMethod == "MobileBanking")
+                    {<span>- @info.MobileWalletProvider @info.MobileWalletNumber</span>}
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="text-sm border border-yellow-200 bg-yellow-50 rounded-lg p-4 mb-6 text-yellow-800 flex items-start gap-3">
+                <svg class="h-5 w-5 shrink-0 mt-0.5 text-yellow-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M12 3a9 9 0 100 18 9 9 0 000-18z"></path></svg>
+                <span>No bank / payment details recorded for this employee. You can update them in HR &gt; Employee Salary Profile.</span>
+            </div>
+        }
+
+        <!-- PAYMENT FORM -->
+        @if (!payable)
+        {
+            <div class="bg-red-50 border border-red-200 text-red-700 rounded-lg p-4 text-center">
+                This payroll is <strong>@PayrollStatuses.Label(payroll.Status)</strong>. Only approved payrolls with a remaining amount can be paid.
+            </div>
+        }
+        else
+        {
+            <form method="post" action="@Url.Action("ProcessPayment")" id="payForm" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="PayrollId" value="@payroll.PayrollId" />
+
+                <div class="flex flex-col gap-5">
+                    <!-- ROW 1 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Payment Method <span class="text-red-500">*</span></label>
+                            <select name="PaymentMethod" id="paymentMethod" class="input-focus-ring w-full border border-gray-300 rounded-lg px-3 py-2 text-sm transition bg-white">
+                                <option value="Bank" @(info == null || info.PaymentMethod == "Bank" ? "selected" : "")>Bank transfer</option>
+                                <option value="Cash" @(info != null && info.PaymentMethod == "Cash" ? "selected" : "")>Cash</option>
+                                <option value="MobileBanking" @(info != null && info.PaymentMethod == "MobileBanking" ? "selected" : "")>Mobile banking</option>
+                                <option value="Cheque" @(info != null && info.PaymentMethod == "Cheque" ? "selected" : "")>Cheque</option>
+                            </select>
+                            <span class="text-red-500 text-xs hidden mt-1 block font-medium err" id="err_paymentMethod"></span>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Payment Date <span class="text-red-500">*</span></label>
+                            <input type="date" name="PaymentDate" id="paymentDate" class="input-focus-ring w-full border border-gray-300 rounded-lg px-3 py-2 text-sm transition" value="@DateTime.Today.ToString("yyyy-MM-dd")" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                            <span class="text-red-500 text-xs hidden mt-1 block font-medium err" id="err_paymentDate"></span>
+                        </div>
+                    </div>
+
+                    <!-- ROW 2 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Paid From (Cash / Bank Account)</label>
+                        <select name="PaymentAccountID" class="input-focus-ring w-full border border-gray-300 rounded-lg px-3 py-2 text-sm transition bg-white">
+                            <option value="">Posting setup default (Salary payment account)</option>
+                            @foreach (var a in accounts)
+                            {
+                                <option value="@a.AccountID">@a.AccountCode - @a.AccountName (@a.HeadName)</option>
+                            }
+                        </select>
+                        <p class="text-xs text-gray-500 mt-1">Journal: Dr Salary Payable / Cr this account.</p>
+                    </div>
+
+                    <!-- ROW 3 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Reference</label>
+                        <input type="text" name="PaymentReference" id="paymentReference" maxlength="100" class="input-focus-ring w-full border border-gray-300 rounded-lg px-3 py-2 text-sm transition" placeholder="bank transaction id / cheque no." />
+                    </div>
+
+                    <!-- ROW 4 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Amount <span class="text-red-500">*</span></label>
+                        <input type="number" name="Amount" id="amount" class="input-focus-ring w-full border border-gray-300 rounded-lg px-3 py-2 text-sm transition"
+                               value="@payroll.RemainingAmount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" step="0.01" min="0.01"
+                               max="@payroll.RemainingAmount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" />
+                        <span class="text-red-500 text-xs hidden mt-1 block font-medium err" id="err_amount"></span>
+                        <p class="text-xs text-gray-500 mt-1">Enter less than the remaining amount for a partial payment.</p>
+                    </div>
+
+                    <!-- ACTIONS -->
+                    <div class="flex items-center gap-3 pt-6 border-t border-gray-200 mt-2">
+                        <button type="submit" id="payBtn" class="save-btn text-white px-6 py-2.5 rounded-md font-medium shadow-sm">
+                            RECORD PAYMENT
+                        </button>
+                        <a href="@Url.Action("PayrollDetails", new { id = payroll.PayrollId })" class="bg-gray-200 text-gray-700 px-6 py-2.5 rounded-md font-medium hover:bg-gray-300 transition-colors">
+                            Cancel
+                        </a>
+                    </div>
+                </div>
+            </form>
+        }
+    </div>
+</div>
+
+<script>
+    (function () {
+        const form = document.getElementById('payForm');
+        if (!form) return;
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            // Clear previous errors
+            document.querySelectorAll('.err').forEach(el => { el.textContent = ''; el.classList.add('hidden'); });
+            document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
+
+            const method = document.getElementById('paymentMethod').value;
+            const date = document.getElementById('paymentDate').value;
+            const amountInput = document.getElementById('amount');
+            const amount = parseFloat(amountInput.value);
+            const maxAmount = parseFloat(amountInput.getAttribute('max'));
+
+            let isValid = true;
+
+            if (!method) {
+                document.getElementById('err_paymentMethod').textContent = 'Payment method is required.';
+                document.getElementById('err_paymentMethod').classList.remove('hidden');
+                document.getElementById('paymentMethod').classList.add('input-error');
+                isValid = false;
+            }
+
+            if (!date) {
+                document.getElementById('err_paymentDate').textContent = 'Payment date is required.';
+                document.getElementById('err_paymentDate').classList.remove('hidden');
+                document.getElementById('paymentDate').classList.add('input-error');
+                isValid = false;
+            }
+
+            if (!amount || isNaN(amount) || amount <= 0) {
+                document.getElementById('err_amount').textContent = 'Please enter a valid amount greater than 0.';
+                document.getElementById('err_amount').classList.remove('hidden');
+                amountInput.classList.add('input-error');
+                isValid = false;
+            } else if (amount > maxAmount) {
+                document.getElementById('err_amount').textContent = 'Amount cannot exceed the remaining balance of ' + maxAmount.toFixed(2);
+                document.getElementById('err_amount').classList.remove('hidden');
+                amountInput.classList.add('input-error');
+                isValid = false;
+            }
+
+            if (!isValid) return;
+
+            // Disable button to prevent double submit
+            const btn = document.getElementById('payBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full inline-block mr-2"></span> Saving...';
+
+            // Actually submit the form
+            form.submit();
+        });
+    })();
+</script>

@@ -1,0 +1,94 @@
+﻿@model ERP.Common.ViewModels.PayrollSummaryViewModel
+@{
+    ViewBag.Title = "Department Summary";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var period = ViewBag.Period as ERP.Common.Models.PayrollPeriod;
+}
+
+<div class="container mx-auto px-4 py-8">
+    <!-- HEADER -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4 flex flex-wrap justify-between items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">Department Summary</h1>
+            <p class="text-gray-500 text-sm mt-1">@(period?.Name)</p>
+        </div>
+        <a href="@Url.Action("PayrollList", new { periodId = period?.PeriodId })" class="bg-white border border-gray-300 text-gray-700 font-medium py-2.5 px-4 rounded-md text-sm hover:bg-gray-50 transition-colors shadow-sm flex items-center gap-2">
+            &larr; BACK TO PAYROLL
+        </a>
+    </header>
+
+    @if (Model != null)
+    {
+        <!-- STAT CARDS -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Total Employees</p>
+                <p class="text-2xl font-bold text-gray-900 mt-1">@Model.TotalEmployees</p>
+            </div>
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Total Gross Salary</p>
+                <p class="text-2xl font-bold text-blue-600 mt-1">@Model.TotalGrossSalary.ToString("N2")</p>
+            </div>
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Total Deductions</p>
+                <p class="text-2xl font-bold text-red-600 mt-1">@Model.TotalDeduction.ToString("N2")</p>
+            </div>
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Total Net Salary</p>
+                <p class="text-2xl font-bold text-green-600 mt-1">@Model.TotalNetSalary.ToString("N2")</p>
+            </div>
+        </div>
+
+        <!-- STATUS BREAKDOWN -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+                <h3 class="text-lg font-bold text-gray-900 uppercase tracking-wide">Status Breakdown</h3>
+            </div>
+            <div class="p-6">
+                <div class="grid grid-cols-2 md:grid-cols-7 gap-4">
+                    <div class="text-center bg-gray-50 rounded-lg p-3 border border-gray-100">
+                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Draft</p>
+                        <p class="text-2xl font-bold text-gray-600">@Model.DraftCount</p>
+                    </div>
+                    <div class="text-center bg-yellow-50 rounded-lg p-3 border border-yellow-100">
+                        <p class="text-xs font-semibold text-yellow-700 uppercase tracking-wide mb-1">Pending Review</p>
+                        <p class="text-2xl font-bold text-yellow-600">@Model.PendingReviewCount</p>
+                    </div>
+                    <div class="text-center bg-indigo-50 rounded-lg p-3 border border-indigo-100">
+                        <p class="text-xs font-semibold text-indigo-700 uppercase tracking-wide mb-1">Pending Approval</p>
+                        <p class="text-2xl font-bold text-indigo-600">@Model.PendingApprovalCount</p>
+                    </div>
+                    <div class="text-center bg-blue-50 rounded-lg p-3 border border-blue-100">
+                        <p class="text-xs font-semibold text-blue-700 uppercase tracking-wide mb-1">Approved</p>
+                        <p class="text-2xl font-bold text-blue-600">@Model.ApprovedCount</p>
+                    </div>
+                    <div class="text-center bg-green-50 rounded-lg p-3 border border-green-100">
+                        <p class="text-xs font-semibold text-green-600 uppercase tracking-wide mb-1">Partially Paid</p>
+                        <p class="text-2xl font-bold text-green-500">@Model.PartiallyPaidCount</p>
+                    </div>
+                    <div class="text-center bg-emerald-50 rounded-lg p-3 border border-emerald-100">
+                        <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wide mb-1">Paid</p>
+                        <p class="text-2xl font-bold text-green-700">@Model.PaidCount</p>
+                    </div>
+                    <div class="text-center bg-red-50 rounded-lg p-3 border border-red-100">
+                        <p class="text-xs font-semibold text-red-700 uppercase tracking-wide mb-1">Rejected</p>
+                        <p class="text-2xl font-bold text-red-600">@Model.RejectedCount</p>
+                    </div>
+                </div>
+                <div class="mt-6 pt-4 border-t border-gray-200 flex flex-wrap justify-between items-center text-sm">
+                    <span class="text-gray-600">Paid so far: <span class="font-bold text-gray-900">@Model.TotalPaidAmount.ToString("N2")</span></span>
+                    <span class="text-gray-600">Approved, still to pay: <span class="font-bold text-red-600">@Model.TotalRemainingAmount.ToString("N2")</span></span>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-12 text-center text-gray-500">
+            <svg class="mx-auto h-12 w-12 text-gray-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+            </svg>
+            <p>No data available for this period.</p>
+        </div>
+    }
+</div>

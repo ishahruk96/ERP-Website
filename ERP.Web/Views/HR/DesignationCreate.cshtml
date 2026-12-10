@@ -1,0 +1,193 @@
+﻿@{
+    ViewBag.Title = "DesignationCreate";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="max-w-3xl mx-auto p-6">
+    <div class="mb-6">
+        <h2 class="text-3xl font-bold text-gray-800 mb-6">Create Designation</h2>
+        <p class="text-gray-600 mt-2">Add a new designation to the system</p>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md p-6 [border:1px_solid_#0000001c]">
+        <form id="designationForm" class="space-y-6" novalidate="novalidate">
+
+            <!-- Designation Name -->
+            <div>
+                <label for="designationName" class="block text-sm font-medium text-gray-700 mb-2">
+                    Designation Name <span class="text-red-500">*</span>
+                </label>
+                <input type="text"
+                       id="designationName"
+                       name="DesignationName"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150"
+                       placeholder="Enter designation name" />
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="DesignationName"></p>
+            </div>
+
+            <!-- Department Dropdown -->
+            <div>
+                <label for="departmentId" class="block text-sm font-medium text-gray-700 mb-2">
+                    Department <span class="text-red-500">*</span>
+                </label>
+                <select id="departmentId"
+                        name="DepartmentID"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150">
+                    <option value="">-- Loading departments... --</option>
+                </select>
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="DepartmentID"></p>
+            </div>
+
+            <!-- Is Active -->
+            <div class="flex items-center pt-2">
+                <input type="checkbox"
+                       id="isActive"
+                       name="IsActive"
+                       checked
+                       class="w-4 h-4 text-green-600 border-gray-300 rounded focus:ring-2 focus:ring-green-500">
+                <label for="isActive" class="ml-3 text-sm font-medium text-gray-700 cursor-pointer">
+                    Active Designation
+                </label>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex gap-2 pt-4 border-t border-gray-200 mt-6">
+                <button type="submit"
+                        id="saveBtn"
+                        class="bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-2 rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    Save
+                </button>
+                <a href="~/HR/DesignationList"
+                   class="bg-gray-500 hover:bg-gray-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // ====== Validation Helpers ======
+            function setError(fieldName, message) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text(message).removeClass('hidden');
+            }
+
+            function clearError(fieldName) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text('').addClass('hidden');
+            }
+
+            function validateForm() {
+                let isValid = true;
+                ['DesignationName', 'DepartmentID'].forEach(clearError);
+
+                const desigName = $('#designationName').val();
+                if (!desigName || !desigName.trim()) {
+                    setError('DesignationName', 'Designation Name is required.');
+                    isValid = false;
+                }
+
+                const deptId = $('#departmentId').val();
+                if (!deptId) {
+                    setError('DepartmentID', 'Department is required.');
+                    isValid = false;
+                }
+
+                return isValid;
+            }
+
+            // Clear error on input/change
+            $('#designationName, #departmentId').on('input change', function () {
+                clearError($(this).attr('name'));
+            });
+
+            // ====== Load Departments ======
+            async function loadDepartments() {
+                try {
+                    const response = await fetch('/HR/GetDepartments');
+                    const data = await response.json();
+                    const departments = Array.isArray(data) ? data : (data.data || []);
+
+                    const select = $('#departmentId');
+                    select.empty().append('<option value="">-- Select Department --</option>');
+
+                    departments.filter(d => d.IsActive).forEach(dept => {
+                        select.append($('<option>', {
+                            value: dept.DepartmentID,
+                            text: dept.DepartmentName
+                        }));
+                    });
+                } catch (error) {
+                    console.error('Error loading departments:', error);
+                }
+            }
+
+            loadDepartments();
+
+            // ====== Form Submit ======
+            $('#designationForm').on('submit', async function (e) {
+                e.preventDefault();
+
+                if (!validateForm()) {
+                    return false;
+                }
+
+                const saveBtn = $('#saveBtn');
+                const originalText = saveBtn.html();
+                saveBtn.html('Saving...').prop('disabled', true);
+
+                const designationData = {
+                    DesignationName: $('#designationName').val().trim(),
+                    DepartmentID: parseInt($('#departmentId').val()),
+                    IsActive: $('#isActive').is(':checked')
+                };
+
+                try {
+                    const response = await fetch('/HR/CreateDesignation', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(designationData)
+                    });
+
+                    const data = await response.json();
+                    if (data.success) {
+                        showToast('Designation created successfully!', 'success');
+                        setTimeout(() => window.location.href = '/HR/DesignationList', 1500);
+                    } else {
+                        showToast(data.message || 'Failed to create designation', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    showToast('An error occurred', 'error');
+                } finally {
+                    saveBtn.html(originalText).prop('disabled', false);
+                }
+            });
+        });
+
+        // Toast Notification Function
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `fixed top-4 right-4 px-6 py-3 rounded-md shadow-lg text-white font-medium z-50 transform transition-all duration-300 ${type === 'success' ? 'bg-green-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600'
+                }`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => toast.classList.add('translate-x-0'), 10);
+            setTimeout(() => {
+                toast.classList.remove('translate-x-0');
+                toast.classList.add('translate-x-full');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+}
+
+<style>
+    input, select, textarea {
+        max-width: 100% !important;
+    }
+</style>

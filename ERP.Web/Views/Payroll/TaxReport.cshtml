@@ -1,0 +1,58 @@
+﻿@model IEnumerable<ERP.Common.Models.PayrollDetail>
+@{
+    ViewBag.Title = "Tax Report";
+    var period = ViewBag.Period as ERP.Common.Models.PayrollPeriod;
+    var payrolls = ViewBag.Payrolls as Dictionary<int, ERP.Common.Models.Payroll> ?? new Dictionary<int, ERP.Common.Models.Payroll>();
+    var rows = (Model ?? Enumerable.Empty<ERP.Common.Models.PayrollDetail>()).ToList();
+}
+
+<div class="py-6">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Tax Report</h1>
+            <p class="text-sm text-gray-500 mt-1">@(period != null ? period.Name : "") - taxable salary components</p>
+        </div>
+        <a href="@Url.Action("PayrollList", new { periodId = period?.PeriodId })" class="text-gray-600 hover:text-gray-800"><i class="fa-solid fa-arrow-left mr-1"></i> Back</a>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="bg-gray-50 text-xs text-gray-500 uppercase">
+                    <th class="px-4 py-3 text-left">Employee</th>
+                    <th class="px-4 py-3 text-left">Component</th>
+                    <th class="px-4 py-3 text-left">Type</th>
+                    <th class="px-4 py-3 text-right">Amount</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+                @if (rows.Any())
+                {
+                    foreach (var detail in rows)
+                    {
+                        var p = payrolls.ContainsKey(detail.PayrollId) ? payrolls[detail.PayrollId] : null;
+                        <tr>
+                            <td class="px-4 py-3 font-medium text-gray-900">@(p != null ? p.EmployeeCode + " " + p.EmployeeName : detail.PayrollId.ToString())</td>
+                            <td class="px-4 py-3 text-gray-600">@detail.ComponentName</td>
+                            <td class="px-4 py-3">@detail.ComponentType</td>
+                            <td class="px-4 py-3 text-right font-medium">@detail.Amount.ToString("N2")</td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="4" class="px-4 py-12 text-center text-gray-500">No taxable components in this period.</td></tr>
+                }
+            </tbody>
+            @if (rows.Any())
+            {
+                <tfoot class="bg-gray-100 font-bold">
+                    <tr>
+                        <td colspan="3" class="px-4 py-3 text-right">Total taxable earnings</td>
+                        <td class="px-4 py-3 text-right">@rows.Where(r => r.ComponentType == "Earning").Sum(r => r.Amount).ToString("N2")</td>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+</div>

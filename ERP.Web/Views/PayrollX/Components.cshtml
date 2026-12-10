@@ -1,0 +1,131 @@
+﻿@model IEnumerable<ERP.Common.Models.SalaryComponent>
+@{
+    ViewBag.Title = "Salary Components";
+}
+
+<div class="py-6">
+    <!-- Page Header -->
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Salary Components</h1>
+            <p class="text-sm text-gray-500 mt-1">Manage earnings and deductions components</p>
+        </div>
+        <a href="@Url.Action("CreateComponent")" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center gap-2">
+            <i class="fa-solid fa-plus"></i>
+            <span>New Component</span>
+        </a>
+    </div>
+
+    <!-- Earnings -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 mb-4">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-green-600"><i class="fa-solid fa-arrow-up mr-2"></i>Earnings</h2>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-gray-50">
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Taxable</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Active</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    @foreach (var comp in Model.Where(c => c.ComponentType == "Earning"))
+                    {
+                        <tr class="hover:bg-gray-50 transition">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">@comp.Name</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-700">Earning</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                @(comp.IsTaxable ? "Yes" : "No")
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                @(comp.IsActive ? "Yes" : "No")
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
+                                <a href="@Url.Action("EditComponent", new { id = comp.ComponentId })" class="text-blue-600 hover:text-blue-800 mr-3">
+                                    <i class="fa-solid fa-pen"></i>
+                                </a>
+                                <a href="#" class="text-red-600 hover:text-red-800" onclick="deleteComponent(@comp.ComponentId, '@comp.Name')">
+                                    <i class="fa-solid fa-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Deductions -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-red-600"><i class="fa-solid fa-arrow-down mr-2"></i>Deductions</h2>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-gray-50">
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Taxable</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Active</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    @foreach (var comp in Model.Where(c => c.ComponentType == "Deduction"))
+                    {
+                        <tr class="hover:bg-gray-50 transition">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">@comp.Name</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-700">Deduction</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                @(comp.IsTaxable ? "Yes" : "No")
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                @(comp.IsActive ? "Yes" : "No")
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
+                                <a href="@Url.Action("EditComponent", new { id = comp.ComponentId })" class="text-blue-600 hover:text-blue-800 mr-3">
+                                    <i class="fa-solid fa-pen"></i>
+                                </a>
+                                <a href="#" class="text-red-600 hover:text-red-800" onclick="deleteComponent(@comp.ComponentId, '@comp.Name')">
+                                    <i class="fa-solid fa-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function deleteComponent(id, name) {
+        if (confirm(`Are you sure you want to delete component "${name}"?`)) {
+            $.ajax({
+                url: '@Url.Action("DeleteComponent")',
+                type: 'POST',
+                data: { id: id },
+                success: function(response) {
+                    if (response.Success) {
+                        showNotification(response.Message, 'success');
+                        location.reload();
+                    } else {
+                        showNotification(response.Message, 'error');
+                    }
+                },
+                error: function() {
+                    showNotification('Error deleting component.', 'error');
+                }
+            });
+        }
+    }
+</script>

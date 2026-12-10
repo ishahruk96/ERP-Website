@@ -1,0 +1,260 @@
+﻿@{
+    ViewBag.Title = "Edit Holiday";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="max-w-3xl mx-auto p-6">
+    <div class="mb-6">
+        <h2 class="text-3xl font-bold text-gray-800 mb-6">Edit Holiday</h2>
+        <p class="text-gray-600 mt-2">Update holiday information</p>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md p-6 [border:1px_solid_#0000001c]">
+
+        <!-- Loading State -->
+        <div id="loadingState" class="text-center py-12">
+            <svg class="animate-spin h-10 w-10 text-green-500 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="mt-4 text-gray-600">Loading...</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="errorState" class="hidden text-center py-12">
+            <svg class="h-12 w-12 text-red-500 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <h3 class="mt-4 text-lg font-medium text-gray-900">Failed to load</h3>
+            <p id="errorMessage" class="mt-2 text-gray-600"></p>
+            <a href="/HR/HolidayList" class="mt-4 inline-block bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-md transition font-semibold">
+                Back to List
+            </a>
+        </div>
+
+        <!-- Form -->
+        <form id="holidayForm" class="hidden space-y-6" novalidate="novalidate">
+            <input type="hidden" id="holidayId" />
+
+            <div class="grid grid-cols-1 gap-6">
+                <!-- Holiday Name -->
+                <div>
+                    <label for="holidayName" class="block text-sm font-medium text-gray-700 mb-2">
+                        Holiday Name <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text"
+                           id="holidayName"
+                           placeholder="e.g. Eid ul-Fitr, Christmas, New Year"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="HolidayName"></p>
+                </div>
+
+                <!-- Holiday Date -->
+                <div>
+                    <label for="holidayDate" class="block text-sm font-medium text-gray-700 mb-2">
+                        Holiday Date <span class="text-red-500">*</span>
+                    </label>
+                    <input type="date"
+                           id="holidayDate"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="HolidayDate"></p>
+                </div>
+
+                <!-- Description -->
+                <div>
+                    <label for="description" class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                    <textarea rows="4"
+                              id="description"
+                              placeholder="Optional description"
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition duration-150 resize-vertical"></textarea>
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="Description"></p>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex gap-2 pt-4 border-t border-gray-200 mt-6">
+                <button type="submit"
+                        id="saveBtn"
+                        class="bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-2 rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    Update
+                </button>
+                <a href="~/HR/HolidayList"
+                   class="bg-gray-500 hover:bg-gray-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const holidayId = '@ViewBag.HolidayID' || new URLSearchParams(window.location.search).get('id');
+
+            // ====== Validation Helpers ======
+            function setError(fieldName, message) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text(message).removeClass('hidden');
+            }
+
+            function clearError(fieldName) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text('').addClass('hidden');
+            }
+
+            // Clear errors on input
+            $('#holidayName, #holidayDate, #description').on('input change', function () {
+                clearError($(this).attr('id').replace('holidayName', 'HolidayName').replace('holidayDate', 'HolidayDate').replace('description', 'Description'));
+            });
+
+            // ====== Date Formatter ======
+            function formatDateForInput(dateValue) {
+                if (!dateValue) return '';
+                if (typeof dateValue === 'string' && dateValue.indexOf('/Date(') === 0) {
+                    const match = dateValue.match(/\/Date\((-?\d+)/);
+                    if (match && match[1]) {
+                        const timestamp = parseInt(match[1], 10);
+                        if (isNaN(timestamp) || timestamp <= 0) return '';
+                        const date = new Date(timestamp);
+                        if (isNaN(date.getTime())) return '';
+                        return formatDateObject(date);
+                    }
+                    return '';
+                }
+                if (typeof dateValue === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+                    if (dateValue === '0001-01-01') return '';
+                    return dateValue;
+                }
+                const date = new Date(dateValue);
+                if (isNaN(date.getTime()) || date.getFullYear() <= 1900) return '';
+                return formatDateObject(date);
+            }
+
+            function formatDateObject(date) {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            }
+
+            // ====== Load Data ======
+            async function loadHoliday() {
+                try {
+                    const response = await fetch(`/HR/HolidayDetails?id=${holidayId}`);
+                    const data = await response.json();
+
+                    const h = data.data || data;
+                    if (!h || !h.HolidayID) {
+                        throw new Error('Holiday not found');
+                    }
+
+                    $('#holidayId').val(h.HolidayID);
+                    $('#holidayName').val(h.HolidayName || '');
+                    $('#holidayDate').val(formatDateForInput(h.HolidayDate));
+                    $('#description').val(h.Description || '');
+
+                    $('#loadingState').addClass('hidden');
+                    $('#errorState').addClass('hidden');
+                    $('#holidayForm').removeClass('hidden');
+
+                } catch (error) {
+                    console.error('Error loading holiday:', error);
+                    $('#loadingState').addClass('hidden');
+                    $('#errorState').removeClass('hidden');
+                    $('#errorMessage').text(error.message);
+                }
+            }
+
+            // Init
+            if (!holidayId) {
+                $('#loadingState').addClass('hidden');
+                $('#errorState').removeClass('hidden');
+                $('#errorMessage').text('No holiday ID provided');
+            } else {
+                loadHoliday();
+            }
+
+            // ====== Form Submit ======
+            $('#holidayForm').on('submit', async function (e) {
+                e.preventDefault();
+
+                let isValid = true;
+                ['HolidayName', 'HolidayDate'].forEach(clearError);
+
+                // Custom Validation
+                const holidayName = $('#holidayName').val().trim();
+                const holidayDate = $('#holidayDate').val();
+
+                if (!holidayName) {
+                    setError('HolidayName', 'Holiday Name is required.');
+                    isValid = false;
+                }
+
+                if (!holidayDate) {
+                    setError('HolidayDate', 'Holiday Date is required.');
+                    isValid = false;
+                }
+
+                if (!isValid) {
+                    return false;
+                }
+
+                const saveBtn = $('#saveBtn');
+                const originalText = saveBtn.html();
+                saveBtn.html('Updating...').prop('disabled', true);
+
+                const payload = {
+                    HolidayID: parseInt($('#holidayId').val()),
+                    HolidayName: holidayName,
+                    HolidayDate: holidayDate,
+                    Description: $('#description').val().trim()
+                };
+
+                try {
+                    const response = await fetch('/HR/UpdateHoliday', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const data = await response.json();
+                    if (data.success) {
+                        showToast('Holiday updated successfully!', 'success');
+                        setTimeout(() => window.location.href = '/HR/HolidayList', 1500);
+                    } else {
+                        showToast(data.message || 'Failed to update', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    showToast('An error occurred', 'error');
+                } finally {
+                    saveBtn.html(originalText).prop('disabled', false);
+                }
+            });
+        });
+
+        // Toast Notification Function
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `fixed top-4 right-4 px-6 py-3 rounded-md shadow-lg text-white font-medium z-50 transform transition-all duration-300 ${
+                type === 'success' ? 'bg-green-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600'
+            }`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => toast.classList.add('translate-x-0'), 10);
+            setTimeout(() => {
+                toast.classList.remove('translate-x-0');
+                toast.classList.add('translate-x-full');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+}
+
+<style>
+    input, select, textarea {
+        max-width: 100% !important;
+    }
+</style>

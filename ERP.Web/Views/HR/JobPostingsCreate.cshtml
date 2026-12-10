@@ -1,0 +1,254 @@
+﻿@{
+    ViewBag.Title = "JobPostingsCreate";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="max-w-3xl mx-auto p-6">
+    <div class="mb-6">
+        <h2 class="text-3xl font-bold text-gray-800 mb-6">Create Job Post</h2>
+        <p class="text-gray-600 mt-2">Add a new job post to the system</p>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md p-6 [border:1px_solid_#0000001c]">
+        <form id="jobPostingForm" class="space-y-6" novalidate="novalidate">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Title -->
+                <div>
+                    <label for="title" class="block text-sm font-medium text-gray-700 mb-2">
+                        Title <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text"
+                           id="title"
+                           name="Title"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150"
+                           placeholder="Enter job title" />
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="Title"></p>
+                </div>
+
+                <!-- Department -->
+                <div>
+                    <label for="departmentId" class="block text-sm font-medium text-gray-700 mb-2">
+                        Department <span class="text-red-500">*</span>
+                    </label>
+                    <select id="departmentId"
+                            name="DepartmentID"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150">
+                        <option value="">-- Loading departments... --</option>
+                    </select>
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="DepartmentID"></p>
+                </div>
+
+                <!-- Posted Date (Read-only) -->
+                <div>
+                    <label for="postedDate" class="block text-sm font-medium text-gray-700 mb-2">
+                        Posted Date <span class="text-gray-400 text-xs font-normal">(Cannot be changed)</span>
+                    </label>
+                    <input type="date"
+                           id="postedDate"
+                           name="PostedDate"
+                           readonly
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed outline-none transition duration-150 text-gray-600" />
+                </div>
+
+                <!-- Expired Date -->
+                <div>
+                    <label for="expiredDate" class="block text-sm font-medium text-gray-700 mb-2">
+                        Expired Date <span class="text-red-500">*</span>
+                    </label>
+                    <input type="date"
+                           id="expiredDate"
+                           name="ExpiredDate"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="ExpiredDate"></p>
+                </div>
+
+                <!-- Status -->
+                <div>
+                    <label for="status" class="block text-sm font-medium text-gray-700 mb-2">
+                        Status <span class="text-red-500">*</span>
+                    </label>
+                    <select id="status"
+                            name="Status"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150">
+                        <option value="">-- Select --</option>
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                        <option value="Closed">Closed</option>
+                    </select>
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="Status"></p>
+                </div>
+
+                <!-- Description -->
+                <div class="md:col-span-2">
+                    <label for="description" class="block text-sm font-medium text-gray-700 mb-2">
+                        Description
+                    </label>
+                    <textarea rows="4"
+                              id="description"
+                              name="Description"
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition duration-150 resize-vertical"
+                              placeholder="Enter job description"></textarea>
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="Description"></p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex gap-2 pt-4 border-t border-gray-200 mt-6">
+                <button type="submit"
+                        id="saveBtn"
+                        class="bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-2 rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    Save
+                </button>
+                <a href="~/HR/JobPostingsList"
+                   class="bg-gray-500 hover:bg-gray-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // ====== Validation Helpers ======
+            function setError(fieldName, message) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text(message).removeClass('hidden');
+            }
+
+            function clearError(fieldName) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text('').addClass('hidden');
+            }
+
+            // Clear errors on input
+            $('#title, #departmentId, #expiredDate, #status').on('input change', function () {
+                clearError($(this).attr('name'));
+            });
+
+            // ====== Load Departments ======
+            async function loadDepartments() {
+                const select = $('#departmentId');
+                try {
+                    const response = await fetch('/HR/GetDepartments');
+                    const data = await response.json();
+                    const departments = Array.isArray(data) ? data : (data.data || []);
+
+                    select.empty().append('<option value="">-- Select Department --</option>');
+                    departments.filter(d => d.IsActive).forEach(dept => {
+                        select.append($('<option>', {
+                            value: dept.DepartmentID,
+                            text: dept.DepartmentName
+                        }));
+                    });
+                } catch (error) {
+                    console.error('Error loading departments:', error);
+                    select.html('<option value="">-- Error loading --</option>');
+                }
+            }
+
+            // Init
+            loadDepartments();
+
+            // Set default dates
+            const today = new Date().toISOString().split('T')[0];
+            $('#postedDate').val(today);
+
+            // Set default expired date to tomorrow (to ensure it's after posted date)
+            const futureDate = new Date();
+            futureDate.setDate(futureDate.getDate() + 30);
+            $('#expiredDate').val(futureDate.toISOString().split('T')[0]);
+
+            // ====== Form Submit ======
+            $('#jobPostingForm').on('submit', async function (e) {
+                e.preventDefault();
+
+                let isValid = true;
+                ['Title', 'DepartmentID', 'ExpiredDate', 'Status'].forEach(clearError);
+
+                // Custom Validation
+                if (!$('#title').val().trim()) { setError('Title', 'Title is required.'); isValid = false; }
+                if (!$('#departmentId').val()) { setError('DepartmentID', 'Department is required.'); isValid = false; }
+                if (!$('#expiredDate').val()) { setError('ExpiredDate', 'Expired Date is required.'); isValid = false; }
+                if (!$('#status').val()) { setError('Status', 'Status is required.'); isValid = false; }
+
+                // ✅ Date Validation: Expired Date must be strictly AFTER (pore) Posted Date
+                const postedDate = $('#postedDate').val();
+                const expiredDate = $('#expiredDate').val();
+
+                if (postedDate && expiredDate) {
+                    const pDate = new Date(postedDate);
+                    const eDate = new Date(expiredDate);
+
+                    // Checking if Expired Date is less than OR equal to Posted Date
+                    if (eDate <= pDate) {
+                        setError('ExpiredDate', 'Expired Date must be after Posted Date.');
+                        isValid = false;
+                    }
+                }
+
+                if (!isValid) {
+                    return false;
+                }
+
+                const saveBtn = $('#saveBtn');
+                const originalText = saveBtn.html();
+                saveBtn.html('Saving...').prop('disabled', true);
+
+                const jobData = {
+                    Title: $('#title').val().trim(),
+                    DepartmentID: parseInt($('#departmentId').val()),
+                    Description: $('#description').val().trim(),
+                    PostedDate: $('#postedDate').val(), // Sends the read-only date
+                    ExpiredDate: $('#expiredDate').val(),
+                    Status: $('#status').val()
+                };
+
+                try {
+                    const response = await fetch('/HR/CreateJobPosting', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(jobData)
+                    });
+
+                    const data = await response.json();
+                    if (data.success) {
+                        showToast('Job posting created successfully!', 'success');
+                        setTimeout(() => window.location.href = '/HR/JobPostingsList', 1500);
+                    } else {
+                        showToast(data.message || 'Failed to create job posting', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    showToast('An error occurred while creating job posting', 'error');
+                } finally {
+                    saveBtn.html(originalText).prop('disabled', false);
+                }
+            });
+        });
+
+        // Toast Notification Function
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `fixed top-4 right-4 px-6 py-3 rounded-md shadow-lg text-white font-medium z-50 transform transition-all duration-300 ${type === 'success' ? 'bg-green-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600'
+                }`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => toast.classList.add('translate-x-0'), 10);
+            setTimeout(() => {
+                toast.classList.remove('translate-x-0');
+                toast.classList.add('translate-x-full');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+}
+
+<style>
+    input, select, textarea {
+        max-width: 100% !important;
+    }
+</style>

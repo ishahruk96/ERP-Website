@@ -1,0 +1,1555 @@
+{
+  "info": {
+    "name": "ERP Sales Module",
+    "description": "Sales module API collection - masters, quotations, orders, deliveries, invoices, payments, returns, commissions, reports.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{authToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:44301"
+    },
+    {
+      "key": "authToken",
+      "value": ""
+    },
+    {
+      "key": "customerId",
+      "value": "1"
+    },
+    {
+      "key": "customerGroupId",
+      "value": "1"
+    },
+    {
+      "key": "productId",
+      "value": "1"
+    },
+    {
+      "key": "salespersonId",
+      "value": "1"
+    },
+    {
+      "key": "quotationId",
+      "value": "1"
+    },
+    {
+      "key": "orderId",
+      "value": "1"
+    },
+    {
+      "key": "deliveryId",
+      "value": "1"
+    },
+    {
+      "key": "invoiceId",
+      "value": "1"
+    },
+    {
+      "key": "paymentId",
+      "value": "1"
+    },
+    {
+      "key": "returnId",
+      "value": "1"
+    },
+    {
+      "key": "payrollPeriodId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Auth",
+      "item": [
+        {
+          "name": "Login (get token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"yourpassword\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "auth", "login" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.token) { pm.collectionVariables.set('authToken', json.token); }",
+                  "else if (json.access_token) { pm.collectionVariables.set('authToken', json.access_token); }",
+                  "else if (json.data && json.data.token) { pm.collectionVariables.set('authToken', json.data.token); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Masters - Customer Groups",
+      "item": [
+        {
+          "name": "Get Customer Groups",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/customer-groups?activeOnly=false",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "customer-groups" ],
+              "query": [
+                {
+                  "key": "activeOnly",
+                  "value": "false"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Customer Group by Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/customer-groups/{{customerGroupId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "customer-groups", "{{customerGroupId}}" ]
+            }
+          }
+        },
+        {
+          "name": "Create Customer Group",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"groupName\": \"Retail\",\n  \"description\": \"Retail customers\",\n  \"defaultDiscountPercent\": 2.5,\n  \"defaultPaymentTermDays\": 30,\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/customer-groups",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "customer-groups" ]
+            }
+          }
+        },
+        {
+          "name": "Delete Customer Group",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/customer-groups/{{customerGroupId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "customer-groups", "{{customerGroupId}}" ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Masters - Customers",
+      "item": [
+        {
+          "name": "Get Customers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/customers?search=&groupId=&activeOnly=true",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "customers" ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": ""
+                },
+                {
+                  "key": "groupId",
+                  "value": ""
+                },
+                {
+                  "key": "activeOnly",
+                  "value": "true"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Customer by Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/customers/{{customerId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "customers", "{{customerId}}" ]
+            }
+          }
+        },
+        {
+          "name": "Create Customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerCode\": \"\",\n  \"customerName\": \"Acme Traders\",\n  \"customerGroupID\": 1,\n  \"contactPerson\": \"John Doe\",\n  \"email\": \"john@acme.com\",\n  \"phone\": \"01700000000\",\n  \"mobile\": \"01700000000\",\n  \"taxNumber\": \"TIN-12345\",\n  \"creditLimit\": 100000,\n  \"paymentTermDays\": 30,\n  \"openingBalance\": 0,\n  \"openingBalanceDate\": \"2026-01-01\",\n  \"receivableAccountID\": 1,\n  \"salespersonID\": 1,\n  \"organizationID\": 1,\n  \"notes\": \"New customer\",\n  \"isActive\": true,\n  \"addresses\": [\n    {\n      \"addressType\": \"Billing\",\n      \"addressLine1\": \"123 Main Street\",\n      \"addressLine2\": \"Floor 2\",\n      \"city\": \"Dhaka\",\n      \"state\": \"Dhaka\",\n      \"postalCode\": \"1200\",\n      \"country\": \"Bangladesh\",\n      \"isDefault\": true\n    },\n    {\n      \"addressType\": \"Shipping\",\n      \"addressLine1\": \"Warehouse Road\",\n      \"city\": \"Gazipur\",\n      \"state\": \"Gazipur\",\n      \"postalCode\": \"1700\",\n      \"country\": \"Bangladesh\",\n      \"isDefault\": true\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/customers",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "customers" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.customerID) { pm.collectionVariables.set('customerId', json.customerID); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Customer",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerID\": {{customerId}},\n  \"customerCode\": \"CUS-000001\",\n  \"customerName\": \"Acme Traders Ltd\",\n  \"customerGroupID\": 1,\n  \"contactPerson\": \"John Doe\",\n  \"email\": \"john@acme.com\",\n  \"phone\": \"01700000000\",\n  \"mobile\": \"01700000000\",\n  \"taxNumber\": \"TIN-12345\",\n  \"creditLimit\": 150000,\n  \"paymentTermDays\": 30,\n  \"openingBalance\": 0,\n  \"receivableAccountID\": 1,\n  \"salespersonID\": 1,\n  \"organizationID\": 1,\n  \"isActive\": true,\n  \"addresses\": []\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/customers/{{customerId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "customers", "{{customerId}}" ]
+            }
+          }
+        },
+        {
+          "name": "Delete Customer",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/customers/{{customerId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "customers", "{{customerId}}" ]
+            }
+          }
+        },
+        {
+          "name": "Get Customer Balance",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/customers/{{customerId}}/balance",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "customers", "{{customerId}}", "balance" ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Masters - Products",
+      "item": [
+        {
+          "name": "Get Products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/products?search=&activeOnly=true",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "products" ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": ""
+                },
+                {
+                  "key": "activeOnly",
+                  "value": "true"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Product by Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/products/{{productId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "products", "{{productId}}" ]
+            }
+          }
+        },
+        {
+          "name": "Create Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productCode\": \"\",\n  \"productName\": \"Laptop Pro 15\",\n  \"description\": \"15-inch laptop\",\n  \"productType\": \"Goods\",\n  \"unitOfMeasure\": \"Pcs\",\n  \"unitPrice\": 85000,\n  \"taxPercent\": 5,\n  \"revenueAccountID\": 1,\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/products",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "products" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.productID) { pm.collectionVariables.set('productId', json.productID); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Product",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productID\": {{productId}},\n  \"productCode\": \"PRD-000001\",\n  \"productName\": \"Laptop Pro 15\",\n  \"productType\": \"Goods\",\n  \"unitOfMeasure\": \"Pcs\",\n  \"unitPrice\": 88000,\n  \"taxPercent\": 5,\n  \"revenueAccountID\": 1,\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/products/{{productId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "products", "{{productId}}" ]
+            }
+          }
+        },
+        {
+          "name": "Delete Product",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/products/{{productId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "products", "{{productId}}" ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Masters - Price Rules",
+      "item": [
+        {
+          "name": "Get Sales Prices",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/prices?productId={{productId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "prices" ],
+              "query": [
+                {
+                  "key": "productId",
+                  "value": "{{productId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Sales Price",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productID\": {{productId}},\n  \"customerGroupID\": 1,\n  \"customerID\": null,\n  \"minQuantity\": 10,\n  \"unitPrice\": 82000,\n  \"discountPercent\": 0,\n  \"effectiveFrom\": \"2026-01-01\",\n  \"effectiveTo\": \"2026-12-31\",\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/prices",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "prices" ]
+            }
+          }
+        },
+        {
+          "name": "Delete Sales Price",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/prices/1",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "prices", "1" ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Masters - Salespersons",
+      "item": [
+        {
+          "name": "Get Salespersons",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/salespersons?activeOnly=true",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "salespersons" ],
+              "query": [
+                {
+                  "key": "activeOnly",
+                  "value": "true"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Salesperson by Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/salespersons/{{salespersonId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "salespersons", "{{salespersonId}}" ]
+            }
+          }
+        },
+        {
+          "name": "Create Salesperson",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeID\": 1,\n  \"commissionPercent\": 2.5,\n  \"monthlyTarget\": 500000,\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/salespersons",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "salespersons" ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Quotations",
+      "item": [
+        {
+          "name": "Get Quotations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/quotations?customerId=&status=&fromDate=&toDate=&search=",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "quotations" ],
+              "query": [
+                {
+                  "key": "customerId",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "fromDate",
+                  "value": ""
+                },
+                {
+                  "key": "toDate",
+                  "value": ""
+                },
+                {
+                  "key": "search",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Quotation by Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/quotations/{{quotationId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "quotations", "{{quotationId}}" ]
+            }
+          }
+        },
+        {
+          "name": "Create Quotation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quotationDate\": \"2026-11-26\",\n  \"validUntil\": \"2026-12-26\",\n  \"customerID\": {{customerId}},\n  \"salespersonID\": 1,\n  \"organizationID\": 1,\n  \"projectID\": 1,\n  \"headerDiscountAmount\": 0,\n  \"shippingCharge\": 500,\n  \"notes\": \"Quotation for laptops\",\n  \"terms\": \"50% advance\",\n  \"lines\": [\n    {\n      \"lineNumber\": 1,\n      \"productID\": {{productId}},\n      \"description\": \"Laptop Pro 15\",\n      \"quantity\": 5,\n      \"unitPrice\": 85000,\n      \"discountPercent\": 2,\n      \"discountAmount\": 8500,\n      \"taxPercent\": 5,\n      \"taxAmount\": 19125,\n      \"lineTotal\": 415625\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/quotations",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "quotations" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.quotationID) { pm.collectionVariables.set('quotationId', json.quotationID); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change Quotation Status (send)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"send\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/quotations/{{quotationId}}/status",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "quotations", "{{quotationId}}", "status" ]
+            }
+          }
+        },
+        {
+          "name": "Change Quotation Status (accept)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"accept\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/quotations/{{quotationId}}/status",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "quotations", "{{quotationId}}", "status" ]
+            }
+          }
+        },
+        {
+          "name": "Convert Quotation to Order",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/quotations/{{quotationId}}/convert-to-order",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "quotations", "{{quotationId}}", "convert-to-order" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.salesOrderID) { pm.collectionVariables.set('orderId', json.salesOrderID); }",
+                  "else if (json.orderID) { pm.collectionVariables.set('orderId', json.orderID); }",
+                  "else if (typeof json === 'number') { pm.collectionVariables.set('orderId', json); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08 - Sales Orders",
+      "item": [
+        {
+          "name": "Get Orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/orders?customerId=&status=&fromDate=&toDate=&search=",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "orders" ],
+              "query": [
+                {
+                  "key": "customerId",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "fromDate",
+                  "value": ""
+                },
+                {
+                  "key": "toDate",
+                  "value": ""
+                },
+                {
+                  "key": "search",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Order by Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/orders/{{orderId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "orders", "{{orderId}}" ]
+            }
+          }
+        },
+        {
+          "name": "Create Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderDate\": \"2026-11-26\",\n  \"expectedDeliveryDate\": \"2026-12-05\",\n  \"customerID\": {{customerId}},\n  \"salespersonID\": 1,\n  \"organizationID\": 1,\n  \"projectID\": 1,\n  \"customerPONumber\": \"PO-2026-001\",\n  \"shippingAddressID\": 2,\n  \"headerDiscountAmount\": 0,\n  \"shippingCharge\": 500,\n  \"notes\": \"Order notes\",\n  \"lines\": [\n    {\n      \"lineNumber\": 1,\n      \"productID\": {{productId}},\n      \"description\": \"Laptop Pro 15\",\n      \"quantity\": 5,\n      \"unitPrice\": 85000,\n      \"discountPercent\": 2,\n      \"discountAmount\": 8500,\n      \"taxPercent\": 5,\n      \"taxAmount\": 19125,\n      \"lineTotal\": 415625\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/orders",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "orders" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.salesOrderID) { pm.collectionVariables.set('orderId', json.salesOrderID); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change Order Status (confirm)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"confirm\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/orders/{{orderId}}/status",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "orders", "{{orderId}}", "status" ]
+            }
+          }
+        },
+        {
+          "name": "Change Order Status (cancel)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"cancel\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/orders/{{orderId}}/status",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "orders", "{{orderId}}", "status" ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - Deliveries",
+      "item": [
+        {
+          "name": "Get Deliveries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/deliveries?salesOrderId=&customerId=&status=&fromDate=&toDate=&search=",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "deliveries" ],
+              "query": [
+                {
+                  "key": "salesOrderId",
+                  "value": ""
+                },
+                {
+                  "key": "customerId",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "fromDate",
+                  "value": ""
+                },
+                {
+                  "key": "toDate",
+                  "value": ""
+                },
+                {
+                  "key": "search",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Delivery by Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/deliveries/{{deliveryId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "deliveries", "{{deliveryId}}" ]
+            }
+          }
+        },
+        {
+          "name": "Create Delivery",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deliveryDate\": \"2026-11-26\",\n  \"salesOrderID\": {{orderId}},\n  \"shippingAddress\": \"Warehouse Road, Gazipur\",\n  \"carrierName\": \"Sundarban\",\n  \"vehicleNumber\": \"DHK-1234\",\n  \"trackingNumber\": \"TRK-001\",\n  \"notes\": \"Deliver all items\",\n  \"lines\": [\n    { \"salesOrderDetailID\": 1, \"quantity\": 3 }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/deliveries",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "deliveries" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.deliveryID) { pm.collectionVariables.set('deliveryId', json.deliveryID); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel Delivery",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/deliveries/{{deliveryId}}/cancel",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "deliveries", "{{deliveryId}}", "cancel" ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 - Invoices",
+      "item": [
+        {
+          "name": "Get Invoices",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/invoices?customerId=&salesOrderId=&status=&fromDate=&toDate=&search=",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "invoices" ],
+              "query": [
+                {
+                  "key": "customerId",
+                  "value": ""
+                },
+                {
+                  "key": "salesOrderId",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "fromDate",
+                  "value": ""
+                },
+                {
+                  "key": "toDate",
+                  "value": ""
+                },
+                {
+                  "key": "search",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Invoice by Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/invoices/{{invoiceId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "invoices", "{{invoiceId}}" ]
+            }
+          }
+        },
+        {
+          "name": "Build Invoice from Order (preview)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/invoices/build-from-order/{{orderId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "invoices", "build-from-order", "{{orderId}}" ]
+            }
+          }
+        },
+        {
+          "name": "Create Invoice",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"invoiceDate\": \"2026-11-26\",\n  \"dueDate\": \"2026-12-26\",\n  \"customerID\": {{customerId}},\n  \"salesOrderID\": {{orderId}},\n  \"salespersonID\": 1,\n  \"organizationID\": 1,\n  \"projectID\": 1,\n  \"customerPONumber\": \"PO-2026-001\",\n  \"billingAddress\": \"123 Main Street, Floor 2, Dhaka, Dhaka, 1200, Bangladesh\",\n  \"headerDiscountAmount\": 0,\n  \"shippingCharge\": 500,\n  \"notes\": \"Invoice notes\",\n  \"lines\": [\n    {\n      \"lineNumber\": 1,\n      \"salesOrderDetailID\": 1,\n      \"productID\": {{productId}},\n      \"description\": \"Laptop Pro 15\",\n      \"quantity\": 5,\n      \"unitPrice\": 85000,\n      \"discountPercent\": 2,\n      \"discountAmount\": 8500,\n      \"taxPercent\": 5,\n      \"taxAmount\": 19125,\n      \"lineTotal\": 415625,\n      \"revenueAccountID\": 1\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/invoices",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "invoices" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.invoiceID) { pm.collectionVariables.set('invoiceId', json.invoiceID); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Invoice (draft only)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"invoiceID\": {{invoiceId}},\n  \"invoiceDate\": \"2026-11-26\",\n  \"dueDate\": \"2026-12-26\",\n  \"customerID\": {{customerId}},\n  \"salesOrderID\": {{orderId}},\n  \"salespersonID\": 1,\n  \"organizationID\": 1,\n  \"projectID\": 1,\n  \"customerPONumber\": \"PO-2026-001\",\n  \"headerDiscountAmount\": 0,\n  \"shippingCharge\": 500,\n  \"notes\": \"Updated invoice\",\n  \"lines\": [\n    {\n      \"lineNumber\": 1,\n      \"salesOrderDetailID\": 1,\n      \"productID\": {{productId}},\n      \"description\": \"Laptop Pro 15\",\n      \"quantity\": 5,\n      \"unitPrice\": 85000,\n      \"discountPercent\": 2,\n      \"discountAmount\": 8500,\n      \"taxPercent\": 5,\n      \"taxAmount\": 19125,\n      \"lineTotal\": 415625,\n      \"revenueAccountID\": 1\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/invoices/{{invoiceId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "invoices", "{{invoiceId}}" ]
+            }
+          }
+        },
+        {
+          "name": "Post Invoice",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"referenceNumber\": \"INV-POST-001\",\n  \"description\": \"Sales invoice posting\",\n  \"postingDate\": \"2026-11-26\",\n  \"entries\": [\n    { \"accountID\": 1, \"debit\": 415625, \"credit\": 0, \"description\": \"Accounts receivable\" },\n    { \"accountID\": 2, \"debit\": 0, \"credit\": 396500, \"description\": \"Sales revenue\" },\n    { \"accountID\": 3, \"debit\": 0, \"credit\": 19125, \"description\": \"VAT payable\" }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/invoices/{{invoiceId}}/post",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "invoices", "{{invoiceId}}", "post" ]
+            }
+          }
+        },
+        {
+          "name": "Cancel Invoice",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Customer requested cancellation\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/invoices/{{invoiceId}}/cancel",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "invoices", "{{invoiceId}}", "cancel" ]
+            }
+          }
+        },
+        {
+          "name": "Delete Draft Invoice",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/invoices/{{invoiceId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "invoices", "{{invoiceId}}" ]
+            }
+          }
+        },
+        {
+          "name": "Get Outstanding Invoices",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/invoices/outstanding?customerId={{customerId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "invoices", "outstanding" ],
+              "query": [
+                {
+                  "key": "customerId",
+                  "value": "{{customerId}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 - Payments",
+      "item": [
+        {
+          "name": "Get Payments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/payments?customerId=&status=&fromDate=&toDate=&search=",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "payments" ],
+              "query": [
+                {
+                  "key": "customerId",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "fromDate",
+                  "value": ""
+                },
+                {
+                  "key": "toDate",
+                  "value": ""
+                },
+                {
+                  "key": "search",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Payment by Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/payments/{{paymentId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "payments", "{{paymentId}}" ]
+            }
+          }
+        },
+        {
+          "name": "Create Payment (with allocation)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentDate\": \"2026-11-26\",\n  \"customerID\": {{customerId}},\n  \"amount\": 200000,\n  \"paymentMethod\": \"Bank\",\n  \"depositAccountID\": 1,\n  \"referenceNumber\": \"TXN-001\",\n  \"chequeNumber\": null,\n  \"chequeDate\": null,\n  \"organizationID\": 1,\n  \"projectID\": 1,\n  \"notes\": \"Partial payment\",\n  \"allocations\": [\n    { \"invoiceID\": {{invoiceId}}, \"amount\": 200000 }\n  ],\n  \"journal\": {\n    \"referenceNumber\": \"PAY-001\",\n    \"description\": \"Customer payment received\",\n    \"postingDate\": \"2026-11-26\",\n    \"entries\": [\n      { \"accountID\": 1, \"debit\": 200000, \"credit\": 0, \"description\": \"Bank deposit\" },\n      { \"accountID\": 2, \"debit\": 0, \"credit\": 200000, \"description\": \"Accounts receivable\" }\n    ]\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/payments",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "payments" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.paymentID) { pm.collectionVariables.set('paymentId', json.paymentID); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Allocate Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"allocations\": [\n    { \"invoiceID\": {{invoiceId}}, \"amount\": 50000 }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/payments/{{paymentId}}/allocate",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "payments", "{{paymentId}}", "allocate" ]
+            }
+          }
+        },
+        {
+          "name": "Cancel Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Payment entered by mistake\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/payments/{{paymentId}}/cancel",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "payments", "{{paymentId}}", "cancel" ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 - Returns / Credit Notes",
+      "item": [
+        {
+          "name": "Get Returns",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/returns?customerId=&status=&fromDate=&toDate=&search=",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "returns" ],
+              "query": [
+                {
+                  "key": "customerId",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "fromDate",
+                  "value": ""
+                },
+                {
+                  "key": "toDate",
+                  "value": ""
+                },
+                {
+                  "key": "search",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Return by Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/returns/{{returnId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "returns", "{{returnId}}" ]
+            }
+          }
+        },
+        {
+          "name": "Get Returnable Invoice Lines",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/returns/returnable-lines?invoiceId={{invoiceId}}&excludeReturnId=",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "returns", "returnable-lines" ],
+              "query": [
+                {
+                  "key": "invoiceId",
+                  "value": "{{invoiceId}}"
+                },
+                {
+                  "key": "excludeReturnId",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Return",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"returnDate\": \"2026-11-26\",\n  \"customerID\": {{customerId}},\n  \"invoiceID\": {{invoiceId}},\n  \"returnType\": \"GoodsReturn\",\n  \"reason\": \"Damaged goods\",\n  \"organizationID\": 1,\n  \"projectID\": 1,\n  \"notes\": \"Return of 1 laptop\",\n  \"lines\": [\n    {\n      \"lineNumber\": 1,\n      \"invoiceDetailID\": 1,\n      \"productID\": {{productId}},\n      \"description\": \"Laptop Pro 15\",\n      \"quantity\": 1,\n      \"unitPrice\": 85000,\n      \"discountPercent\": 2,\n      \"discountAmount\": 1700,\n      \"taxPercent\": 5,\n      \"taxAmount\": 4165,\n      \"lineTotal\": 87465\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/returns",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "returns" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.salesReturnID) { pm.collectionVariables.set('returnId', json.salesReturnID); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Post Return",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"referenceNumber\": \"CN-POST-001\",\n  \"description\": \"Credit note posting\",\n  \"postingDate\": \"2026-11-26\",\n  \"entries\": [\n    { \"accountID\": 2, \"debit\": 83300, \"credit\": 0, \"description\": \"Sales return\" },\n    { \"accountID\": 3, \"debit\": 4165, \"credit\": 0, \"description\": \"VAT reversal\" },\n    { \"accountID\": 1, \"debit\": 0, \"credit\": 87465, \"description\": \"Accounts receivable credit\" }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/returns/{{returnId}}/post",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "returns", "{{returnId}}", "post" ]
+            }
+          }
+        },
+        {
+          "name": "Allocate Credit Note",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"allocations\": [\n    { \"invoiceID\": {{invoiceId}}, \"amount\": 87465 }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/returns/{{returnId}}/allocate",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "returns", "{{returnId}}", "allocate" ]
+            }
+          }
+        },
+        {
+          "name": "Cancel Return",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Return cancelled\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/returns/{{returnId}}/cancel",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "returns", "{{returnId}}", "cancel" ]
+            }
+          }
+        },
+        {
+          "name": "Delete Draft Return",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/returns/{{returnId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "returns", "{{returnId}}" ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 - Commissions",
+      "item": [
+        {
+          "name": "Get Commissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/commissions?salespersonId=&status=&fromDate=&toDate=",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "commissions" ],
+              "query": [
+                {
+                  "key": "salespersonId",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "fromDate",
+                  "value": ""
+                },
+                {
+                  "key": "toDate",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Approve Commissions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"commissionIds\": [1, 2, 3]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/commissions/approve",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "commissions", "approve" ]
+            }
+          }
+        },
+        {
+          "name": "Transfer Commissions to Payroll",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"commissionIds\": [1, 2, 3],\n  \"payrollPeriodId\": {{payrollPeriodId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/commissions/transfer-to-payroll",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "commissions", "transfer-to-payroll" ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 - Reports & Dashboard",
+      "item": [
+        {
+          "name": "Customer Statement",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/reports/customer-statement?customerId={{customerId}}&fromDate=2026-01-01&toDate=2026-12-31",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "reports", "customer-statement" ],
+              "query": [
+                {
+                  "key": "customerId",
+                  "value": "{{customerId}}"
+                },
+                {
+                  "key": "fromDate",
+                  "value": "2026-01-01"
+                },
+                {
+                  "key": "toDate",
+                  "value": "2026-12-31"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Customer Aging",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/reports/customer-aging",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "reports", "customer-aging" ]
+            }
+          }
+        },
+        {
+          "name": "Sales Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/reports/sales-summary?fromDate=2026-01-01&toDate=2026-12-31&groupBy=customer",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "reports", "sales-summary" ],
+              "query": [
+                {
+                  "key": "fromDate",
+                  "value": "2026-01-01"
+                },
+                {
+                  "key": "toDate",
+                  "value": "2026-12-31"
+                },
+                {
+                  "key": "groupBy",
+                  "value": "customer"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sales Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sales/reports/dashboard",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "sales", "reports", "dashboard" ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,182 @@
+﻿<!-- Views/Report/TrialBalance.cshtml -->
+@{
+    ViewBag.Title = "Trial Balance";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .report-container { max-width: 100%; overflow-x: auto; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+    .filter-group { flex: 1 1 180px; min-width: 140px; }
+    .filter-group label { display: block; font-size: 0.8rem; font-weight: 600; color: #4a5568; margin-bottom: 4px; }
+    .filter-group input, .filter-group select { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.9rem; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .btn { padding: 8px 16px; border: none; border-radius: 6px; font-size: 0.85rem; font-weight: 500; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: #2563eb; color: white; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: #16a34a; color: white; }
+    .btn-success:hover { background: #15803d; }
+    .btn-danger { background: #dc2626; color: white; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-secondary { background: #6b7280; color: white; }
+    .btn-secondary:hover { background: #4b5563; }
+
+    .report-card { background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); padding: 20px; margin-top: 20px; border: 1px solid #e5e7eb; }
+    .report-title { font-size: 1.25rem; font-weight: 700; color: #1f2937; }
+    .report-subtitle { font-size: 0.85rem; color: #6b7280; margin-bottom: 16px; }
+    .table-container { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th { background: #f3f4f6; text-align: left; padding: 10px 12px; border-bottom: 2px solid #d1d5db; font-weight: 600; }
+    td { padding: 8px 12px; border-bottom: 1px solid #e5e7eb; }
+    .text-right { text-align: right; }
+    .total-row { background: #f0fdf4; font-weight: 700; }
+    .total-row td { border-top: 2px solid #16a34a; }
+
+    .spinner { display: inline-block; width: 30px; height: 30px; border: 3px solid #e5e7eb; border-top-color: #2563eb; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @@keyframes spin { to { transform: rotate(360deg); } }
+
+    @@media (max-width: 768px) { .filter-group { flex: 1 1 100%; min-width: unset; } .btn-group .btn { flex: 1 1 auto; justify-content: center; } .report-card { padding: 12px; } }
+    @@media print { .no-print { display: none !important; } .report-card { box-shadow: none; border: 1px solid #ddd; } .btn-group { display: none !important; } }
+</style>
+
+<div class="report-container">
+    <div class="report-card no-print">
+        <div class="filter-row">
+            <div class="filter-group">
+                <label>Organization</label>
+                <select id="companyId"><option value="">All</option></select>
+            </div>
+            <div class="filter-group">
+                <label>Project</label>
+                <select id="projectId"><option value="">All</option></select>
+            </div>
+            <div class="filter-group">
+                <label>Start Date</label>
+                <input type="date" id="startDate" />
+            </div>
+            <div class="filter-group">
+                <label>End Date</label>
+                <input type="date" id="endDate" />
+            </div>
+        </div>
+        <div class="btn-group">
+            <button class="btn btn-primary" id="btnLoad"><i class="fas fa-search"></i> Load</button>
+            <button class="btn btn-success" id="btnExcel"><i class="fas fa-file-excel"></i> Excel</button>
+            <button class="btn btn-danger" id="btnPdf"><i class="fas fa-file-pdf"></i> PDF</button>
+            <button class="btn btn-secondary" id="btnPrint"><i class="fas fa-print"></i> Print</button>
+        </div>
+    </div>
+
+    <div id="loading" class="report-card text-center" style="display:none;">
+        <div class="spinner"></div>
+        <p style="margin-top:12px;color:#6b7280;">Loading...</p>
+    </div>
+
+    <div id="reportContent" class="report-card" style="display:none;">
+        <div class="report-title">Trial Balance</div>
+        <div class="report-subtitle" id="periodText">As of: All Time</div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Account</th>
+                        <th>Category</th>
+                        <th class="text-right">Debit</th>
+                        <th class="text-right">Credit</th>
+                        <th class="text-right">Net Balance</th>
+                    </tr>
+                </thead>
+                <tbody id="trialBody"></tbody>
+                <tfoot id="trialFoot"></tfoot>
+            </table>
+        </div>
+    </div>
+
+    <div id="noData" class="report-card text-center" style="display:none;color:#6b7280;padding:40px 20px;">
+        <i class="fas fa-inbox" style="font-size:2rem;color:#d1d5db;margin-bottom:12px;"></i>
+        <p>No data found.</p>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            const now = new Date();
+            $('#startDate').val(new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]);
+            $('#endDate').val(now.toISOString().split('T')[0]);
+            loadFilters();
+            loadReport();
+
+            $('#btnLoad').on('click', loadReport);
+            $('#btnExcel').on('click', exportExcel);
+            $('#btnPdf').on('click', exportPdf);
+            $('#btnPrint').on('click', function() { window.print(); });
+        });
+
+        function loadFilters() {
+            $.ajax({
+                url: '@Url.Action("GetFilterData", "Report")',
+                type: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        const orgSelect = $('#companyId'), projSelect = $('#projectId');
+                        response.organizations.forEach(o => orgSelect.append($('<option>', { value: o.OrganizationID, text: o.Name })));
+                        response.projects.forEach(p => projSelect.append($('<option>', { value: p.ProjectID, text: p.Name })));
+                    }
+                }
+            });
+        }
+
+        function loadReport() {
+            const data = { CompanyId: $('#companyId').val(), ProjectId: $('#projectId').val(), StartDate: $('#startDate').val(), EndDate: $('#endDate').val() };
+            $('#loading').show(); $('#reportContent').hide(); $('#noData').hide();
+
+            $.ajax({
+                url: '@Url.Action("GetTrialBalance", "Report")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                success: function(response) {
+                    $('#loading').hide();
+                    if (response.success && response.data.length > 0) {
+                        renderReport(response);
+                        $('#reportContent').show();
+                    } else { $('#noData').show(); }
+                },
+                error: function() { $('#loading').hide(); alert('Error loading report.'); }
+            });
+        }
+
+        function renderReport(data) {
+            const f = (a) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(a);
+
+            let html = '';
+            data.data.forEach(item => {
+                html += `<tr>
+                    <td>${item.AccountName}</td>
+                    <td>${item.Category}</td>
+                    <td class="text-right">${item.DebitBalance ? f(item.DebitBalance) : ''}</td>
+                    <td class="text-right">${item.CreditBalance ? f(item.CreditBalance) : ''}</td>
+                    <td class="text-right">${item.NetBalance ? f(item.NetBalance) : ''}</td>
+                </tr>`;
+            });
+            $('#trialBody').html(html);
+
+            $('#trialFoot').html(`
+                <tr class="total-row">
+                    <td colspan="2">Total</td>
+                    <td class="text-right">${f(data.totals.TotalDebit)}</td>
+                    <td class="text-right">${f(data.totals.TotalCredit)}</td>
+                    <td class="text-right">${f(data.totals.TotalDebit - data.totals.TotalCredit)}</td>
+                </tr>
+            `);
+
+            $('#periodText').text(data.company && data.project ? `${data.company} - ${data.project}` : 'All Companies & Projects');
+        }
+
+        function getParams() { return { CompanyId: $('#companyId').val(), ProjectId: $('#projectId').val(), StartDate: $('#startDate').val(), EndDate: $('#endDate').val() }; }
+        function exportExcel() { submitForm('@Url.Action("ExportTrialBalanceExcel", "Report")', getParams()); }
+        function exportPdf() { submitForm('@Url.Action("ExportTrialBalancePdf", "Report")', getParams()); }
+        function submitForm(action, data) { const f = document.createElement('form'); f.method = 'POST'; f.action = action; Object.keys(data).forEach(k => { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = data[k]; f.appendChild(i); }); document.body.appendChild(f); f.submit(); document.body.removeChild(f); }
+    </script>
+}

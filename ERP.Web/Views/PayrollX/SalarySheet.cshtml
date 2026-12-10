@@ -1,0 +1,90 @@
+﻿@model IEnumerable<ERP.Common.Models.Payroll>
+@{
+    ViewBag.Title = "Salary Sheet";
+    var period = ViewBag.Period as ERP.Common.Models.PayrollPeriod;
+}
+
+<div class="py-6">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Salary Sheet</h1>
+            <p class="text-sm text-gray-500 mt-1">@period?.Name</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="@Url.Action("DownloadSalarySheet", new { periodId = period?.PeriodId })" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition flex items-center gap-2">
+                <i class="fa-solid fa-download"></i>
+                <span>Download PDF</span>
+            </a>
+            <a href="@Url.Action("PayrollList", new { periodId = period?.PeriodId })" class="text-gray-600 hover:text-gray-800">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Back
+            </a>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="bg-gray-50">
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">#</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Employee</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Department</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Designation</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Basic</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Allowances</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Gross</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Deductions</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Net</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    @if (Model != null && Model.Any())
+                    {
+                        int count = 0;
+                        decimal totalGross = 0, totalDeductions = 0, totalNet = 0;
+
+                        foreach (var payroll in Model.OrderBy(p => p.Employee?.DepartmentName).ThenBy(p => p.Employee?.FullName))
+                        {
+                            count++;
+                            totalGross += payroll.GrossSalary;
+                            totalDeductions += payroll.TotalDeduction;
+                            totalNet += payroll.NetSalary;
+
+                            <tr class="hover:bg-gray-50 transition">
+                                <td class="px-4 py-3 whitespace-nowrap text-gray-500">@count</td>
+                                <td class="px-4 py-3 whitespace-nowrap font-medium text-gray-900">@payroll.Employee?.FullName</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-gray-500">@payroll.Employee?.DepartmentName</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-gray-500">@payroll.Employee?.DesignationName</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-right text-gray-500">@((payroll.GrossSalary * 0.4m).ToString("N2"))</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-right text-gray-500">@((payroll.GrossSalary * 0.6m).ToString("N2"))</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-right font-medium text-gray-900">@payroll.GrossSalary.ToString("N2")</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-right text-red-600">@payroll.TotalDeduction.ToString("N2")</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-right font-bold text-green-600">@payroll.NetSalary.ToString("N2")</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="9" class="px-4 py-12 text-center text-gray-500">
+                                <i class="fa-solid fa-file-lines text-3xl text-gray-300 mb-2 block"></i>
+                                No payroll data found for this period.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                @if (Model != null && Model.Any())
+                {
+                    <tfoot class="bg-gray-100 border-t-2 border-gray-300">
+                        <tr>
+                            <td colspan="6" class="px-4 py-3 text-right font-bold text-gray-700">TOTAL:</td>
+                            <td class="px-4 py-3 text-right font-bold text-gray-900">@totalGross.ToString("N2")</td>
+                            <td class="px-4 py-3 text-right font-bold text-red-600">@totalDeductions.ToString("N2")</td>
+                            <td class="px-4 py-3 text-right font-bold text-green-600">@totalNet.ToString("N2")</td>
+                        </tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
+    </div>
+</div>

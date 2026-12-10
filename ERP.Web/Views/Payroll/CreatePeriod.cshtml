@@ -1,0 +1,175 @@
+﻿@model ERP.Common.Models.PayrollPeriod
+@{
+    ViewBag.Title = "Create Payroll Period";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="max-w-3xl mx-auto p-6">
+    <div class="mb-6 flex items-center justify-between">
+        <div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">Create Payroll Period</h2>
+            <p class="text-gray-600 text-sm mt-1">Set up a new payroll period</p>
+        </div>
+        <a href="@Url.Action("Periods")" class="bg-gray-500 hover:bg-gray-600 text-white font-semibold px-4 py-2 rounded-md transition flex items-center gap-2">
+            <i class="fa-solid fa-arrow-left"></i> Back
+        </a>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md p-6 [border:1px_solid_#0000001c]">
+        @using (Html.BeginForm("Create", "PayrollPeriod", FormMethod.Post, new { id = "payrollPeriodForm", @class = "space-y-6", novalidate = "novalidate" }))
+        {
+            @Html.AntiForgeryToken()
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                <!-- Period Name -->
+                <div class="md:col-span-2">
+                    <label for="periodNamePreview" class="block text-sm font-medium text-gray-700 mb-2">Period Name</label>
+                    <input type="text" id="periodNamePreview" value="@(Model == null ? "" : Model.Name)" readonly
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed outline-none text-gray-600" />
+                    <p class="text-xs text-gray-500 mt-1">Set automatically from the dates (e.g. "January 2027" for 1-31 Jan). A period can be at most 31 days.</p>
+                </div>
+
+                <!-- Start Date -->
+                <div>
+                    <label for="StartDate" class="block text-sm font-medium text-gray-700 mb-2">
+                        Start Date <span class="text-red-500">*</span>
+                    </label>
+                    @Html.TextBoxFor(m => m.StartDate, "{0:yyyy-MM-dd}", new
+                    {
+                        @class = "w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150",
+                        type = "date",
+                        id = "StartDate"
+                    })
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="StartDate"></p>
+                </div>
+
+                <!-- End Date -->
+                <div>
+                    <label for="EndDate" class="block text-sm font-medium text-gray-700 mb-2">
+                        End Date <span class="text-red-500">*</span>
+                    </label>
+                    @Html.TextBoxFor(m => m.EndDate, "{0:yyyy-MM-dd}", new
+                    {
+                        @class = "w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150",
+                        type = "date",
+                        id = "EndDate"
+                    })
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="EndDate"></p>
+                </div>
+
+                <!-- Status -->
+                <div class="md:col-span-2">
+                    <label for="Status" class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                    <select id="Status" name="Status" disabled class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed outline-none text-gray-600">
+                        <option value="Draft">Draft</option>
+                    </select>
+                    <p class="text-xs text-gray-500 mt-1">New periods start in Draft status</p>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex gap-2 pt-4 border-t border-gray-200 mt-6">
+                <button type="submit" id="saveBtn" class="bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-2 rounded-md transition flex items-center gap-2">
+                    <i class="fa-solid fa-save"></i> Create
+                </button>
+                <a href="@Url.Action("Periods")" class="bg-gray-500 hover:bg-gray-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Cancel
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // ====== Validation Helpers ======
+            function setError(fieldName, message) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text(message).removeClass('hidden');
+            }
+
+            function clearError(fieldName) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text('').addClass('hidden');
+            }
+
+            // Clear errors on input/change
+            $('#StartDate, #EndDate').on('input change', function () {
+                clearError($(this).attr('name'));
+            });
+
+            // ====== Automatic Name Generation (From your original code) ======
+            var months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+            var shortM = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            function d(v) { if (!v) return null; var p = v.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+            function fmt(x) { return ('0' + x.getDate()).slice(-2) + ' ' + shortM[x.getMonth()] + ' ' + x.getFullYear(); }
+
+            function updatePeriodName() {
+                var s = d($('#StartDate').val()), e = d($('#EndDate').val());
+                var out = $('#periodNamePreview');
+                if (!s || !e) { out.val(''); return; }
+                if (e < s) { out.val('End date is before start date'); return; }
+                var last = new Date(s.getFullYear(), s.getMonth() + 1, 0);
+                out.val((s.getDate() === 1 && e.getTime() === last.getTime()) ? months[s.getMonth()] + ' ' + s.getFullYear() : fmt(s) + ' - ' + fmt(e));
+                if ((e - s) / 86400000 + 1 > 31) out.val(out.val() + '  (too long: max 31 days)');
+            }
+
+            $('#StartDate, #EndDate').on('change', updatePeriodName);
+            updatePeriodName();
+
+            // ====== Form Submit Validation ======
+            $('#payrollPeriodForm').on('submit', function (e) {
+                let isValid = true;
+                ['StartDate', 'EndDate'].forEach(clearError);
+
+                const startDate = $('#StartDate').val();
+                const endDate = $('#EndDate').val();
+
+                if (!startDate) {
+                    setError('StartDate', 'Start Date is required.');
+                    isValid = false;
+                }
+
+                if (!endDate) {
+                    setError('EndDate', 'End Date is required.');
+                    isValid = false;
+                }
+
+                if (startDate && endDate) {
+                    const sDate = new Date(startDate);
+                    const eDate = new Date(endDate);
+
+                    if (eDate < sDate) {
+                        setError('EndDate', 'End Date cannot be before Start Date.');
+                        isValid = false;
+                    } else {
+                        // Check max 31 days
+                        const diffTime = Math.abs(eDate - sDate);
+                        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+                        if (diffDays > 31) {
+                            setError('EndDate', 'Payroll period cannot exceed 31 days.');
+                            isValid = false;
+                        }
+                    }
+                }
+
+                if (!isValid) {
+                    e.preventDefault();
+                    return false;
+                }
+
+                // If valid, form submits normally
+                const saveBtn = $('#saveBtn');
+                saveBtn.html('<i class="fa-solid fa-spinner fa-spin"></i> Creating...').prop('disabled', true);
+            });
+        });
+    </script>
+}
+
+<style>
+    input, select, textarea {
+        max-width: 100% !important;
+    }
+</style>

@@ -1,0 +1,689 @@
+@{
+    ViewBag.Title = "Sales Document";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@Html.Partial("_SalesCommon")
+
+<style>
+    .doc-card {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.5rem;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    }
+
+    .doc-table {
+        width: 100%;
+        font-size: 0.875rem;
+        border-collapse: collapse;
+    }
+
+        .doc-table th {
+            background: #f9fafb;
+            padding: 0.75rem 1rem;
+            text-align: left;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #374151;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .doc-table td {
+            padding: 0.75rem 1rem;
+            font-size: 0.875rem;
+            color: #374151;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        .doc-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .doc-table .num {
+            text-align: right;
+        }
+
+    .doc-total-row td {
+        border-top: 2px solid #e5e7eb;
+        padding-top: 0.75rem;
+        padding-bottom: 0.75rem;
+        font-weight: 700;
+    }
+
+    .action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        border-radius: 0.5rem;
+        border: 1px solid transparent;
+        transition: all 0.15s ease;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .action-btn-primary {
+        background: #2563eb;
+        color: #fff;
+        border-color: #2563eb;
+    }
+
+        .action-btn-primary:hover {
+            background: #1d4ed8;
+        }
+
+    .action-btn-success {
+        background: #16a34a;
+        color: #fff;
+        border-color: #16a34a;
+    }
+
+        .action-btn-success:hover {
+            background: #15803d;
+        }
+
+    .action-btn-danger {
+        background: #dc2626;
+        color: #fff;
+        border-color: #dc2626;
+    }
+
+        .action-btn-danger:hover {
+            background: #b91c1c;
+        }
+
+    .action-btn-light {
+        background: #fff;
+        color: #374151;
+        border-color: #d1d5db;
+    }
+
+        .action-btn-light:hover {
+            background: #f9fafb;
+            border-color: #9ca3af;
+        }
+
+    .meta-label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        color: #6b7280;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.25rem;
+    }
+
+    .modal-bg {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 50;
+        padding: 1rem;
+        overflow-y: auto;
+    }
+
+        .modal-bg.hidden {
+            display: none;
+        }
+
+    .modal-card {
+        background: #fff;
+        border-radius: 0.75rem;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        width: 100%;
+        max-width: 48rem;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .modal-header {
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+
+    .modal-body {
+        padding: 1.25rem 1.5rem;
+        overflow-y: auto;
+        flex: 1;
+    }
+
+    .modal-footer {
+        padding: 1rem 1.5rem;
+        border-top: 1px solid #e5e7eb;
+        background: #f9fafb;
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+
+    .modal-input {
+        width: 100%;
+        height: 2.5rem;
+        border: 1px solid #d1d5db;
+        border-radius: 0.5rem;
+        padding: 0 0.75rem;
+        font-size: 0.875rem;
+        outline: none;
+    }
+
+        .modal-input:focus {
+            border-color: #6b7280;
+        }
+
+    .modal-table {
+        width: 100%;
+        font-size: 0.875rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.5rem;
+        overflow: hidden;
+    }
+
+        .modal-table th {
+            background: #f9fafb;
+            padding: 0.625rem 0.75rem;
+            text-align: left;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #374151;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .modal-table td {
+            padding: 0.625rem 0.75rem;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        .modal-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .modal-table .num {
+            text-align: right;
+        }
+
+    .modal-table-input {
+        width: 100%;
+        height: 2.25rem;
+        border: 1px solid #d1d5db;
+        border-radius: 0.375rem;
+        padding: 0 0.5rem;
+        font-size: 0.875rem;
+        text-align: right;
+        outline: none;
+    }
+
+    .related-card {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.5rem;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        overflow: hidden;
+    }
+
+    .related-card-header {
+        padding: 0.75rem 1.25rem;
+        border-bottom: 1px solid #e5e7eb;
+        font-weight: 600;
+        font-size: 0.875rem;
+        color: #374151;
+        background: #f9fafb;
+    }
+
+    .related-table {
+        width: 100%;
+        font-size: 0.875rem;
+    }
+
+        .related-table th {
+            background: #f9fafb;
+            padding: 0.625rem 1rem;
+            text-align: left;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #374151;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .related-table td {
+            padding: 0.625rem 1rem;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        .related-table tr:last-child td {
+            border-bottom: none;
+        }
+</style>
+
+<div class="container mx-auto px-4 py-8">
+    <div class="flex flex-wrap justify-between items-start gap-3 mb-6 no-print">
+        <a id="backBtn" class="action-btn action-btn-light" href="#">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            Back to list
+        </a>
+        <div id="actions" class="flex flex-wrap gap-2"></div>
+    </div>
+
+    <div class="doc-card p-8" id="printArea">
+        <div class="flex justify-between items-start border-b pb-4 mb-4">
+            <div>
+                <div class="text-xs uppercase tracking-wide text-gray-500 font-semibold" id="docKind"></div>
+                <div class="text-3xl font-bold text-gray-900 mt-1" id="docNumber"></div>
+                <div class="mt-2 flex flex-wrap gap-2" id="docStatus"></div>
+            </div>
+            <div class="text-right text-sm text-gray-700" id="docOrg"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6 text-sm">
+            <div>
+                <div class="meta-label">Customer</div>
+                <div id="docCustomer"></div>
+            </div>
+            <div id="docMeta1"></div>
+            <div id="docMeta2"></div>
+        </div>
+
+        <div class="overflow-x-auto -mx-8 px-8 mb-6">
+            <table class="doc-table min-w-full" id="linesTable"></table>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="md:col-span-2 text-sm text-gray-700" id="docNotes"></div>
+            <table class="doc-table w-full" id="totalsTable"></table>
+        </div>
+    </div>
+
+    <div id="related" class="mt-6 space-y-4 no-print"></div>
+</div>
+
+<!-- Delivery modal (orders) -->
+<div id="deliveryModal" class="modal-bg hidden no-print">
+    <div class="modal-card">
+        <div class="modal-header">
+            <div>
+                <h2 class="text-xl font-bold text-gray-900">Create Delivery</h2>
+                <p class="text-sm text-gray-500 mt-1">Record delivered quantities for this order</p>
+            </div>
+            <button type="button" class="action-btn action-btn-light" onclick="S.hide('deliveryModal')" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="text-xs font-medium text-gray-600 mb-1 block">Delivery date</label>
+                <input id="dDate" type="date" class="modal-input" />
+            </div>
+            <div>
+                <label class="text-xs font-medium text-gray-600 mb-1 block">Carrier</label>
+                <input id="dCarrier" class="modal-input" />
+            </div>
+            <div>
+                <label class="text-xs font-medium text-gray-600 mb-1 block">Vehicle number</label>
+                <input id="dVehicle" class="modal-input" />
+            </div>
+            <div>
+                <label class="text-xs font-medium text-gray-600 mb-1 block">Tracking number</label>
+                <input id="dTracking" class="modal-input" />
+            </div>
+            <div class="md:col-span-2">
+                <label class="text-xs font-medium text-gray-600 mb-1 block">Shipping address (blank = order address)</label>
+                <input id="dAddress" class="modal-input" />
+            </div>
+            <div class="md:col-span-2 overflow-x-auto">
+                <table class="modal-table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="num">Ordered</th>
+                            <th class="num">Delivered</th>
+                            <th class="num">Deliver now</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dLines"></tbody>
+                </table>
+            </div>
+            <div class="md:col-span-2">
+                <label class="text-xs font-medium text-gray-600 mb-1 block">Notes</label>
+                <input id="dNotes" class="modal-input" />
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="action-btn action-btn-light" onclick="S.hide('deliveryModal')">Cancel</button>
+            <button type="button" class="action-btn action-btn-success" onclick="saveDelivery()">Create Delivery</button>
+        </div>
+    </div>
+</div>
+
+<!-- Credit note allocation modal (returns) -->
+<div id="allocModal" class="modal-bg hidden no-print">
+    <div class="modal-card">
+        <div class="modal-header">
+            <div>
+                <h2 class="text-xl font-bold text-gray-900">Apply Credit Note to Invoices</h2>
+                <p id="allocInfo" class="text-sm text-gray-500 mt-1">Unapplied credit: —</p>
+            </div>
+            <button type="button" class="action-btn action-btn-light" onclick="S.hide('allocModal')" aria-label="Close">&times;</button>
+        </div>
+
+        <div class="modal-body">
+            <div class="overflow-x-auto">
+                <table class="modal-table">
+                    <thead>
+                        <tr>
+                            <th>Invoice</th>
+                            <th>Due</th>
+                            <th class="num">Balance</th>
+                            <th class="num" style="width: 8rem;">Apply</th>
+                        </tr>
+                    </thead>
+                    <tbody id="allocLines"></tbody>
+                </table>
+            </div>
+            <p class="text-xs text-gray-500 mt-3">Only open invoices are shown. Amounts are auto-filled but can be adjusted.</p>
+        </div>
+
+        <div class="modal-footer">
+            <button type="button" class="action-btn action-btn-light" onclick="S.hide('allocModal')">Cancel</button>
+            <button type="button" class="action-btn action-btn-success" onclick="saveAllocation()">Apply</button>
+        </div>
+    </div>
+</div>
+
+<!-- Custom Confirmation Modal (For All Actions: Delete, Cancel, Reopen etc.) -->
+<div id="confirmModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 transition-all duration-300">
+    <div class="bg-white rounded-lg shadow-lg w-full max-w-sm p-6 text-center">
+        <h2 id="confirmModalTitle" class="text-lg font-semibold text-gray-900 mb-2">Confirm Action</h2>
+        <p id="confirmModalMessage" class="text-sm text-gray-600 mb-1">Are you sure you want to proceed?</p>
+        <p id="confirmModalItemName" class="text-sm font-semibold text-gray-900 mb-4"></p>
+        <div class="flex justify-center gap-3">
+            <button type="button" onclick="closeConfirmModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 text-sm font-medium transition duration-150">
+                Cancel
+            </button>
+            <button type="button" id="confirmModalBtn" class="text-white px-4 py-2 rounded text-sm font-medium transition duration-150 bg-blue-600 hover:bg-blue-700">
+                Confirm
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const TYPE = '@ViewBag.DocType', ID = @ViewBag.DocId;
+    const L = S.docLabels[TYPE];
+    let data = {}, d = {}, outstanding = [];
+
+    // Modal state variables
+    let confirmCallback = null;
+    let confirmBtnClass = 'bg-blue-600 hover:bg-blue-700';
+
+    function act(label, cls, fn) { return `<button type="button" class="action-btn ${cls}" onclick="${fn}">${label}</button>`; }
+    function link(label, cls, href) { return `<a class="action-btn ${cls}" href="${href}">${label}</a>`; }
+
+    async function load() {
+        document.getElementById('backBtn').href = { quotation: '/Sales/Quotations', order: '/Sales/Orders', invoice: '/Sales/Invoices', return: '/Sales/Returns', delivery: '/Sales/Deliveries' }[TYPE];
+        try { data = (await S.get('/Sales/GetDocument', { type: TYPE, id: ID })).data; } catch (e) { S.toast(e.message); return; }
+        d = data.document;
+        document.title = `${L.one} ${d[L.number]}`;
+        render();
+    }
+
+    function render() {
+        document.getElementById('docKind').textContent = TYPE === 'return' ? (d.ReturnType === 'GoodsReturn' ? 'Credit Note - Goods Return' : 'Credit Note - Price Adjustment') : TYPE === 'delivery' ? 'Delivery Note' : L.one;
+        document.getElementById('docNumber').textContent = d[L.number];
+        document.getElementById('docStatus').innerHTML = S.badge(d.Status) + (d.IsOverdue ? ' ' + S.badge('Overdue') : '') + (d.IsExpired ? ' <span class="badge bg-red-100 text-red-700">Expired</span>' : '')
+            + (TYPE === 'order' ? ' ' + S.badge(d.DeliveryStatus) + ' ' + S.badge(d.InvoiceStatus) : '');
+        document.getElementById('docOrg').innerHTML = `<div class="font-semibold">${S.esc(d.OrganizationName || '')}</div><div class="text-gray-500">${S.esc(d.ProjectName || '')}</div>`;
+        document.getElementById('docCustomer').innerHTML = `<div class="font-semibold">${S.esc(d.CustomerName)}</div><div class="text-gray-500">${S.esc(d.CustomerCode || '')}</div>
+            ${d.BillingAddress ? `<div class="text-gray-600 mt-1">${S.esc(d.BillingAddress)}</div>` : ''}${d.ShippingAddress ? `<div class="text-gray-600 mt-1">Ship to: ${S.esc(d.ShippingAddress)}</div>` : ''}`;
+
+        const meta = (label, value) => value ? `<div class="mb-1"><span class="text-gray-500">${label}:</span> <span class="text-gray-900">${value}</span></div>` : '';
+        document.getElementById('docMeta1').innerHTML =
+            meta('Date', S.fmtDate(d[L.date])) + meta('Valid until', d.ValidUntil && S.fmtDate(d.ValidUntil)) + meta('Due date', d.DueDate && S.fmtDate(d.DueDate))
+            + meta('Expected delivery', d.ExpectedDeliveryDate && S.fmtDate(d.ExpectedDeliveryDate)) + meta('Customer PO', S.esc(d.CustomerPONumber || ''));
+        document.getElementById('docMeta2').innerHTML =
+            meta('Salesperson', S.esc((d.SalespersonName || '').trim())) + meta('Quotation', S.esc(d.QuotationNumber || ''))
+            + meta('Sales order', d.SalesOrderID && TYPE !== 'order' ? `<a class="text-blue-700 hover:underline" href="/Sales/DocumentView?type=order&id=${d.SalesOrderID}">${S.esc(d.OrderNumber || '#' + d.SalesOrderID)}</a>` : '')
+            + meta('Order', d.ConvertedOrderID ? `<a class="text-blue-700 hover:underline" href="/Sales/DocumentView?type=order&id=${d.ConvertedOrderID}">${S.esc(d.ConvertedOrderNumber)}</a>` : '')
+            + meta('Invoice', d.InvoiceID && TYPE === 'return' ? `<a class="text-blue-700 hover:underline" href="/Sales/DocumentView?type=invoice&id=${d.InvoiceID}">${S.esc(d.InvoiceNumber)}</a>` : '')
+            + meta('Carrier', S.esc([d.CarrierName, d.VehicleNumber, d.TrackingNumber].filter(x => x).join(' / ')))
+            + meta('Journal', S.esc(d.JournalReference || '')) + meta('Reason', S.esc(d.Reason || d.CancelReason || ''));
+
+        renderLines();
+        renderTotals();
+        document.getElementById('docNotes').innerHTML = (d.Notes ? `<div class="font-semibold mb-1 text-gray-900">Notes</div><div class="whitespace-pre-line mb-3">${S.esc(d.Notes)}</div>` : '')
+            + (d.Terms ? `<div class="font-semibold mb-1 text-gray-900">Terms &amp; conditions</div><div class="whitespace-pre-line">${S.esc(d.Terms)}</div>` : '');
+        renderActions();
+        renderRelated();
+    }
+
+    function renderLines() {
+        const t = document.getElementById('linesTable');
+        if (TYPE === 'delivery') {
+            t.innerHTML = `<thead><tr><th>#</th><th>Product</th><th class="num">Ordered</th><th class="num">Delivered</th><th>UOM</th></tr></thead><tbody>` +
+                d.Lines.map((l, i) => `<tr><td>${i + 1}</td><td>${S.esc(l.ProductCode)} ${S.esc(l.ProductName)}</td><td class="num">${S.qty(l.OrderedQuantity)}</td><td class="num font-semibold">${S.qty(l.Quantity)}</td><td>${S.esc(l.UnitOfMeasure)}</td></tr>`).join('') + '</tbody>';
+            return;
+        }
+        const extra = TYPE === 'order' ? '<th class="num">Delivered</th><th class="num">Invoiced</th>' : TYPE === 'invoice' ? '<th class="num">Returned</th>' : '';
+        t.innerHTML = `<thead><tr><th>#</th><th>Description</th><th class="num">Qty</th><th class="num">Unit Price</th><th class="num">Disc %</th><th class="num">Tax</th><th class="num">Amount</th>${extra}</tr></thead><tbody>` +
+            d.Lines.map((l, i) => `<tr>
+                <td>${i + 1}</td>
+                <td><div class="font-semibold text-gray-900">${S.esc(l.Description || l.ProductName)}</div><div class="text-xs text-gray-500">${S.esc(l.ProductCode)}</div></td>
+                <td class="num">${S.qty(l.Quantity)} ${S.esc(l.UnitOfMeasure || '')}</td><td class="num">${S.money(l.UnitPrice)}</td>
+                <td class="num">${l.DiscountPercent ? l.DiscountPercent + '%' : ''}</td><td class="num">${S.money(l.TaxAmount)} <span class="text-xs text-gray-400">${l.TaxPercent}%</span></td>
+                <td class="num font-semibold">${S.money(l.LineTotal)}</td>
+                ${TYPE === 'order' ? `<td class="num">${S.qty(l.DeliveredQuantity)}</td><td class="num">${S.qty(l.InvoicedQuantity)}</td>` : ''}
+                ${TYPE === 'invoice' ? `<td class="num">${l.ReturnedQuantity ? S.qty(l.ReturnedQuantity) : ''}</td>` : ''}
+            </tr>`).join('') + '</tbody>';
+    }
+
+    function renderTotals() {
+        const t = document.getElementById('totalsTable');
+        if (TYPE === 'delivery') { t.innerHTML = ''; return; }
+        const row = (label, v, cls = '') => v || cls ? `<tr><td class="text-gray-600 ${cls}">${label}</td><td class="num ${cls}">${S.money(v)}</td></tr>` : '';
+        const lineDisc = d.LineDiscountAmount ?? d.Lines.reduce((a, l) => a + l.DiscountAmount, 0);
+        t.innerHTML = row('Subtotal', d.SubTotal, ' ') + row('Line discounts', -lineDisc) + row('Discount', -(d.HeaderDiscountAmount || 0)) + row('Tax', d.TaxAmount)
+            + row('Shipping', d.ShippingCharge || 0) + `<tr class="doc-total-row"><td class="font-bold text-gray-900">Total</td><td class="num font-bold text-lg text-gray-900">${S.money(d.TotalAmount)}</td></tr>`
+            + (TYPE === 'invoice' && d.Status !== 'Draft' ? row('Paid', -d.PaidAmount, ' ') + row('Credited', -d.CreditedAmount) + `<tr class="doc-total-row"><td class="font-bold text-gray-900">Balance due</td><td class="num font-bold text-lg ${d.BalanceDue > 0 ? 'text-red-600' : 'text-green-700'}">${S.money(d.BalanceDue)}</td></tr>` : '')
+            + (TYPE === 'return' && d.Status === 'Posted' ? row('Applied', -d.AllocatedAmount, ' ') + row('Unapplied credit', d.TotalAmount - d.AllocatedAmount, 'font-semibold') : '');
+    }
+
+    function renderActions() {
+        const a = [], s = d.Status, edit = `/Sales/DocumentForm?type=${TYPE}&id=${ID}`;
+        if (TYPE === 'quotation') {
+            if (s === 'Draft') a.push(link('Edit', 'action-btn-light', edit), act('Mark Sent', 'action-btn-primary', "doAction('send')"));
+            if (s === 'Draft' || s === 'Sent') a.push(act('Accept', 'action-btn-primary', "doAction('accept')"), act('Reject', 'action-btn-light', "doAction('reject')"));
+            if (s === 'Sent' || s === 'Rejected') a.push(act('Reopen', 'action-btn-light', "doAction('reopen')"));
+            if (['Draft', 'Sent', 'Accepted'].includes(s)) a.push(act('Convert to Order', 'action-btn-success', "doAction('convert')"), act('Cancel', 'action-btn-danger', "doAction('cancel', true)"));
+        }
+        if (TYPE === 'order') {
+            if (s === 'Draft') a.push(link('Edit', 'action-btn-light', edit), act('Confirm Order', 'action-btn-success', "doAction('confirm')"));
+            if (s === 'Confirmed') {
+                if (d.Lines.some(l => l.DeliveredQuantity < l.Quantity)) a.push(act('Create Delivery', 'action-btn-primary', 'openDelivery()'));
+                if (d.Lines.some(l => l.InvoicedQuantity < l.Quantity)) a.push(link('Create Invoice', 'action-btn-success', `/Sales/DocumentForm?type=invoice&fromOrder=${ID}`));
+                a.push(act('Short-close', 'action-btn-light', "doAction('close', true)"), act('Back to Draft', 'action-btn-light', "doAction('draft')"));
+            }
+            if (s === 'Closed') a.push(act('Reopen', 'action-btn-light', "doAction('reopen')"));
+            if (s === 'Draft' || s === 'Confirmed') a.push(act('Cancel', 'action-btn-danger', "doAction('cancel', true)"));
+        }
+        if (TYPE === 'invoice') {
+            if (s === 'Draft') a.push(link('Edit', 'action-btn-light', edit), act('Post Invoice', 'action-btn-success', "doAction('post')"), act('Delete', 'action-btn-danger', "doAction('delete', true)"));
+            if (s === 'Posted' || s === 'PartiallyPaid') a.push(link('Receive Payment', 'action-btn-success', `/Sales/Payments?customerId=${d.CustomerID}&invoiceId=${ID}`));
+            if (['Posted', 'PartiallyPaid', 'Paid'].includes(s)) a.push(link('Credit Note / Return', 'action-btn-light', `/Sales/DocumentForm?type=return&fromInvoice=${ID}`));
+            if (s === 'Posted') a.push(act('Cancel Invoice', 'action-btn-danger', "doAction('cancel', true, true)"));
+        }
+        if (TYPE === 'return') {
+            if (s === 'Draft') a.push(link('Edit', 'action-btn-light', edit), act('Post Credit Note', 'action-btn-success', "doAction('post')"), act('Delete', 'action-btn-danger', "doAction('delete', true)"));
+            if (s === 'Posted' && d.AllocatedAmount < d.TotalAmount) a.push(act('Apply to Invoices', 'action-btn-primary', 'openAllocation()'));
+            if (s === 'Posted') a.push(act('Cancel Credit Note', 'action-btn-danger', "doAction('cancel', true, true)"));
+        }
+        if (TYPE === 'delivery' && s === 'Delivered') a.push(act('Cancel Delivery', 'action-btn-danger', "doAction('cancel', true)"));
+        if (TYPE === 'order' || TYPE === 'quotation' || TYPE === 'invoice') a.push(link('New for this customer', 'action-btn-light', `/Sales/DocumentForm?type=${TYPE}&customerId=${d.CustomerID}`));
+        a.push(act('Print', 'action-btn-light', 'window.print()'));
+        // Phase 3: only actions this role may run (the server checks the same rules)
+        const allowed = h => {
+            const m = /doAction\('(\w+)'/.exec(h);
+            if (m) return S.canDo(TYPE, m[1]);
+            if (/openDelivery|openAllocation|\/Sales\/Payments/.test(h)) return S.can.manage;
+            if (/DocumentForm/.test(h)) return S.can.entry;
+            return true;
+        };
+        document.getElementById('actions').innerHTML = a.filter(allowed).join('');
+    }
+
+    function renderRelated() {
+        const box = document.getElementById('related');
+        let html = '';
+        const table = (title, head, rowsHtml) => `<div class="related-card"><div class="related-card-header">${title}</div><div class="overflow-x-auto"><table class="related-table"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rowsHtml}</tbody></table></div></div>`;
+        if (TYPE === 'order') {
+            if ((data.deliveries || []).length) html += table('Deliveries', ['Number', 'Date', 'Quantity', 'Status'], data.deliveries.map(x =>
+                `<tr><td><a class="text-blue-700 hover:underline font-medium" href="/Sales/DocumentView?type=delivery&id=${x.DeliveryID}">${S.esc(x.DeliveryNumber)}</a></td><td>${S.fmtDate(x.DeliveryDate)}</td><td>${S.qty(x.TotalQuantity)}</td><td>${S.badge(x.Status)}</td></tr>`).join(''));
+            if ((data.invoices || []).length) html += table('Invoices', ['Number', 'Date', 'Total', 'Balance', 'Status'], data.invoices.map(x =>
+                `<tr><td><a class="text-blue-700 hover:underline font-medium" href="/Sales/DocumentView?type=invoice&id=${x.InvoiceID}">${S.esc(x.InvoiceNumber)}</a></td><td>${S.fmtDate(x.InvoiceDate)}</td><td>${S.money(x.TotalAmount)}</td><td>${S.money(x.BalanceDue)}</td><td>${S.badge(x.Status)}</td></tr>`).join(''));
+        }
+        if (TYPE === 'invoice' && (d.Allocations || []).length)
+            html += table('Payments &amp; credit notes applied', ['Date', 'Type', 'Document', 'Amount'], d.Allocations.map(x =>
+                `<tr><td>${S.fmtDate(x.AllocationDate)}</td><td>${x.SourceType === 'Payment' ? 'Payment' : 'Credit note'}</td>
+                 <td>${x.SourceType === 'Payment' ? S.esc(x.SourceNumber) : `<a class="text-blue-700 hover:underline" href="/Sales/DocumentView?type=return&id=${x.SalesReturnID}">${S.esc(x.SourceNumber)}</a>`}</td><td>${S.money(x.Amount)}</td></tr>`).join(''));
+        box.innerHTML = html;
+    }
+
+    // Central action handler replacing default confirm
+    async function doAction(action, confirmIt, needReason) {
+        let reason = null;
+        if (needReason) {
+            reason = prompt('Reason:');
+            if (!reason) return;
+        } else if (confirmIt) {
+            // Show custom modal instead of browser confirm
+            return new Promise((resolve) => {
+                const actionName = action.charAt(0).toUpperCase() + action.slice(1);
+                const isDanger = action === 'cancel' || action === 'delete' || action === 'reject';
+
+                showConfirmModal({
+                    title: `${actionName} ${L.one}`,
+                    message: `Are you sure you want to ${action} this ${L.one.toLowerCase()}?`,
+                    itemName: d[L.number],
+                    btnText: actionName,
+                    btnClass: isDanger ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700',
+                    onConfirm: async () => {
+                        await executeAction(action, reason);
+                    }
+                });
+            });
+        }
+
+        await executeAction(action, reason);
+    }
+
+    async function executeAction(action, reason) {
+        const res = await S.post('/Sales/DocumentAction', { type: TYPE, id: ID, action, reason });
+        if (!S.result(res, 'Done')) return;
+        if (res.data && res.data.redirectType) location.href = `/Sales/DocumentView?type=${res.data.redirectType}&id=${res.data.redirectId}`;
+        else if (action === 'delete') location.href = document.getElementById('backBtn').href;
+        else load();
+    }
+
+    // Custom Modal Logic
+    function showConfirmModal({ title, message, itemName, btnText, btnClass, onConfirm }) {
+        document.getElementById('confirmModalTitle').textContent = title;
+        document.getElementById('confirmModalMessage').textContent = message;
+        document.getElementById('confirmModalItemName').textContent = itemName || '';
+
+        const btn = document.getElementById('confirmModalBtn');
+        btn.textContent = btnText || 'Confirm';
+        btn.className = `text-white px-4 py-2 rounded text-sm font-medium transition duration-150 ${btnClass || 'bg-blue-600 hover:bg-blue-700'}`;
+
+        confirmCallback = onConfirm;
+        document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+        document.getElementById('confirmModal').classList.add('hidden');
+        confirmCallback = null;
+    }
+
+    async function confirmModalAction() {
+        if (confirmCallback) {
+            const cb = confirmCallback;
+            closeConfirmModal();
+            await cb();
+        }
+    }
+
+    function openDelivery() {
+        S.hide('allocModal'); S.set('dDate', S.today()); ['dCarrier', 'dVehicle', 'dTracking', 'dAddress', 'dNotes'].forEach(k => S.set(k, ''));
+        document.getElementById('dLines').innerHTML = d.Lines.filter(l => l.DeliveredQuantity < l.Quantity).map(l => `
+            <tr><td>${S.esc(l.ProductCode)} ${S.esc(l.Description || l.ProductName)}</td><td class="num">${S.qty(l.Quantity)}</td><td class="num">${S.qty(l.DeliveredQuantity)}</td>
+                <td class="num"><input class="modal-table-input" type="number" min="0" step="0.001" max="${l.Quantity - l.DeliveredQuantity}" value="${l.Quantity - l.DeliveredQuantity}" data-line="${l.SalesOrderDetailID}" /></td></tr>`).join('');
+        S.show('deliveryModal');
+    }
+
+    async function saveDelivery() {
+        const lines = [...document.querySelectorAll('#dLines input[data-line]')].map(i => ({ SalesOrderDetailID: +i.dataset.line, Quantity: S.num(i.value) })).filter(l => l.Quantity > 0);
+        const res = await S.post('/Sales/CreateDelivery', {
+            SalesOrderID: ID, DeliveryDate: S.val('dDate'), CarrierName: S.val('dCarrier'), VehicleNumber: S.val('dVehicle'), TrackingNumber: S.val('dTracking'),
+            ShippingAddress: S.val('dAddress') || null, Notes: S.val('dNotes'), Lines: lines
+        });
+        if (S.result(res)) { S.hide('deliveryModal'); load(); }
+    }
+
+    async function openAllocation() {
+        S.hide('deliveryModal');
+        let outstandingData = [];
+        try { outstandingData = (await S.get('/Sales/GetOutstandingInvoices', { customerId: d.CustomerID })).data || []; }
+        catch (e) { S.toast(e.message); return; }
+        outstanding = outstandingData;
+        let remaining = d.TotalAmount - d.AllocatedAmount;
+        const info = document.getElementById('allocInfo');
+        if (info) info.textContent = `Unapplied credit: ${S.money(remaining)}`;
+        document.getElementById('allocLines').innerHTML = outstanding.length
+            ? outstanding.map(i => {
+                const apply = Math.max(0, Math.min(remaining, i.BalanceDue));
+                remaining -= apply;
+                return `<tr>
+                <td class="font-semibold text-blue-700">${S.esc(i.InvoiceNumber)}</td>
+                <td>${S.fmtDate(i.DueDate)}</td>
+                <td class="num">${S.money(i.BalanceDue)}</td>
+                <td class="num"><input class="modal-table-input" type="number" min="0" step="0.01" max="${i.BalanceDue}" value="${S.round2(apply)}" data-inv="${i.InvoiceID}" /></td>
+            </tr>`;
+            }).join('')
+            : '<tr><td class="text-center text-gray-500 py-6" colspan="4">No open invoices for this customer.</td></tr>';
+        S.show('allocModal');
+    }
+
+    async function saveAllocation() {
+        const allocations = [...document.querySelectorAll('#allocLines input[data-inv]')].map(i => ({ InvoiceID: +i.dataset.inv, Amount: S.num(i.value) })).filter(a => a.Amount > 0);
+        const res = await S.post('/Sales/AllocateCreditNote', { returnId: ID, allocations });
+        if (S.result(res)) { S.hide('allocModal'); load(); }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        load();
+
+        // Wire up custom modal buttons
+        document.getElementById('confirmModalBtn').addEventListener('click', confirmModalAction);
+
+        // Close on backdrop click
+        document.getElementById('confirmModal').addEventListener('click', function (e) {
+            if (e.target === this) closeConfirmModal();
+        });
+
+        // Close on Escape
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') closeConfirmModal();
+        });
+    });
+</script>

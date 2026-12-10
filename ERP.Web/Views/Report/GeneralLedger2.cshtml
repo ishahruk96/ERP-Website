@@ -1,0 +1,472 @@
+﻿@model dynamic
+@{
+    ViewBag.Title = "General Ledger Report";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h2>GeneralLedger2</h2>
+
+
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-12">
+            <h2>General Ledger Report</h2>
+
+            <!-- Filter Section -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Filters</h5>
+                </div>
+                <div class="card-body">
+                    <form id="filterForm">
+                        <div class="row">
+                            <div class="col-md-2">
+                                <div class="form-group">
+                                    <label for="startDate">Start Date</label>
+                                    <input type="date" class="form-control" id="startDate" name="startDate">
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <div class="form-group">
+                                    <label for="endDate">End Date</label>
+                                    <input type="date" class="form-control" id="endDate" name="endDate">
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <div class="form-group">
+                                    <label for="organizationId">Organization</label>
+                                    <select class="form-control" id="organizationId" name="organizationId">
+                                        <option value="">All Organizations</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <div class="form-group">
+                                    <label for="projectId">Project</label>
+                                    <select class="form-control" id="projectId" name="projectId">
+                                        <option value="">All Projects</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <div class="form-group">
+                                    <label for="accountTypeId">Account Type</label>
+                                    <select class="form-control" id="accountTypeId" name="accountTypeId">
+                                        <option value="">All Types</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <div class="form-group">
+                                    <label for="headId">Account Head</label>
+                                    <select class="form-control" id="headId" name="headId">
+                                        <option value="">All Heads</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-2">
+                                <div class="form-group">
+                                    <label for="pageSize">Page Size</label>
+                                    <select class="form-control" id="pageSize" name="pageSize">
+                                        <option value="10">10 Accounts</option>
+                                        <option value="25">25 Accounts</option>
+                                        <option value="50" selected>50 Accounts</option>
+                                        <option value="100">100 Accounts</option>
+                                        <option value="200">200 Accounts</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-10 mt-4 pt-2">
+                                <button type="button" id="btnGenerate" class="btn btn-primary">
+                                    <i class="fas fa-sync-alt"></i> Generate Report
+                                </button>
+                                <button type="button" id="btnReset" class="btn btn-secondary">
+                                    <i class="fas fa-redo"></i> Reset Filters
+                                </button>
+                                <button type="button" id="btnExport" class="btn btn-success" disabled>
+                                    <i class="fas fa-file-excel"></i> Export to Excel
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Loading Spinner -->
+            <div id="loadingSpinner" class="text-center d-none">
+                <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+                    <span class="sr-only">Loading...</span>
+                </div>
+                <p class="mt-2">Generating report... This may take a moment for large datasets.</p>
+            </div>
+
+            <!-- Report Section -->
+            <div id="reportSection" class="d-none">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">General Ledger Report</h5>
+                        <div>
+                            <span id="reportSummary" class="badge badge-info mr-2 p-2"></span>
+                            <span id="reportTime" class="badge badge-light mr-2 p-2"></span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="reportContent"></div>
+
+                        <!-- Pagination Controls -->
+                        <nav id="paginationControls" aria-label="Page navigation" class="mt-4">
+                            <ul class="pagination justify-content-center pagination-lg">
+                                <!-- Pagination will be dynamically generated here -->
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Error Alert -->
+            <div id="errorAlert" class="alert alert-danger d-none" role="alert"></div>
+
+            <!-- No Data Alert -->
+            <div id="noDataAlert" class="alert alert-warning d-none" role="alert">
+                No accounts found for the selected criteria.
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            var currentPage = 1;
+            var currentFilters = {};
+            var currentReportData = null;
+
+            // Initialize page
+            initializePage();
+
+            function initializePage() {
+                // Set default dates to current month
+                var now = new Date();
+                var firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+                var lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+                $('#startDate').val(firstDay.toISOString().split('T')[0]);
+                $('#endDate').val(lastDay.toISOString().split('T')[0]);
+
+                // Load filter dropdowns
+                loadFilterData();
+
+                // Generate initial report
+                generateReport();
+            }
+
+            function loadFilterData() {
+                $.ajax({
+                    url: '@Url.Action("GetFilterData", "Report")',
+                    type: 'GET',
+                    success: function (response) {
+                        if (response.success) {
+                            populateDropdown('#organizationId', response.organizations);
+                            populateDropdown('#projectId', response.projects);
+                            populateDropdown('#accountTypeId', response.accountTypes);
+                            populateDropdown('#headId', response.accountHeads);
+                        }
+                    },
+                    error: function () {
+                        console.log('Error loading filter data');
+                    }
+                });
+            }
+
+            function populateDropdown(selector, data) {
+                var dropdown = $(selector);
+                dropdown.empty().append('<option value="">All</option>');
+                $.each(data, function (index, item) {
+                    dropdown.append($('<option>', {
+                        value: item.value,
+                        text: item.text
+                    }));
+                });
+            }
+
+            // Generate Report
+            $('#btnGenerate').click(function () {
+                currentPage = 1;
+                generateReport();
+            });
+
+            // Reset Filters
+            $('#btnReset').click(function () {
+                $('#filterForm')[0].reset();
+                initializePage();
+            });
+
+            function generateReport() {
+                currentFilters = {
+                    organizationId: $('#organizationId').val() || null,
+                    projectId: $('#projectId').val() || null,
+                    accountTypeId: $('#accountTypeId').val() || null,
+                    headId: $('#headId').val() || null,
+                    startDate: $('#startDate').val() || null,
+                    endDate: $('#endDate').val() || null,
+                    pageNumber: currentPage,
+                    pageSize: $('#pageSize').val() || 50
+                };
+
+                $('#loadingSpinner').removeClass('d-none');
+                $('#reportSection').addClass('d-none');
+                $('#errorAlert').addClass('d-none');
+                $('#noDataAlert').addClass('d-none');
+                $('#btnExport').prop('disabled', true);
+
+                $.ajax({
+                    url: '@Url.Action("GetGeneralLedgerWithPagination", "Report")',
+                    type: 'GET',
+                    data: currentFilters,
+                    success: function (response) {
+                        $('#loadingSpinner').addClass('d-none');
+
+                        if (response.success) {
+                            currentReportData = response.data;
+                            displayReport(response.data, response.pagination);
+                            updateReportTime(response.generatedOn);
+                            $('#reportSection').removeClass('d-none');
+                            $('#btnExport').prop('disabled', false);
+
+                            if (response.data.length === 0) {
+                                $('#noDataAlert').removeClass('d-none');
+                            }
+                        } else {
+                            showError(response.message);
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        $('#loadingSpinner').addClass('d-none');
+                        showError('An error occurred while generating the report: ' + error);
+                    }
+                });
+            }
+
+            function displayReport(data, pagination) {
+                var html = '';
+
+                // Update report summary
+                var startItem = ((pagination.pageNumber - 1) * pagination.pageSize) + 1;
+                var endItem = Math.min(pagination.pageNumber * pagination.pageSize, pagination.totalCount);
+                $('#reportSummary').text(`Accounts ${startItem}-${endItem} of ${pagination.totalCount}`);
+
+                if (data.length === 0) {
+                    html = '<div class="alert alert-info text-center">No accounts found for the selected criteria.</div>';
+                    $('#paginationControls').addClass('d-none');
+                } else {
+                    data.forEach(function(accountGroup, index) {
+                        html += `<div class="account-group mb-5" id="account-${accountGroup.accountID}">
+                                    <div class="account-header bg-light p-3 mb-3 border rounded">
+                                        <h4 class="text-primary">${accountGroup.accountName} (${accountGroup.accountCode})</h4>
+                                        <p class="mb-1"><strong>Head:</strong> ${accountGroup.headName} | <strong>Type:</strong> ${accountGroup.typeName}</p>
+                                        <p class="mb-0"><strong>Final Balance:</strong> <span class="badge ${accountGroup.finalBalance >= 0 ? 'badge-success' : 'badge-danger'}">${formatCurrency(accountGroup.finalBalance)}</span></p>
+                                    </div>
+
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-striped table-hover">
+                                            <thead class="thead-dark">
+                                                <tr>
+                                                    <th width="120">Date</th>
+                                                    <th width="150">Reference No.</th>
+                                                    <th>Description</th>
+                                                    <th width="200">Head Name</th>
+                                                    <th width="120" class="text-right">Debit</th>
+                                                    <th width="120" class="text-right">Credit</th>
+                                                    <th width="150" class="text-right">Running Balance</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>`;
+
+                        if (accountGroup.transactions && accountGroup.transactions.length > 0) {
+                            accountGroup.transactions.forEach(function(transaction) {
+                                html += `<tr>
+                                            <td>${formatDate(transaction.transactionDate)}</td>
+                                            <td><code>${transaction.referenceNumber || 'N/A'}</code></td>
+                                            <td>${transaction.description || ''}</td>
+                                            <td>${transaction.headName}</td>
+                                            <td class="text-right text-danger">${transaction.debit !== 0 ? formatCurrency(transaction.debit) : '-'}</td>
+                                            <td class="text-right text-success">${transaction.credit !== 0 ? formatCurrency(transaction.credit) : '-'}</td>
+                                            <td class="text-right font-weight-bold ${transaction.runningBalance >= 0 ? 'text-success' : 'text-danger'}">${formatCurrency(transaction.runningBalance)}</td>
+                                        </tr>`;
+                            });
+                        } else {
+                            html += `<tr><td colspan="7" class="text-center text-muted">No transactions found</td></tr>`;
+                        }
+
+                        html += `</tbody>
+                                </table>
+                            </div>
+                        </div>`;
+                    });
+
+                    generatePagination(pagination);
+                    $('#paginationControls').removeClass('d-none');
+                }
+
+                $('#reportContent').html(html);
+            }
+
+            function generatePagination(pagination) {
+                var paginationHtml = '';
+                var maxPagesToShow = 5;
+                var startPage, endPage;
+
+                if (pagination.totalPages <= maxPagesToShow) {
+                    startPage = 1;
+                    endPage = pagination.totalPages;
+                } else {
+                    var maxPagesBeforeCurrent = Math.floor(maxPagesToShow / 2);
+                    var maxPagesAfterCurrent = Math.ceil(maxPagesToShow / 2) - 1;
+
+                    if (pagination.pageNumber <= maxPagesBeforeCurrent) {
+                        startPage = 1;
+                        endPage = maxPagesToShow;
+                    } else if (pagination.pageNumber + maxPagesAfterCurrent >= pagination.totalPages) {
+                        startPage = pagination.totalPages - maxPagesToShow + 1;
+                        endPage = pagination.totalPages;
+                    } else {
+                        startPage = pagination.pageNumber - maxPagesBeforeCurrent;
+                        endPage = pagination.pageNumber + maxPagesAfterCurrent;
+                    }
+                }
+
+                // Previous button
+                paginationHtml += `<li class="page-item ${!pagination.hasPrevious ? 'disabled' : ''}">
+                    <a class="page-link" href="#" data-page="${pagination.pageNumber - 1}" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>`;
+
+                // First page
+                if (startPage > 1) {
+                    paginationHtml += `<li class="page-item"><a class="page-link" href="#" data-page="1">1</a></li>`;
+                    if (startPage > 2) {
+                        paginationHtml += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+                    }
+                }
+
+                // Page numbers
+                for (var i = startPage; i <= endPage; i++) {
+                    paginationHtml += `<li class="page-item ${i === pagination.pageNumber ? 'active' : ''}">
+                        <a class="page-link" href="#" data-page="${i}">${i}</a>
+                    </li>`;
+                }
+
+                // Last page
+                if (endPage < pagination.totalPages) {
+                    if (endPage < pagination.totalPages - 1) {
+                        paginationHtml += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+                    }
+                    paginationHtml += `<li class="page-item"><a class="page-link" href="#" data-page="${pagination.totalPages}">${pagination.totalPages}</a></li>`;
+                }
+
+                // Next button
+                paginationHtml += `<li class="page-item ${!pagination.hasNext ? 'disabled' : ''}">
+                    <a class="page-link" href="#" data-page="${pagination.pageNumber + 1}" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>`;
+
+                $('#paginationControls ul').html(paginationHtml);
+
+                // Add click event for pagination links
+                $('.page-link').click(function(e) {
+                    e.preventDefault();
+                    var page = $(this).data('page');
+                    if (page && page !== currentPage) {
+                        currentPage = page;
+                        generateReport();
+                        $('html, body').animate({ scrollTop: $('#reportSection').offset().top }, 500);
+                    }
+                });
+            }
+
+            function formatDate(dateString) {
+                var date = new Date(dateString);
+                return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+            }
+
+            function formatCurrency(amount) {
+                return '৳ ' + Math.abs(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            function updateReportTime(generatedOn) {
+                var time = new Date(generatedOn).toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+                $('#reportTime').text('Generated: ' + time);
+            }
+
+            function showError(message) {
+                $('#errorAlert').removeClass('d-none').text(message);
+            }
+
+            // Export functionality
+            $('#btnExport').click(function() {
+                if (!currentReportData || currentReportData.length === 0) {
+                    alert('No data to export');
+                    return;
+                }
+
+                // Simple export implementation
+                exportToExcel(currentReportData);
+            });
+
+            function exportToExcel(data) {
+                // Simple CSV export implementation
+                var csvContent = "Account Code,Account Name,Head,Type,Date,Reference,Description,Debit,Credit,Running Balance\n";
+
+                data.forEach(function(account) {
+                    account.transactions.forEach(function(transaction) {
+                        csvContent += `"${account.accountCode}","${account.accountName}","${account.headName}","${account.typeName}","${formatDate(transaction.transactionDate)}","${transaction.referenceNumber || ''}","${transaction.description || ''}",${transaction.debit},${transaction.credit},${transaction.runningBalance}\n`;
+                    });
+                });
+
+                var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                var link = document.createElement("a");
+                var url = URL.createObjectURL(blob);
+                link.setAttribute("href", url);
+                link.setAttribute("download", `General_Ledger_${new Date().toISOString().split('T')[0]}.csv`);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        });
+    </script>
+
+    <style>
+        .account-header {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        }
+
+        .table th {
+            position: sticky;
+            top: 0;
+            background: #343a40;
+            color: white;
+        }
+
+        .pagination-lg .page-link {
+            padding: 0.75rem 1.5rem;
+            font-size: 1.1rem;
+            line-height: 1.5;
+        }
+
+        .badge {
+            font-size: 0.9em;
+            padding: 0.5em 0.75em;
+        }
+    </style>
+    </div>
+

@@ -1,0 +1,715 @@
+﻿<!-- Views/Shared/_Header.cshtml -->
+@* <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+            <div class="container-fluid">
+
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1">
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header> *@
+<!-- Views/Shared/_Header.cshtml -->
+<!-- Top Navigation -->
+<nav class="bg-white shadow-sm border-b fixed w-full top-0 z-30">
+    <div class="mx-auto px-2 sm:px-4 lg:px-6">
+        <div class="flex justify-between h-16 items-center gap-2">
+
+            <!-- Logo -->
+            <div class="flex items-center cursor-pointer shrink-0">
+                <div class="bg-blue-600 px-2 py-1 rounded-lg">
+                    <i class="fa-solid fa-border-all text-white"></i>
+                </div>
+                <h1 id="currentMenuTitle" class="ml-2 text-lg sm:text-xl text-gray-900 min-w-0 truncate">Dashboard</h1>
+            </div>
+
+            <!-- Top Menu (Shows on XL screens) -->
+            <div class="hidden xl:flex flex-1 justify-center space-x-1" id="topMenu"></div>
+
+            <!-- User Menu -->
+            <div class="flex gap-3 shrink-0">
+                <div class="ml-auto sm:ml-0 mr-2 sm:mr-0">
+                    <div class="relative inline-block text-left">
+                        <button id="userMenuBtn" class="focus:outline-none">
+                            <div class="rounded-full h-10 w-10 bg-gray-200 flex justify-center items-center">
+                                BH
+                            </div>
+                        </button>
+                        <div id="userMenuDropdown"
+                             class="hidden absolute right-0 mt-2 w-48 bg-white border rounded-md shadow-lg z-50">
+                            <a href="/Security/MyProfile"
+                               class="px-4 py-2 flex items-center space-x-2 rounded-lg hover:bg-gray-100 transition duration-150">
+                                <i class="fa-solid fa-user text-gray-500"></i>
+                                <span>Profile</span>
+                            </a>
+
+                            <div class="border-t"></div>
+                            <button id="logoutBtn"
+                                    class="flex items-center w-full px-4 py-2 text-left text-gray-700 hover:bg-gray-100">
+                                <i class="fa-solid fa-right-from-bracket mr-2"></i> Logout
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mobile Hamburger -->
+                <div class="xl:hidden">
+                    <button id="mobileSidebarToggle"
+                            class="flex items-center justify-center w-10 h-10 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- Sidebar -->
+<div id="sidebar" class="fixed top-16 bottom-0 left-0 bg-white shadow-lg border-r z-40 transition-all duration-300 w-64 -translate-x-full xl:translate-x-0">
+    <div class="p-3 flex flex-col h-full overflow-y-auto">
+        <!-- Sidebar Header -->
+        <div class="hidden xl:flex items-center justify-between mb-4">
+            <h2 id="sidebarTitle" class="text-lg font-semibold text-gray-800">Menu</h2>
+            <button id="closeSidebar" class="w-10 h-10 bg-gray-200 rounded-lg hover:bg-gray-300 flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- Sidebar Items -->
+        <nav id="sidebarMenu" class="space-y-2 flex-1"></nav>
+    </div>
+</div>
+
+<!-- Overlay for mobile -->
+<div id="overlay" class="fixed inset-0 z-30 xl:hidden hidden bg-black bg-opacity-25"></div>
+
+<!-- Custom Alert Modal -->
+<div id="customAlert" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-xl shadow-2xl w-96 sm:w-[28rem] mx-6">
+        <div class="p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4" id="alertTitle">Logout Confirmation</h3>
+            <p class="text-gray-600 mb-6" id="alertMessage">Are you sure you want to logout?</p>
+            <div class="flex justify-end space-x-3">
+                <button id="alertCancel" class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-300">
+                    Cancel
+                </button>
+                <button id="alertConfirm" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    Logout
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- Menu Structure ----------
+    const menuStructure = {
+        dashboard: {
+            icon: "fa-solid fa-gauge",
+            label: "Dashboard",
+            href: "dashboard.html",
+            submenus: [
+                { icon: "fa-solid fa-chart-line", label: "Overview", href: "/Dashboard/Index" }
+            ]
+        },
+        hr: {
+            icon: "fa-solid fa-users",
+            label: "HR",
+            href: "hr.html",
+            submenus: [
+                { icon: "fa-solid fa-plane-departure", label: "Departments", href: "/hr/DepartmentList" },
+                { icon: "fa-solid fa-sack-dollar", label: "Designation", href: "/hr/DesignationList" },
+                { icon: "fa-solid fa-id-badge", label: "Employees", href: "/hr/Employeelist" },
+                { icon: "fa-solid fa-calendar-check", label: "Applicants", href: "/hr/ApplicantList" },
+                { icon: "fa-solid fa-calendar-check", label: "Job Postings", href: "/hr/JobPostingsList" },
+                { icon: "fa-solid fa-calendar-check", label: "Interviews", href: "/hr/InterviewList" },
+                { icon: "fa-solid fa-plane-departure", label: "LeaveTypes", href: "/hr/LeaveTypeList" },
+                { icon: "fa-solid fa-calendar-minus", label: "Leave Requests", href: "/hr/LeaveRequestList" },
+                { icon: "fa-solid fa-user-clock", label: "Attendance", href: "/hr/Attendance" },
+                { icon: "fa-solid fa-sack-dollar", label: "Holidays", href: "/hr/HolidayList" },
+                { icon: "fa-solid fa-money-check-dollar", label: "Salary Payment Status", href: "/Payroll/PaymentStatus" }
+            ]
+        },
+        sales: {
+            icon: "fa-solid fa-cart-shopping",
+            label: "Sales",
+            href: "sales.html",
+            submenus: [
+                { icon: "fa-solid fa-gauge", label: "Dashboard", href: "/Sales/Index" },
+                { icon: "fa-solid fa-user", label: "Customers", href: "/Sales/Customers" },
+                { icon: "fa-solid fa-users-rectangle", label: "Customer Groups", href: "/Sales/CustomerGroups" },
+                { icon: "fa-solid fa-box", label: "Products", href: "/Sales/Products" },
+                { icon: "fa-solid fa-tags", label: "Price Rules", href: "/Sales/PriceRules" },
+                { icon: "fa-solid fa-user-tie", label: "Salespersons", href: "/Sales/Salespersons" },
+                { icon: "fa-solid fa-file-lines", label: "Quotations", href: "/Sales/Quotations" },
+                { icon: "fa-solid fa-bag-shopping", label: "Orders", href: "/Sales/Orders" },
+                { icon: "fa-solid fa-truck", label: "Deliveries", href: "/Sales/Deliveries" },
+                { icon: "fa-solid fa-file-invoice-dollar", label: "Invoices", href: "/Sales/Invoices" },
+                { icon: "fa-solid fa-money-bill-wave", label: "Payments", href: "/Sales/Payments" },
+                { icon: "fa-solid fa-rotate-left", label: "Credit Notes", href: "/Sales/Returns" },
+                { icon: "fa-solid fa-percent", label: "Commissions", href: "/Sales/Commissions" },
+                { icon: "fa-solid fa-chart-pie", label: "Reports", href: "/Sales/Reports" }
+            ]
+        },
+        account: {
+            icon: "fa-solid fa-calculator",
+            label: "Account",
+            href: "account.html",
+            submenus: [
+                { icon: "fa-solid fa-users", label: "Accounts", href: "/Account/List" },
+                { icon: "fa-solid fa-sitemap", label: "Head", href: "/Account/HeadList" },
+                { icon: "fa-solid fa-layer-group", label: "Account Type", href: "/Account/TypeList" },
+                { icon: "fa-solid fa-building", label: "Organization", href: "/Account/OrgList" },
+                { icon: "fa-solid fa-project-diagram", label: "Project", href: "/Account/ProjectList" },
+                { icon: "fa-solid fa-sliders", label: "Posting Setup", href: "/Account/PostingSetup" }
+            ]
+        },
+        transaction: {
+            icon: "fa-solid fa-gauge",
+            label: "Transaction",
+            href: "Transaction.html",
+            submenus: [
+                { icon: "fa-solid fa-chart-line", label: "Transactions", href: "/Transaction/Index" },
+                { icon: "fa-solid fa-check-double", label: "Approvals", href: "/Transaction/Approvals" },
+                { icon: "fa-solid fa-rotate-left", label: "Adjustments", href: "/Transaction/Adjustments" }
+            ]
+        },
+        payroll: {
+            icon: "fa-solid fa-calculator",
+            label: "Payroll",
+            href: "payroll.html",
+            submenus: [
+                { icon: "fa-solid fa-gauge", label: "Dashboard", href: "/Payroll/Index" },
+                { icon: "fa-solid fa-calendar-days", label: "Periods & Payroll", href: "/Payroll/Periods" },
+                { icon: "fa-solid fa-gear", label: "Components", href: "/Payroll/Components" },
+                { icon: "fa-solid fa-coins", label: "Loans & Advances", href: "/Payroll/EmployeeLoans" },
+                { icon: "fa-solid fa-list-check", label: "Payment Status", href: "/Payroll/PaymentStatus" },
+                { icon: "fa-solid fa-credit-card", label: "Payment History", href: "/Payroll/SalaryPayments" },
+                { icon: "fa-solid fa-file-lines", label: "Reports", href: "/Payroll/Reports" }
+            ]
+        },
+        inventory: {
+            icon: "fa-solid fa-warehouse",
+            label: "Inventory",
+            href: "inventory.html",
+            submenus: [
+                { icon: "fa-solid fa-boxes-stacked", label: "Stock Transactions", href: "/Inventory/StockTransactions" },
+                { icon: "fa-solid fa-cubes", label: "Products Stock", href: "/Inventory/ProductsStock" },
+                { icon: "fa-solid fa-store", label: "Warehouses", href: "/Inventory/Warehouses" }
+            ]
+        },
+        purchase: {
+            icon: "fa-solid fa-cart-arrow-down",
+            label: "Purchase",
+            href: "purchase.html",
+            submenus: [
+                { icon: "fa-solid fa-truck-field", label: "Suppliers", href: "/Purchase/Suppliers" },
+                { icon: "fa-solid fa-cart-plus", label: "Orders", href: "/Purchase/Orders" },
+                { icon: "fa-solid fa-file-import", label: "Receiving", href: "/Purchase/Receiving" }
+            ]
+        },
+        crm: {
+            icon: "fa-solid fa-handshake",
+            label: "CRM",
+            href: "crm.html",
+            submenus: [
+                { icon: "fa-solid fa-user-plus", label: "Leads", href: "/CRM/Leads" },
+                { icon: "fa-solid fa-briefcase", label: "Opportunities", href: "/CRM/Opportunities" },
+                { icon: "fa-solid fa-headset", label: "Support Tickets", href: "/CRM/SupportTickets" }
+            ]
+        },
+        projects: {
+            icon: "fa-solid fa-diagram-project",
+            label: "Projects",
+            href: "projects.html",
+            submenus: [
+                { icon: "fa-solid fa-folder-tree", label: "Projects", href: "/Projects/Projects" },
+                { icon: "fa-solid fa-list-check", label: "Tasks", href: "/Projects/Tasks" }
+            ]
+        },
+        report: {
+            icon: "fa-solid fa-chart-column",
+            label: "Reports",
+            href: "report.html",
+            submenus: [
+                { icon: "fa-solid fa-chart-line", label: "Income Statement", href: "/Report/IncomeStatement" },
+                { icon: "fa-solid fa-scale-balanced", label: "Balance Sheet", href: "/Report/BalanceSheet" },
+                { icon: "fas fa-money-bill-wave", label: "Cash Flow Report", href: "/Report/CashFlowReport" },
+                { icon: "fas fa-scale-balanced", label: "Trial Balance", href: "/Report/TrialBalance" },
+                { icon: "fas fa-book", label: "General Ledger", href: "/Report/GeneralLedger" },
+                { icon: "fa-solid fa-file-alt", label: "Chart Of Accounts", href: "/Report/ChartOfAccounts" },
+                { icon: "fa-solid fa-users", label: "Journal Entries", href: "/Report/JournalEntries" },
+                { icon: "fa-solid fa-coins", label: "AR Aging", href: "/Report/ARAging" }
+            ]
+        },
+        security: {
+            icon: "fa-solid fa-shield-halved",
+            label: "Security",
+            href: "security.html",
+            submenus: [
+                { icon: "fa-solid fa-user", label: "My Profile", href: "/Security/MyProfile" },
+                { icon: "fa-solid fa-users", label: "User List", href: "/UserManagement/Index" },
+                { icon: "fa-solid fa-user-shield", label: "Roles & Permissions", href: "/RoleManagement/Index" },
+                { icon: "fa-solid fa-file-shield", label: "Audit Logs", href: "/Security/AuditLogs" }
+            ]
+        }
+    };
+
+    // ---------- Role-based menu (Phase 3) ----------
+    // Only menu items the signed-in role may open are shown. This is convenience only: every page, action and
+    // API checks the role on the server as well. Groups come from ERP.Common.Security.ErpRoles.
+    (function () {
+        const role = (@Html.Raw(System.Web.Helpers.Json.Encode(Session["RoleName"] as string ?? "")) || "").toLowerCase();
+        const G = @Html.Raw(System.Web.Helpers.Json.Encode(new
+        {
+            HRView = ERP.Common.Security.ErpRoles.HRView,
+            SalaryView = ERP.Common.Security.ErpRoles.SalaryView,
+            SalesView = ERP.Common.Security.ErpRoles.SalesView,
+            SalesFinance = ERP.Common.Security.ErpRoles.SalesFinance,
+            AccountingView = ERP.Common.Security.ErpRoles.AccountingView,
+            FinancialReports = ERP.Common.Security.ErpRoles.FinancialReports,
+            UserAdmins = ERP.Common.Security.ErpRoles.UserAdmins,
+            AuditView = ERP.Common.Security.ErpRoles.AuditView,
+            SuperAdmin = ERP.Common.Security.ErpRoles.SuperAdmin
+        }));
+        const allowed = group => (group || "").split(",").some(r => r.trim().toLowerCase() === role);
+        // first matching prefix wins; null = every signed-in user
+        const rules = [
+            ["/dashboard/", null], ["/security/myprofile", null],
+            ["/payroll/paymentstatus", G.SalaryView], ["/payroll/", G.SalaryView], ["/hr/", G.HRView],
+            ["/sales/index", G.SalesFinance], ["/sales/payments", G.SalesFinance], ["/sales/commissions", G.SalesFinance],
+            ["/sales/reports", G.SalesFinance], ["/sales/", G.SalesView],
+            ["/account/", G.AccountingView], ["/transaction/", G.AccountingView], ["/report/", G.FinancialReports],
+            ["/usermanagement/", G.UserAdmins], ["/rolemanagement/", G.SuperAdmin], ["/security/auditlogs", G.AuditView]
+        ];
+        const canOpen = href => {
+            const h = (href || "").toLowerCase();
+            const rule = rules.find(r => h.startsWith(r[0]));
+            return rule ? (rule[1] === null || allowed(rule[1])) : false;
+        };
+        // D7: modules that are not implemented yet are not offered (their code and data are kept).
+        ["inventory", "purchase", "crm", "projects"].forEach(k => delete menuStructure[k]);
+        Object.keys(menuStructure).forEach(k => {
+            const m = menuStructure[k];
+            m.submenus = (m.submenus || []).filter(sm => canOpen(sm.href));
+            if (!m.submenus.length) delete menuStructure[k];
+        });
+    })();
+
+    // ---------- State ----------
+    let currentMenuKey = "dashboard";
+    let currentSubmenu = null;
+    let activeTopMenu = "dashboard";
+    let mobileOpenMenu = null;
+
+    // ---------- Render Top Menu ----------
+    function renderTopMenu() {
+        let html = "";
+        $.each(menuStructure, (key, menu) => {
+            const topActiveClass = (activeTopMenu === key) ? "bg-blue-100 text-blue-700" : "text-gray-700 hover:bg-gray-100";
+            const hasDropdown = menu.submenus && menu.submenus.length > 0;
+
+            // NOTE: "hidden" class removed from .topDropdown, visibility now controlled by CSS hover.
+            // No margin-top gap (mt-2 removed) so mouse can move from button to dropdown without closing.
+            html += `
+      <div class="relative inline-block shrink-0 topMenuWrapper">
+        <button data-menu="${key}" class="topMenuBtn px-3 py-2 flex items-center rounded-md whitespace-nowrap ${topActiveClass}">
+          <span class="menu-label">${menu.label}</span>
+          ${hasDropdown ? `<i class="fa-solid fa-chevron-down ml-2 text-xs"></i>` : ""}
+        </button>
+        ${hasDropdown ? `<div class="topDropdown absolute left-0 top-full w-56 bg-white shadow-lg border rounded-md z-50 py-1 max-h-96 overflow-y-auto"></div>` : ""}
+      </div>
+    `;
+        });
+        $("#topMenu").html(html);
+
+        // Populate dropdown contents
+        $.each(menuStructure, (key, menu) => {
+            if (menu.submenus && menu.submenus.length) {
+                const $dropdown = $(`#topMenu [data-menu='${key}']`).siblings(".topDropdown");
+                $dropdown.empty();
+                menu.submenus.forEach(sm => {
+                    $dropdown.append(`
+          <a href="${sm.href}" class="topSubmenu block w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-3 transition-colors"
+                  data-parent="${key}" data-sub="${sm.label}">
+            <i class="${sm.icon} w-5 text-center text-gray-500"></i><span>${sm.label}</span>
+          </a>
+        `);
+                });
+            }
+        });
+    }
+
+    // ---------- Render Sidebar ----------
+    function renderSidebar(menuKey) {
+        const menu = menuStructure[menuKey];
+        if (!menu) return;
+        $("#currentMenuTitle").text(menu.label);
+
+        let html = "";
+        const isMobileView = window.innerWidth < 1280;
+
+        if (isMobileView) {
+            // Mobile View: Render all menus as an accordion based on mobileOpenMenu
+            $.each(menuStructure, (key, m) => {
+                const isOpen = (mobileOpenMenu === key);
+                const activeParent = isOpen ? "bg-blue-50 text-blue-700" : "text-gray-700 hover:bg-gray-100";
+
+                html += `
+                <div class="mb-1">
+                    <button class="mobileParentBtn w-full flex items-center justify-between rounded-lg p-2 ${activeParent}"
+                            data-menu="${key}">
+                        <span class="flex items-center">
+                            <i class="${m.icon} w-5"></i>
+                            <span class="ml-3 font-medium">${m.label}</span>
+                        </span>
+                        <i class="fa-solid fa-chevron-down text-xs transition-transform ${isOpen ? 'rotate-180' : ''}"></i>
+                    </button>`;
+
+                if (isOpen && m.submenus) {
+                    html += `<ul class="ml-6 mt-1 space-y-1">`;
+                    m.submenus.forEach(sub => {
+                        const active = (currentSubmenu === sub.label)
+                            ? "bg-blue-100 text-blue-700"
+                            : "text-gray-600 hover:text-gray-900 hover:bg-gray-100";
+                        html += `
+                        <li>
+                            <a href="${sub.href}" class="submenuBtn w-full flex items-center rounded-lg p-2 ${active}"
+                               data-menu="${key}" data-sub="${sub.label}">
+                                <i class="${sub.icon} w-5"></i>
+                                <span class="ml-3 text-sm">${sub.label}</span>
+                            </a>
+                        </li>`;
+                    });
+                    html += `</ul>`;
+                }
+                html += `</div>`;
+            });
+        } else {
+            // Desktop View: Only render the currently selected menu's submenus
+            if (menu.submenus) {
+                html += `<ul class="mt-2 space-y-1">`;
+                menu.submenus.forEach(sub => {
+                    const active = (currentSubmenu === sub.label)
+                        ? "bg-blue-100 text-blue-700"
+                        : "text-gray-600 hover:text-gray-900 hover:bg-gray-100";
+                    html += `
+                    <li>
+                        <a href="${sub.href}" class="submenuBtn w-full flex items-center rounded-lg p-2 ${active}"
+                           data-menu="${menuKey}" data-sub="${sub.label}">
+                            <i class="${sub.icon} w-5"></i>
+                            <span class="ml-3">${sub.label}</span>
+                        </a>
+                    </li>`;
+                });
+                html += `</ul>`;
+            }
+        }
+
+        $("#sidebarMenu").html(html);
+
+        // Handle minimization state on desktop
+        if ($("#sidebar").hasClass("w-16")) {
+            $("#sidebarMenu span, #sidebarTitle").hide();
+        }
+    }
+
+    // ---------- Helpers ----------
+    function setActiveTopMenu(key) {
+        activeTopMenu = key;
+        $(".topMenuBtn").removeClass("bg-blue-100 text-blue-700").addClass("text-gray-700");
+        $(`.topMenuBtn[data-menu='${key}']`).removeClass("text-gray-700").addClass("bg-blue-100 text-blue-700");
+    }
+
+    // ---------- Events ----------
+    $(document).ready(function () {
+        renderTopMenu();
+        setActiveTopMenu(activeTopMenu);
+        renderSidebar(currentMenuKey);
+
+        // 1. Top Menu Click
+        // Dropdown ekhon hover diye CSS-e handle hoy. Click korle shudhu sidebar update hobe.
+        $(document).on("click", ".topMenuBtn", function (e) {
+            e.stopPropagation();
+
+            const menuKey = $(this).data("menu");
+            currentMenuKey = menuKey;
+            currentSubmenu = null;
+            setActiveTopMenu(menuKey);
+            renderSidebar(menuKey);
+
+            // Touch device e (hover nei) click diye dropdown toggle korar jonno
+            if (!window.matchMedia("(hover: hover)").matches) {
+                const $wrapper = $(this).parent(".topMenuWrapper");
+                const wasOpen = $wrapper.hasClass("touch-open");
+                $(".topMenuWrapper").removeClass("touch-open");
+                if (!wasOpen) $wrapper.addClass("touch-open");
+            }
+        });
+
+        // 2. Click on a top dropdown submenu link
+        $(document).on("click", ".topSubmenu", function (e) {
+            e.stopPropagation();
+            const parentKey = $(this).data("parent");
+            const subLabel = $(this).data("sub");
+
+            currentMenuKey = parentKey;
+            currentSubmenu = subLabel;
+            setActiveTopMenu(parentKey);
+            renderSidebar(parentKey);
+
+            $(".topMenuWrapper").removeClass("touch-open");
+        });
+
+        // 3. Click on a sidebar submenu item
+        $(document).on("click", ".submenuBtn", function () {
+            const menuKey = $(this).data("menu");
+            const subLabel = $(this).data("sub");
+
+            currentMenuKey = menuKey;
+            currentSubmenu = subLabel;
+            setActiveTopMenu(menuKey);
+            renderSidebar(menuKey);
+
+            // If on mobile, close the sidebar
+            if (window.innerWidth < 1280) {
+                $("#sidebar").addClass("-translate-x-full");
+                $("#overlay").addClass("hidden");
+            }
+        });
+
+        // 4. Mobile: Click parent menu -> toggle submenu
+        $(document).on("click", ".mobileParentBtn", function (e) {
+            e.stopPropagation();
+            const clickedMenuKey = $(this).data("menu");
+
+            if (mobileOpenMenu === clickedMenuKey) {
+                mobileOpenMenu = null;
+            } else {
+                mobileOpenMenu = clickedMenuKey;
+            }
+
+            currentMenuKey = clickedMenuKey;
+            activeTopMenu = clickedMenuKey;
+            setActiveTopMenu(clickedMenuKey);
+            renderSidebar(clickedMenuKey);
+        });
+
+        // 5. Global Click: Close dropdowns if clicking outside
+        $(document).on("click", function () {
+            $(".topMenuWrapper").removeClass("touch-open");
+            $("#userMenuDropdown").addClass("hidden");
+        });
+
+        // Sidebar minimize/expand (Desktop only)
+        $("#closeSidebar").on("click", function () {
+            if ($("#sidebar").hasClass("w-64")) {
+                $("#sidebar").removeClass("w-64").addClass("w-16");
+                $("#mainContent").removeClass("xl:ml-64").addClass("xl:ml-16");
+                $("#sidebarMenu span, #sidebarTitle").hide();
+                $(this).html('<i class="fa-solid fa-bars"></i>');
+            } else {
+                $("#sidebar").removeClass("w-16").addClass("w-64");
+                $("#mainContent").removeClass("xl:ml-16").addClass("xl:ml-64");
+                $("#sidebarMenu span, #sidebarTitle").show();
+                $(this).html('<i class="fa-solid fa-xmark"></i>');
+            }
+        });
+
+        // User menu toggle
+        // NOTE: "hidden" class toggle kora hocche (age .toggle() use kora hoyechilo, jeta Tailwind er hidden class er sathe conflict kore)
+        $("#userMenuBtn").on("click", function (e) {
+            e.stopPropagation();
+            $("#userMenuDropdown").toggleClass("hidden");
+        });
+
+        $("#userMenuDropdown").on("click", function (e) {
+            e.stopPropagation();
+        });
+
+        // Mobile sidebar toggle
+        $("#mobileSidebarToggle").on("click", function () {
+            $("#sidebar").toggleClass("-translate-x-full");
+            $("#overlay").toggleClass("hidden");
+        });
+
+        $("#overlay").on("click", function () {
+            $("#sidebar").addClass("-translate-x-full");
+            $(this).addClass("hidden");
+        });
+
+        // Detect menu from URL on page load
+        const path = window.location.pathname;
+        const segments = path.split("/").filter(Boolean);
+        const menuKey = segments.length > 0 ? segments[0].toLowerCase() : "dashboard";
+
+        if (menuStructure.hasOwnProperty(menuKey)) {
+            currentMenuKey = menuKey;
+            activeTopMenu = menuKey;
+            mobileOpenMenu = menuKey;
+            renderTopMenu();
+            renderSidebar(menuKey);
+            setActiveTopMenu(menuKey);
+        } else {
+            renderTopMenu();
+            renderSidebar("dashboard");
+            setActiveTopMenu("dashboard");
+        }
+
+        // Mark submenu active based on URL
+        const currentPage = path.toLowerCase();
+        $(".submenuBtn").each(function () {
+            const href = $(this).attr("href").toLowerCase();
+            if (href === currentPage) {
+                $(".submenuBtn").removeClass("bg-blue-100 text-blue-700");
+                $(this).addClass("bg-blue-100 text-blue-700");
+                currentSubmenu = $(this).data("sub");
+            }
+        });
+
+        // Re-render sidebar on resize
+        let resizeTimer;
+        $(window).on("resize", function () {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(function () {
+                renderSidebar(currentMenuKey);
+            }, 200);
+        });
+    });
+
+    // Custom Alert Modal Functions
+    function showAlert(title, message, confirmCallback, cancelCallback = null) {
+        $('#alertTitle').text(title);
+        $('#alertMessage').text(message);
+        $('#customAlert').removeClass('hidden');
+
+        $('#alertConfirm').off('click');
+        $('#alertCancel').off('click');
+
+        $('#alertConfirm').on('click', function () {
+            $('#customAlert').addClass('hidden');
+            if (confirmCallback) confirmCallback();
+        });
+
+        $('#alertCancel').on('click', function () {
+            $('#customAlert').addClass('hidden');
+            if (cancelCallback) cancelCallback();
+        });
+    }
+
+    function showNotification(message, type = 'info') {
+        const notification = $(`
+        <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div class="bg-white shadow-2xl rounded-xl px-6 py-4 max-w-md w-full mx-4 text-center pointer-events-auto border-t-4
+                ${type === 'success' ? 'border-green-500' : type === 'error' ? 'border-red-500' : 'border-blue-500'}">
+                <div class="flex flex-col items-center space-y-3">
+                    <i class="fa-solid ${type === 'success'
+                ? 'fa-check-circle text-green-500'
+                : type === 'error'
+                    ? 'fa-exclamation-circle text-red-500'
+                    : 'fa-info-circle text-blue-500'} text-3xl"></i>
+                    <p class="text-gray-900 text-base font-medium">${message}</p>
+                </div>
+            </div>
+        </div>
+    `);
+
+        $('body').append(notification);
+        notification.hide().fadeIn(200);
+
+        setTimeout(() => {
+            notification.fadeOut(400, function () {
+                $(this).remove();
+            });
+        }, 2500);
+    }
+
+    // Logout functionality with custom modal
+    $("#logoutBtn").on("click", function () {
+        showAlert(
+            "Logout Confirmation",
+            "Are you sure you want to logout?",
+            function () {
+                const token = $('input[name="__RequestVerificationToken"]').val();
+                $.ajax({
+                    url: "/Admin/Logout",
+                    type: "POST",
+                    dataType: "json",
+                    headers: {
+                        "RequestVerificationToken": token
+                    },
+                    success: function (response) {
+                        if (response.Success) {
+                            showNotification(response.Message || "Logout successful!", "success");
+                            setTimeout(function () {
+                                window.location.href = response.redirectUrl || "/Home/Login";
+                            }, 1500);
+                        } else {
+                            showNotification(response.Message || "Logout failed.", "error");
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("Logout error:", error);
+                        let errorMessage = "An error occurred during logout.";
+                        try {
+                            const errorResponse = JSON.parse(xhr.responseText);
+                            if (errorResponse.Message) {
+                                errorMessage = errorResponse.Message;
+                            }
+                        } catch (e) { }
+                        showNotification(errorMessage, "error");
+                    }
+                });
+            },
+            function () {
+                console.log("Logout cancelled");
+            }
+        );
+    });
+
+    // Close modal when clicking outside
+    $('#customAlert').on('click', function (e) {
+        if (e.target === this) {
+            $(this).addClass('hidden');
+        }
+    });
+</script>
+
+<style>
+    .scrollbar-hide::-webkit-scrollbar {
+        display: none;
+    }
+
+    .scrollbar-hide {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+
+    /* ---------- Top menu hover dropdown ---------- */
+    .topDropdown {
+        display: none;
+    }
+
+    /* Hover korle dropdown show hobe */
+    .topMenuWrapper:hover > .topDropdown,
+    .topMenuWrapper:focus-within > .topDropdown,
+    .topMenuWrapper.touch-open > .topDropdown {
+        display: block;
+    }
+
+    /* Hover korle top menu button highlight */
+    .topMenuWrapper:hover > .topMenuBtn {
+        background-color: #f3f4f6;
+    }
+</style>

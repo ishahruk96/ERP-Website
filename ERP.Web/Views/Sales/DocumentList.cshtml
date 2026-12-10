@@ -1,0 +1,198 @@
+@{
+    var docType = (string)ViewBag.DocType;
+    ViewBag.Title = "Sales";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@Html.Partial("_SalesCommon")
+
+<style>
+    .new-list-btn {
+        background-color: #16a34a;
+        transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+        .new-list-btn:hover {
+            background-color: #15803d;
+            box-shadow: 0 6px 14px rgba(22, 163, 74, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .new-list-btn:active {
+            background-color: #166534;
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+        }
+</style>
+
+<div class="container mx-auto px-4 py-8">
+    <!-- HEADER -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4 flex justify-between items-center">
+        <div>
+            <h1 id="pageTitle" class="text-3xl font-bold text-gray-900 uppercase tracking-wide"></h1>
+            <p id="pageHint" class="text-gray-500 text-sm mt-1"></p>
+        </div>
+        <a id="newBtn" class="new-list-btn text-white px-5 py-2.5 rounded-md font-medium hidden flex items-center gap-2 shadow-sm">
+            <span class="text-lg leading-none">+</span> <span id="newBtnText">NEW</span>
+        </a>
+    </header>
+
+    <!-- FILTER CARD (Auto-triggered) -->
+    <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6 shadow-sm">
+        <div class="flex flex-wrap gap-4 items-end">
+            <div class="flex flex-col w-[220px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">Search</label>
+                <input id="fSearch" type="text" placeholder="Search number / customer" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition" oninput="load()" />
+            </div>
+
+            <div class="flex flex-col w-[200px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">Customer</label>
+                <select id="fCustomer" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="load()"></select>
+            </div>
+
+            <div class="flex flex-col w-[160px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">Status</label>
+                <select id="fStatus" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="load()"></select>
+            </div>
+
+            <div class="flex flex-col w-[150px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">From Date</label>
+                <input id="fFrom" type="date" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="load()" />
+            </div>
+
+            <div class="flex flex-col w-[150px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">To Date</label>
+                <input id="fTo" type="date" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="load()" />
+            </div>
+
+            <div class="flex flex-col">
+                <label class="text-xs font-medium text-gray-600 mb-1 invisible">Reset</label>
+                <button class="h-10 bg-white border border-gray-300 text-gray-700 px-4 rounded-md hover:bg-gray-50 shadow-sm text-sm font-medium" onclick="resetFilters()">Reset Filters</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN TABLE -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="overflow-x-auto p-4">
+            <table class="min-w-full divide-y divide-gray-200 text-sm">
+                <thead id="thead" class="bg-gray-50"></thead>
+                <tbody id="tbody" class="bg-white divide-y divide-gray-200">
+                    <tr><td class="text-center text-gray-500 py-8">Loading...</td></tr>
+                </tbody>
+                <tfoot id="tfoot"></tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
+
+<script>
+    const TYPE = '@docType';
+    const L = S.docLabels[TYPE];
+    const CONFIG = {
+        quotation: { hint: 'Offers to customers. Accepted quotations are converted into sales orders.', statuses: ['Draft', 'Sent', 'Accepted', 'Rejected', 'Converted', 'Cancelled'], canCreate: true },
+        order: { hint: 'Confirmed customer orders. Deliver and invoice them fully or in parts.', statuses: ['Draft', 'Confirmed', 'Closed', 'Cancelled'], canCreate: true },
+        invoice: { hint: 'Posting an invoice creates the receivable and revenue journal automatically.', statuses: ['Draft', 'Posted', 'PartiallyPaid', 'Paid', 'Open', 'Overdue', 'Cancelled'], canCreate: true },
+        return: { hint: 'Goods returns and price adjustments. Posting creates the credit note journal and applies it to the invoice.', statuses: ['Draft', 'Posted', 'Unallocated', 'Cancelled'], canCreate: true },
+        delivery: { hint: 'Goods dispatched against confirmed sales orders. Create deliveries from the order screen.', statuses: ['Delivered', 'Cancelled'], canCreate: false }
+    }[TYPE];
+    let rows = [];
+
+    // --- TOP-RIGHT TOAST NOTIFICATION ---
+    function showTopRightToast(message) {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'bg-gray-900 text-white px-5 py-3 rounded-md shadow-xl text-sm font-medium transform transition-all duration-300 translate-x-[120%] opacity-0 pointer-events-auto max-w-sm break-words';
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => { toast.classList.remove('translate-x-[120%]', 'opacity-0'); toast.classList.add('translate-x-0', 'opacity-100'); }, 10);
+        setTimeout(() => {
+            toast.classList.remove('translate-x-0', 'opacity-100');
+            toast.classList.add('translate-x-[120%]', 'opacity-0');
+            setTimeout(() => { toast.remove(); }, 300);
+        }, 3000);
+    }
+
+    S.toast = function(message) { showTopRightToast(message); };
+
+    function columns() {
+        switch (TYPE) {
+            case 'quotation': return [['Number', r => r.QuotationNumber], ['Date', r => S.fmtDate(r.QuotationDate)], ['Customer', r => r.CustomerName],
+                ['Valid Until', r => r.ValidUntil ? S.fmtDate(r.ValidUntil) + (r.IsExpired ? ' <span class="text-red-600 text-xs">(expired)</span>' : '') : ''],
+                ['Total', r => S.money(r.TotalAmount), true], ['Status', r => S.badge(r.Status)], ['Order', r => S.esc(r.ConvertedOrderNumber || '')]];
+            case 'order': return [['Number', r => r.OrderNumber], ['Date', r => S.fmtDate(r.OrderDate)], ['Customer', r => r.CustomerName], ['Customer PO', r => S.esc(r.CustomerPONumber || '')],
+                ['Total', r => S.money(r.TotalAmount), true], ['Status', r => S.badge(r.Status)], ['Delivery', r => S.badge(r.DeliveryStatus)], ['Invoicing', r => S.badge(r.InvoiceStatus)]];
+            case 'invoice': return [['Number', r => r.InvoiceNumber], ['Date', r => S.fmtDate(r.InvoiceDate)], ['Due', r => S.fmtDate(r.DueDate) + (r.IsOverdue ? ' ' + S.badge('Overdue') : '')],
+                ['Customer', r => r.CustomerName], ['Total', r => S.money(r.TotalAmount), true], ['Paid / Credited', r => S.money(r.PaidAmount + r.CreditedAmount), true],
+                ['Balance', r => S.money(r.BalanceDue), true], ['Status', r => S.badge(r.Status)]];
+            case 'return': return [['Number', r => r.ReturnNumber], ['Date', r => S.fmtDate(r.ReturnDate)], ['Customer', r => r.CustomerName], ['Invoice', r => S.esc(r.InvoiceNumber || '')],
+                ['Type', r => r.ReturnType === 'GoodsReturn' ? 'Goods return' : 'Price adjustment'], ['Total', r => S.money(r.TotalAmount), true],
+                ['Unapplied', r => S.money(r.TotalAmount - r.AllocatedAmount), true], ['Status', r => S.badge(r.Status)]];
+            case 'delivery': return [['Number', r => r.DeliveryNumber], ['Date', r => S.fmtDate(r.DeliveryDate)], ['Order', r => r.OrderNumber], ['Customer', r => r.CustomerName],
+                ['Quantity', r => S.qty(r.TotalQuantity), true], ['Carrier / Tracking', r => S.esc([r.CarrierName, r.VehicleNumber, r.TrackingNumber].filter(x => x).join(' / '))], ['Status', r => S.badge(r.Status)]];
+        }
+    }
+
+    function resetFilters() {
+        S.set('fSearch', '');
+        S.set('fCustomer', '');
+        S.set('fStatus', '');
+        S.set('fFrom', '');
+        S.set('fTo', '');
+        load();
+    }
+
+    async function init() {
+        document.getElementById('pageTitle').textContent = L.title;
+        document.getElementById('pageHint').textContent = CONFIG.hint;
+        document.title = L.title;
+
+        if (CONFIG.canCreate) {
+            const b = document.getElementById('newBtn');
+            b.href = '/Sales/DocumentForm?type=' + TYPE;
+            document.getElementById('newBtnText').textContent = 'NEW ' + L.one.toUpperCase();
+            b.classList.remove('hidden');
+        }
+
+        document.getElementById('fStatus').innerHTML = '<option value="">All statuses</option>' + CONFIG.statuses.map(s => `<option>${s}</option>`).join('');
+        const lk = (await S.get('/Sales/GetLookups')).data;
+        document.getElementById('fCustomer').innerHTML = S.options(lk.customers, 'CustomerID', c => c.CustomerName, null, 'All customers');
+
+        const qsParams = new URLSearchParams(location.search);
+        if (qsParams.get('status')) S.set('fStatus', qsParams.get('status'));
+        if (qsParams.get('customerId')) S.set('fCustomer', qsParams.get('customerId'));
+
+        document.getElementById('thead').innerHTML = '<tr>' + columns().map(c => `<th class="px-4 py-3 text-left font-semibold text-gray-700 ${c[2] ? 'text-right' : ''}">${c[0].toUpperCase()}</th>`).join('') + '<th class="px-4 py-3 text-right font-semibold text-gray-700"></th></tr>';
+        load();
+    }
+
+    async function load() {
+        try {
+            rows = (await S.get('/Sales/GetDocuments', { type: TYPE, search: S.val('fSearch'), customerId: S.val('fCustomer'), status: S.val('fStatus'), fromDate: S.val('fFrom'), toDate: S.val('fTo') })).data || [];
+        } catch (e) {
+            S.toast(e.message);
+            rows = [];
+        }
+
+        const cols = columns();
+
+        document.getElementById('tbody').innerHTML = rows.map(r => `
+            <tr class="hover:bg-gray-50 cursor-pointer transition-colors" onclick="location.href='/Sales/DocumentView?type=${TYPE}&id=${r[L.id]}'">
+                ${cols.map((c, i) => `<td class="px-4 py-3 ${c[2] ? 'text-right font-medium text-gray-900' : 'text-gray-600'} ${i === 0 ? 'font-semibold text-gray-900' : ''}">${i === 0 || c[0] === 'Customer' || c[0] === 'Order' ? S.esc(c[1](r)) : c[1](r)}</td>`).join('')}
+                <td class="px-4 py-3 text-right"><a class="inline-flex items-center px-3 py-1.5 border border-blue-500 text-blue-600 hover:bg-blue-50 text-xs font-medium rounded-md transition duration-150" href="/Sales/DocumentView?type=${TYPE}&id=${r[L.id]}" onclick="event.stopPropagation()">Open</a></td>
+            </tr>`).join('') || `<tr><td class="text-center text-gray-500 py-8" colspan="${cols.length + 1}">No records found.</td></tr>`;
+
+        const sumKey = { quotation: 'TotalAmount', order: 'TotalAmount', invoice: 'BalanceDue', return: 'TotalAmount' }[TYPE];
+        document.getElementById('tfoot').innerHTML = sumKey && rows.length
+            ? `<tr class="bg-gray-50 border-t">
+                   <td class="px-4 py-3 font-semibold text-gray-700" colspan="${cols.length - 1}">${rows.length} record(s) &mdash; ${TYPE === 'invoice' ? 'Total balance due' : 'Total'}</td>
+                   <td class="px-4 py-3 text-right font-bold text-gray-900">${S.money(rows.filter(r => r.Status !== 'Cancelled').reduce((a, r) => a + (r[sumKey] || 0), 0))}</td>
+                   <td class="px-4 py-3"></td>
+               </tr>`
+            : '';
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+</script>

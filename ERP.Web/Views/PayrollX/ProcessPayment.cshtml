@@ -1,0 +1,84 @@
+﻿@{
+    ViewBag.Title = "Process Payment";
+    var payroll = ViewBag.Payroll as ERP.Common.Models.Payroll;
+}
+
+<div class="py-6 max-w-2xl mx-auto">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Process Salary Payment</h1>
+            <p class="text-sm text-gray-500 mt-1">@payroll?.Employee?.FullName - @payroll?.PayrollPeriod?.Name</p>
+        </div>
+        <a href="@Url.Action("PayrollDetails", new { id = payroll?.PayrollId })" class="text-gray-600 hover:text-gray-800">
+            <i class="fa-solid fa-arrow-left mr-1"></i> Back
+        </a>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <!-- Payroll Summary -->
+        <div class="bg-gray-50 rounded-lg p-4 mb-6">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div>
+                    <p class="text-xs text-gray-500">Employee</p>
+                    <p class="font-medium text-gray-900">@payroll?.Employee?.FullName</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Period</p>
+                    <p class="font-medium text-gray-900">@payroll?.PayrollPeriod?.Name</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Net Salary</p>
+                    <p class="font-bold text-green-600 text-lg">@payroll?.NetSalary.ToString("N2")</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Status</p>
+                    <span class="px-2 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-700">@payroll?.Status</span>
+                </div>
+            </div>
+        </div>
+
+        <form method="post" action="@Url.Action("ProcessPayment")">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="PayrollId" value="@payroll?.PayrollId" />
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Payment Method <span class="text-red-500">*</span></label>
+                    <select name="PaymentMethod" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="Bank">Bank Transfer</option>
+                        <option value="Cash">Cash</option>
+                        <option value="Mobile">Mobile Banking</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Payment Date <span class="text-red-500">*</span></label>
+                    <input type="date" name="PaymentDate" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                           value="@DateTime.Now.ToString("yyyy-MM-dd")" required />
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Payment Reference</label>
+                    <input type="text" name="PaymentReference" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                           placeholder="e.g., Bank transaction ID" />
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Amount <span class="text-red-500">*</span></label>
+                    <input type="number" name="Amount" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                           value="@payroll?.NetSalary" step="0.01" min="0" required />
+                    <p class="text-xs text-gray-400 mt-1">Net salary amount: @payroll?.NetSalary.ToString("N2")</p>
+                </div>
+
+                <div class="flex items-center gap-4 pt-4 border-t border-gray-200">
+                    <button type="submit" class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">
+                        <i class="fa-solid fa-money-bill mr-2"></i> Process Payment
+                    </button>
+                    <a href="@Url.Action("PayrollDetails", new { id = payroll?.PayrollId })" class="px-6 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">
+                        Cancel
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>

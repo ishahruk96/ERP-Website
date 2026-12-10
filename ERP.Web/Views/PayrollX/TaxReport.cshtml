@@ -1,0 +1,82 @@
+﻿@model IEnumerable<ERP.Common.Models.PayrollDetail>
+@{
+    ViewBag.Title = "Tax Report";
+    var period = ViewBag.Period as ERP.Common.Models.PayrollPeriod;
+}
+
+<div class="py-6">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Tax Report</h1>
+            <p class="text-sm text-gray-500 mt-1">@period?.Name - Taxable components summary</p>
+        </div>
+        <a href="@Url.Action("PayrollList", new { periodId = period?.PeriodId })" class="text-gray-600 hover:text-gray-800">
+            <i class="fa-solid fa-arrow-left mr-1"></i> Back
+        </a>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="bg-gray-50">
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Employee</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Component</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Amount</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Taxable</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    @if (Model != null && Model.Any())
+                    {
+                        decimal totalTaxable = 0;
+                        foreach (var detail in Model)
+                        {
+                            totalTaxable += detail.Amount;
+                            <tr class="hover:bg-gray-50 transition">
+                                <td class="px-4 py-3 whitespace-nowrap font-medium text-gray-900">@detail.Payroll?.Employee?.FullName</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-gray-600">@detail.SalaryComponent?.Name</td>
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    <span class="px-2 py-0.5 text-xs font-medium rounded-full @(detail.ComponentType == "Earning" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700")">
+                                        @detail.ComponentType
+                                    </span>
+                                </td>
+                                <td class="px-4 py-3 whitespace-nowrap text-right font-medium">@detail.Amount.ToString("N2")</td>
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    @if (detail.SalaryComponent?.IsTaxable == true)
+                                    {
+                                        <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-blue-100 text-blue-700">Yes</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-500">No</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="px-4 py-12 text-center text-gray-500">
+                                <i class="fa-solid fa-file-invoice text-3xl text-gray-300 mb-2 block"></i>
+                                No tax data found for this period.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                @if (Model != null && Model.Any())
+                {
+                    <tfoot class="bg-gray-100 border-t-2 border-gray-300">
+                        <tr>
+                            <td colspan="3" class="px-4 py-3 text-right font-bold text-gray-700">Total Taxable Amount:</td>
+                            <td class="px-4 py-3 text-right font-bold text-blue-600">@Model.Sum(m => m.Amount).ToString("N2")</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
+    </div>
+</div>

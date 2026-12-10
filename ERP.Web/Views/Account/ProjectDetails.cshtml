@@ -1,0 +1,106 @@
+﻿@model ERP.Common.Models.Project
+
+@{
+    ViewData["Title"] = "Project Details";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .btn-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        border: 1px solid;
+        background: transparent;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .btn-back {
+        border-color: #6b7280;
+        color: #4b5563;
+        background: #fff;
+    }
+
+        .btn-back:hover {
+            background: #f9fafb;
+        }
+
+    .btn-edit {
+        border-color: #f59e0b;
+        color: #d97706;
+        background: #fff;
+    }
+
+        .btn-edit:hover {
+            background: #fffbeb;
+        }
+</style>
+
+<div class="container mx-auto px-4 py-8 max-w-3xl">
+    <!-- HEADER -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4 flex flex-wrap justify-between items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">Project Details</h1>
+            <p class="text-gray-500 text-sm mt-1">View detailed information about the project</p>
+        </div>
+        <div class="flex gap-2">
+            <a href="/Account/ProjectList" class="btn-action btn-back">
+                &larr; BACK TO LIST
+            </a>
+            <a href="/Account/ProjectEdit/@Model.ProjectID" class="btn-action btn-edit">
+                EDIT
+            </a>
+        </div>
+    </header>
+
+    <!-- MAIN CARD -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="p-6">
+            <dl class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Project Name -->
+                <div class="bg-gray-50 rounded-lg p-4 border border-gray-100">
+                    <dt class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Project Name</dt>
+                    <dd class="text-lg text-gray-900 font-bold">@Model.Name</dd>
+                </div>
+
+                <!-- Organization -->
+                <div class="bg-gray-50 rounded-lg p-4 border border-gray-100">
+                    <dt class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Organization</dt>
+                    <dd class="text-gray-900 font-medium mt-1">@Model.OrgName</dd>
+                </div>
+
+                <!-- Start Date -->
+                <div class="bg-gray-50 rounded-lg p-4 border border-gray-100">
+                    <dt class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Start Date</dt>
+                    <dd class="text-gray-900 font-medium mt-1">@(Model.StartDate.HasValue ? Model.StartDate.Value.ToString("dd MMM yyyy") : "-")</dd>
+                </div>
+
+                <!-- End Date -->
+                <div class="bg-gray-50 rounded-lg p-4 border border-gray-100">
+                    <dt class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">End Date</dt>
+                    <dd class="text-gray-900 font-medium mt-1">@(Model.EndDate.HasValue ? Model.EndDate.Value.ToString("dd MMM yyyy") : "-")</dd>
+                </div>
+
+                <!-- Description -->
+                <div class="md:col-span-2 bg-gray-50 rounded-lg p-4 border border-gray-100">
+                    <dt class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Description</dt>
+                    <dd class="text-gray-900 mt-1">
+                        @if (!string.IsNullOrEmpty(Model.Description))
+                        {
+                            @Model.Description
+                        }
+                        else
+                        {
+                            <span class="text-gray-400 italic">No description provided</span>
+                        }
+                    </dd>
+                </div>
+            </dl>
+        </div>
+    </div>
+</div>

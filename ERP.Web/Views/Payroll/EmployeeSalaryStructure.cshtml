@@ -1,0 +1,166 @@
+﻿@model ERP.Common.ViewModels.SalaryStructureViewModel
+@{
+    ViewBag.Title = "Employee Salary Structure";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var history = (ViewBag.History as IEnumerable<ERP.Common.Models.EmployeeSalaryStructure> ?? Enumerable.Empty<ERP.Common.Models.EmployeeSalaryStructure>()).ToList();
+}
+
+<style>
+    .assign-btn {
+        background-color: #16a34a;
+        transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+        .assign-btn:hover {
+            background-color: #15803d;
+            box-shadow: 0 6px 14px rgba(22, 163, 74, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .assign-btn:active {
+            background-color: #166534;
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+        }
+</style>
+
+<div class="container mx-auto px-4 py-8 max-w-4xl">
+    <!-- HEADER -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4 flex flex-wrap justify-between items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">Salary Structure</h1>
+            <p class="text-gray-500 text-sm mt-1">@Model.EmployeeName (@Model.EmployeeCode)</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="@Url.Action("AssignSalaryStructure", new { employeeId = Model.EmployeeId })" class="assign-btn text-white px-5 py-2.5 rounded-md font-medium flex items-center gap-2 shadow-sm">
+                <span class="text-lg leading-none">+</span> ASSIGN STRUCTURE
+            </a>
+            <a href="@Url.Action("EmployeeSalaryProfile", "HR", new { id = Model.EmployeeId })" class="bg-white border border-gray-300 text-gray-700 font-medium py-2.5 px-4 rounded-md text-sm hover:bg-gray-50 transition-colors shadow-sm flex items-center gap-2">
+                &larr; SALARY PROFILE
+            </a>
+        </div>
+    </header>
+
+    <!-- CURRENT STRUCTURE CARD -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+        <!-- Employee Info -->
+        <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-lg">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Employee</p>
+                    <p class="font-bold text-gray-900">@Model.EmployeeName</p>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Code</p>
+                    <p class="font-bold text-gray-900">@Model.EmployeeCode</p>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Department</p>
+                    <p class="font-bold text-gray-900">@Model.DepartmentName</p>
+                </div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-gray-200">
+                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Effective From</p>
+                <p class="font-bold text-gray-900">@Model.EffectiveFrom.ToString("dd MMM yyyy")</p>
+            </div>
+        </div>
+
+        <!-- Components -->
+        <div class="overflow-x-auto p-4">
+            <table class="min-w-full divide-y divide-gray-200 text-sm table-fixed">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">COMPONENT</th>
+                        <th class="px-4 py-3 text-center font-semibold text-gray-700 w-32">TYPE</th>
+                        <th class="px-4 py-3 text-center font-semibold text-gray-700 w-24">TAXABLE</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-40">AMOUNT</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    @foreach (var comp in Model.Components)
+                    {
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="px-4 py-3 font-semibold text-gray-900">@comp.ComponentName</td>
+                            <td class="px-4 py-3 text-center">
+                                <span class="px-2 py-1 text-xs font-medium rounded-full @(comp.ComponentType == "Earning" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700")">
+                                    @comp.ComponentType
+                                </span>
+                            </td>
+                            <td class="px-4 py-3 text-center text-gray-600">
+                                @(comp.IsTaxable ? "Yes" : "No")
+                            </td>
+                            <td class="px-4 py-3 text-right font-bold @(comp.ComponentType == "Earning" ? "text-green-700" : "text-red-600")">
+                                @comp.Amount.ToString("N2")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="bg-gray-50">
+                    <tr>
+                        <td colspan="3" class="px-4 py-3 text-right font-bold text-gray-900">Total Earnings:</td>
+                        <td class="px-4 py-3 text-right font-bold text-green-700">@Model.TotalEarnings.ToString("N2")</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" class="px-4 py-3 text-right font-bold text-gray-900">Total Deductions:</td>
+                        <td class="px-4 py-3 text-right font-bold text-red-600">@Model.TotalDeductions.ToString("N2")</td>
+                    </tr>
+                    <tr class="border-t-2 border-gray-200">
+                        <td colspan="3" class="px-4 py-4 text-right font-bold text-gray-900">Net Salary:</td>
+                        <td class="px-4 py-4 text-right font-bold text-lg text-blue-700">@Model.NetSalary.ToString("N2")</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <!-- REVISION HISTORY -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-lg">
+            <h2 class="text-lg font-bold text-gray-900 uppercase tracking-wide">Revision History</h2>
+        </div>
+        <div class="overflow-x-auto p-4">
+            <table class="min-w-full divide-y divide-gray-200 text-sm table-fixed">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-32">EFFECTIVE FROM</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-32">EFFECTIVE TO</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">COMPONENT</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-32">TYPE</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-32">AMOUNT</th>
+                        <th class="px-4 py-3 text-center font-semibold text-gray-700 w-32">STATE</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    @if (!history.Any())
+                    {
+                        <tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">No salary structure recorded.</td></tr>
+                    }
+                    @foreach (var h in history)
+                    {
+                        <tr class="hover:bg-gray-50 transition-colors @(h.IsActive ? "" : "text-gray-400 bg-gray-50/50")">
+                            <td class="px-4 py-3 text-gray-600">@h.EffectiveFrom.ToString("dd MMM yyyy")</td>
+                            <td class="px-4 py-3 text-gray-600">@(h.EffectiveTo.HasValue ? h.EffectiveTo.Value.ToString("dd MMM yyyy") : "-")</td>
+                            <td class="px-4 py-3 font-medium text-gray-900">@h.ComponentName</td>
+                            <td class="px-4 py-3 text-gray-600">@h.ComponentType</td>
+                            <td class="px-4 py-3 text-right font-medium">@h.Amount.ToString("N2")</td>
+                            <td class="px-4 py-3 text-center">
+                                @if (h.IsActive)
+                                {
+                                    <span class="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-700">Current</span>
+                                }
+                                else if (h.EffectiveTo.HasValue)
+                                {
+                                    <span class="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-600">Ended</span>
+                                }
+                                else
+                                {
+                                    <span class="px-2 py-1 text-xs font-medium rounded-full bg-yellow-100 text-yellow-700">Replaced</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

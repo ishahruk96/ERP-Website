@@ -1,0 +1,229 @@
+﻿@model ERP.Common.Models.Payroll
+@{
+    ViewBag.Title = "Payroll Details";
+    var details = ViewBag.Details as IEnumerable<ERP.Common.Models.PayrollDetail>;
+    var auditTrails = ViewBag.AuditTrails as IEnumerable<ERP.Common.Models.PayrollAuditTrail>;
+}
+
+<div class="py-6 max-w-6xl mx-auto">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Payroll Details</h1>
+            <p class="text-sm text-gray-500 mt-1">@Model.Employee?.FullName (@Model.Employee?.EmployeeCode) - @Model.PayrollPeriod?.Name</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="@Url.Action("Payslip", new { payrollId = Model.PayrollId })" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition flex items-center gap-2">
+                <i class="fa-solid fa-file-pdf"></i>
+                <span>Payslip</span>
+            </a>
+            <a href="@Url.Action("PayrollList", new { periodId = Model.PeriodId })" class="text-gray-600 hover:text-gray-800">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Back
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+            <p class="text-sm text-gray-500">Gross Salary</p>
+            <p class="text-xl font-bold text-gray-900">@Model.GrossSalary.ToString("N2")</p>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+            <p class="text-sm text-gray-500">Total Deductions</p>
+            <p class="text-xl font-bold text-red-600">@Model.TotalDeduction.ToString("N2")</p>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+            <p class="text-sm text-gray-500">Net Salary</p>
+            <p class="text-xl font-bold text-green-600">@Model.NetSalary.ToString("N2")</p>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+            <p class="text-sm text-gray-500">Status</p>
+            <span class="px-2 py-1 text-sm font-medium rounded-full
+                @(Model.Status == "Paid" ? "bg-green-100 text-green-700" :
+                  Model.Status == "Approved" ? "bg-blue-100 text-blue-700" :
+                  Model.Status == "Reviewed" ? "bg-yellow-100 text-yellow-700" :
+                  Model.Status == "Generated" ? "bg-purple-100 text-purple-700" :
+                  "bg-gray-100 text-gray-700")">
+                @Model.Status
+            </span>
+        </div>
+    </div>
+
+    <!-- Details -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 mb-6">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900">Salary Breakdown</h2>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-gray-50">
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Component</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reference</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    @if (details != null && details.Any())
+                    {
+                        foreach (var detail in details)
+                        {
+                            <tr class="hover:bg-gray-50 transition">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">@detail.SalaryComponent?.Name</td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 py-1 text-xs font-medium rounded-full @(detail.ComponentType == "Earning" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700")">
+                                        @detail.ComponentType
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">@detail.Reference</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-right @(detail.ComponentType == "Earning" ? "text-green-600" : "text-red-600")">
+                                    @detail.Amount.ToString("N2")
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="4" class="px-6 py-12 text-center text-gray-500">No details found.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Audit Trail -->
+    @if (auditTrails != null && auditTrails.Any())
+    {
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h2 class="text-lg font-semibold text-gray-900">Audit Trail</h2>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="bg-gray-50">
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">From</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">To</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Remarks</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Performed On</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        @foreach (var audit in auditTrails.OrderByDescending(a => a.PerformedOn))
+                        {
+                            <tr class="hover:bg-gray-50 transition">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">@audit.Action</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">@audit.FromStatus</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">@audit.ToStatus</td>
+                                <td class="px-6 py-4 text-sm text-gray-500">@audit.Remarks</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">@audit.PerformedOn?.ToString("dd MMM yyyy HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    <!-- Workflow Actions -->
+    @if (Model.Status == "Generated")
+    {
+        <div class="mt-4 flex gap-3">
+            <button onclick="reviewPayroll(@Model.PayrollId)" class="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition">
+                <i class="fa-solid fa-check-double mr-2"></i> Review
+            </button>
+            <button onclick="rejectPayroll(@Model.PayrollId)" class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition">
+                <i class="fa-solid fa-times mr-2"></i> Reject
+            </button>
+        </div>
+    }
+    @if (Model.Status == "Reviewed")
+    {
+        <div class="mt-4 flex gap-3">
+            <button onclick="approvePayroll(@Model.PayrollId)" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition">
+                <i class="fa-solid fa-check-circle mr-2"></i> Approve
+            </button>
+            <button onclick="rejectPayroll(@Model.PayrollId)" class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition">
+                <i class="fa-solid fa-times mr-2"></i> Reject
+            </button>
+        </div>
+    }
+    @if (Model.Status == "Approved")
+    {
+        <div class="mt-4">
+            <a href="@Url.Action("ProcessPayment", new { payrollId = Model.PayrollId })" class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition">
+                <i class="fa-solid fa-money-bill mr-2"></i> Process Payment
+            </a>
+        </div>
+    }
+</div>
+
+<script>
+    function reviewPayroll(id) {
+        if (confirm('Review this payroll?')) {
+            $.ajax({
+                url: '@Url.Action("ReviewPayroll")',
+                type: 'POST',
+                data: { payrollId: id },
+                success: function(response) {
+                    if (response.Success) {
+                        showNotification(response.Message, 'success');
+                        location.reload();
+                    } else {
+                        showNotification(response.Message, 'error');
+                    }
+                },
+                error: function() {
+                    showNotification('Error reviewing payroll.', 'error');
+                }
+            });
+        }
+    }
+
+    function approvePayroll(id) {
+        if (confirm('Approve this payroll? This will post accounting entries.')) {
+            $.ajax({
+                url: '@Url.Action("ApprovePayroll")',
+                type: 'POST',
+                data: { payrollId: id },
+                success: function(response) {
+                    if (response.Success) {
+                        showNotification(response.Message, 'success');
+                        location.reload();
+                    } else {
+                        showNotification(response.Message, 'error');
+                    }
+                },
+                error: function() {
+                    showNotification('Error approving payroll.', 'error');
+                }
+            });
+        }
+    }
+
+    function rejectPayroll(id) {
+        var remarks = prompt('Enter rejection reason:');
+        if (remarks !== null) {
+            $.ajax({
+                url: '@Url.Action("RejectPayroll")',
+                type: 'POST',
+                data: { payrollId: id, remarks: remarks },
+                success: function(response) {
+                    if (response.Success) {
+                        showNotification(response.Message, 'success');
+                        location.reload();
+                    } else {
+                        showNotification(response.Message, 'error');
+                    }
+                },
+                error: function() {
+                    showNotification('Error rejecting payroll.', 'error');
+                }
+            });
+        }
+    }
+</script>

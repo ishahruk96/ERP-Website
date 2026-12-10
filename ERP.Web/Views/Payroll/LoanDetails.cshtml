@@ -1,0 +1,123 @@
+@model ERP.Common.Models.EmployeeLoan
+@using ERP.Common.Models
+@{
+    ViewBag.Title = "Loan Details";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var tx = (ViewBag.Transactions as IEnumerable<LoanTransaction> ?? Enumerable.Empty<LoanTransaction>()).ToList();
+    var schedule = ViewBag.Schedule as List<LoanScheduleRow> ?? new List<LoanScheduleRow>();
+}
+
+<div class="container mx-auto px-4 py-8 max-w-5xl">
+    <!-- HEADER -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4 flex flex-wrap justify-between items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">@Model.Type #@Model.LoanId</h1>
+            <p class="text-gray-500 text-sm mt-1">@Model.EmployeeName (@Model.EmployeeCode) &middot; Starts @Model.StartDate.ToString("MMM yyyy")</p>
+        </div>
+        <a href="@Url.Action("EmployeeLoans", new { employeeId = 0 })" class="bg-white border border-gray-300 text-gray-700 font-medium py-2.5 px-4 rounded-md text-sm hover:bg-gray-50 transition-colors shadow-sm flex items-center gap-2">
+            &larr; BACK TO LIST
+        </a>
+    </header>
+
+    <!-- STATS CARDS -->
+    <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6 text-sm">
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+            <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Principal</p>
+            <p class="text-2xl font-bold text-gray-900">@Model.PrincipalAmount.ToString("N2")</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+            <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Installment</p>
+            <p class="text-2xl font-bold text-gray-900">@Model.MonthlyInstallment.ToString("N2")</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+            <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Recovered</p>
+            <p class="text-2xl font-bold text-green-700">@Model.RecoveredAmount.ToString("N2")</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+            <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Outstanding</p>
+            <p class="text-2xl font-bold text-red-600">@Model.RemainingBalance.ToString("N2")</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 flex flex-col justify-center">
+            <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">Status</p>
+            @Html.Partial("_StatusBadge", Model.Status)
+            @if (!string.IsNullOrEmpty(Model.RejectionReason))
+            {
+                <p class="text-xs text-red-600 mt-2 font-medium">@Model.RejectionReason</p>
+            }
+        </div>
+    </div>
+
+    <!-- LOAN HISTORY TABLE -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+        <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+            <h2 class="text-lg font-bold text-gray-900 uppercase tracking-wide">Loan History</h2>
+        </div>
+        <div class="overflow-x-auto p-4">
+            <table class="min-w-full divide-y divide-gray-200 text-sm table-fixed">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-32">DATE</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-32">TYPE</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-32">PAYROLL</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">JOURNAL</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-28">AMOUNT</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-32">BALANCE AFTER</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">REMARKS</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    @if (!tx.Any())
+                    {
+                        <tr><td colspan="7" class="px-4 py-8 text-center text-gray-500">No transactions yet.</td></tr>
+                    }
+                    @foreach (var t in tx)
+                    {
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="px-4 py-3 text-gray-600">@t.TransactionDate.ToString("dd MMM yyyy")</td>
+                            <td class="px-4 py-3 font-medium text-gray-900">@t.TransactionType</td>
+                            <td class="px-4 py-3 text-gray-600">@t.PeriodName</td>
+                            <td class="px-4 py-3 text-gray-600">@t.JournalReference</td>
+                            <td class="px-4 py-3 text-right font-medium text-gray-900">@t.Amount.ToString("N2")</td>
+                            <td class="px-4 py-3 text-right text-gray-600">@t.BalanceAfter.ToString("N2")</td>
+                            <td class="px-4 py-3 text-gray-500">@t.Remarks</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- SCHEDULE TABLE -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+            <h2 class="text-lg font-bold text-gray-900 uppercase tracking-wide">Expected Remaining Installments</h2>
+        </div>
+        <div class="overflow-x-auto p-4">
+            <table class="min-w-full divide-y divide-gray-200 text-sm table-fixed">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-16">#</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-40">MONTH</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-40">INSTALLMENT</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-40">BALANCE AFTER</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    @if (!schedule.Any())
+                    {
+                        <tr><td colspan="4" class="px-4 py-8 text-center text-gray-500">Nothing outstanding.</td></tr>
+                    }
+                    @foreach (var s in schedule)
+                    {
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="px-4 py-3 text-gray-600">@s.InstallmentNo</td>
+                            <td class="px-4 py-3 font-medium text-gray-900">@s.DueMonth.ToString("MMM yyyy")</td>
+                            <td class="px-4 py-3 text-right font-medium text-gray-900">@s.Installment.ToString("N2")</td>
+                            <td class="px-4 py-3 text-right text-gray-600">@s.BalanceAfter.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

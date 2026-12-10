@@ -1,0 +1,845 @@
+﻿@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .error-text {
+        color: #dc2626; /* Tailwind red-600 */
+        font-size: 0.875rem;
+        margin-top: 4px;
+    }
+
+    .error-input {
+        border-color: #dc2626 !important;
+    }
+</style>
+
+
+<!-- jQuery -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<div id="newTransactionPage" class="container mx-auto px-4 py-8">
+    <div class="bg-white rounded-lg shadow-sm border p-6">
+        <!-- Top Header -->
+        <div class="mb-6">
+            <h1 id="pageTitle" class="text-2xl font-bold text-gray-900">New Transaction</h1>
+        </div>
+
+        <!-- Section 1: Transaction Header (Master) -->
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4 uppercase border-b pb-2">Transaction Header</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Left Column -->
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Organization  <span class="text-red-500">*</span></label>
+                        <select id="organization" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Select Organization</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Transaction Date  <span class="text-red-500">*</span></label>
+                        <input type="date" id="transactionDate" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Reference Number  <span class="text-red-500">*</span></label>
+                        <input disabled type="text" id="referenceNumber" placeholder="Enter reference number" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                </div>
+
+                <!-- Right Column -->
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Project  <span class="text-red-500">*</span></label>
+                        <select id="project" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Select Project</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                        <textarea id="description" rows="3" placeholder="Enter transaction description" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                    </div>
+                    <div class="flex items-center gap-2 hidden">
+                        <input type="checkbox" id="isActive" checked class="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500">
+                        <label for="isActive" class="text-sm font-medium text-gray-700">Is Active</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Transaction Line Items (Detail) -->
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4 uppercase border-b pb-2">Line Item Details</h2>
+
+            <!-- Line Items Grid -->
+            <div class="border border-gray-300 rounded-lg">
+                <table class="min-w-full divide-y divide-gray-300">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="px-4 py-3 text-left  font-semibold text-gray-700">Account</th>
+                            <th class="px-4 py-3 text-left  font-semibold text-gray-700">Amount</th>
+                            <th class="px-4 py-3 text-center font-semibold text-gray-700 w-20">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lineItemsBody" class="bg-white divide-y divide-gray-200"></tbody>
+                </table>
+            </div>
+
+            <!-- Grid Footer -->
+            <div class="mt-4 flex justify-between items-center">
+                <button id="addLineBtn" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center gap-2 text-sm font-medium">
+                    <i class="fas fa-plus"></i>
+                    Add New Line Item
+                </button>
+                <div class="text-right">
+                    <div class="text-sm font-semibold text-gray-700">
+                        Sum of Debit: <span id="totalDebit" class="text-blue-600">$0.00</span>
+                    </div>
+                    <div class="text-sm font-semibold text-gray-700">
+                        Sum of Credit: <span id="totalCredit" class="text-green-600">$0.00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Balance Check -->
+        <div id="balanceCheckBox" class="mb-6"></div>
+        <div id="groupBalanceStatus" class="my-4" font-weight: 600;"></div>
+
+        <!-- Action Bar (Footer) -->
+        <div class="flex justify-start gap-3 pt-4 border-t">
+            <button id="cancelBtn"
+                    class="px-6 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 font-medium transition-colors duration-200">
+                Cancel
+            </button>
+
+            <button id="postBtn" class="px-6 py-2 bg-blue-600 text-white rounded-md cursor-pointer hover:bg-blue-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-400 transition-colors duration-200">
+                Save
+            </button>
+        </div>
+        <!-- Response Modal (place near bottom of page) -->
+        <div id="responseModal" class="fixed inset-0 z-50 hidden items-center justify-center">
+            <!-- backdrop -->
+            <div id="responseModalBackdrop" class="absolute inset-0 bg-black opacity-50"></div>
+
+            <!-- modal box -->
+            <div class="relative bg-white rounded-lg shadow-xl max-w-lg w-full mx-4">
+                <div class="px-6 py-4 border-b">
+                    <h3 id="responseModalTitle" class="text-lg font-semibold">Status</h3>
+                </div>
+                <div class="px-6 py-4">
+                    <p id="responseModalMessage" class="text-sm leading-relaxed"></p>
+                </div>
+                <div class="px-6 py-3 flex justify-end gap-2 border-t">
+                    <button id="responseModalCancel" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300">Close</button>
+                    <button id="responseModalOk" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">OK</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let lineItems = [];
+        let lineCounter = 1;
+        let accountTypes = [];
+        let creditTypes = [];
+        let debitTypes = [];
+        let groupCounter = 1;
+
+        // ----------------------
+        // Modal helper functions
+        // ----------------------
+        function showResponseModal(isSuccess, message, options = {}) {
+            // options: { redirectUrl: string | null, autoCloseMs: number | null }
+            const $modal = $('#responseModal');
+            const $title = $('#responseModalTitle');
+            const $message = $('#responseModalMessage');
+            const $ok = $('#responseModalOk');
+            const $cancel = $('#responseModalCancel');
+
+            // Title and message
+            $title.text(isSuccess ? 'Success' : 'Error');
+            $message.text(message || (isSuccess ? 'Operation completed.' : 'An error occurred.'));
+
+            // Configure buttons
+            $ok.off('click').on('click', function () {
+                closeResponseModal();
+                if (isSuccess) {
+                    // If redirectUrl provided, go there, otherwise reload or go to index
+                    const target = options.redirectUrl ?? '/Transaction/Index';
+                    window.location.href = target;
+                }
+            });
+
+            // Cancel just closes modal (for errors or when user wants to dismiss)
+            $cancel.off('click').on('click', function () {
+                closeResponseModal();
+            });
+
+            // Optionally auto-close for success with redirect
+            if (isSuccess && options.autoCloseMs && Number(options.autoCloseMs) > 0) {
+                setTimeout(function () {
+                    // ensure still visible
+                    if ($modal.is(':visible')) {
+                        closeResponseModal();
+                        const target = options.redirectUrl ?? '/Transaction/Index';
+                        window.location.href = target;
+                    }
+                }, Number(options.autoCloseMs));
+            }
+
+            // Show modal (flex usage to center)
+            $modal.removeClass('hidden').addClass('flex');
+
+            // prevent background scroll
+            $('body').css('overflow', 'hidden');
+        }
+
+        function closeResponseModal() {
+            $('#responseModal').removeClass('flex').addClass('hidden');
+            $('body').css('overflow', '');
+        }
+
+
+        // 🟢 Load All Account Type Data (one API call for all)
+        function loadAllAccountTypeData() {
+            return $.getJSON('/Account/GetAccountTypes', function (response) {
+                if (response && response.Success) {
+                    accountTypes = response.AllTypes || [];
+                    debitTypes = response.debitTypes || [];
+                    creditTypes = response.creditTypes || [];
+                } else {
+                    console.error('⚠️ Failed to load account types:', response);
+                }
+            }).fail(function (xhr, status, error) {
+                console.error('❌ Error fetching account types:', error);
+            });
+        }
+
+
+        // 🧩 Render a single table row
+        function renderSingleLine(item, useCreditOptions = false, showDelete = true) {
+            // Filter account types based on NormalBalance
+            const debitAccountTypes = accountTypes.filter(type => type.NormalBalance === "D");
+            const creditAccountTypes = accountTypes.filter(type => type.NormalBalance === "C");
+
+            const debitTypeOptions = debitAccountTypes.map(type =>
+                `<option value="${type.AccountTypeID}" ${item.AccountTypeID == type.AccountTypeID ? 'selected' : ''}>${type.TypeName}</option>`
+            ).join('');
+
+            const creditTypeOptions = creditAccountTypes.map(type =>
+                `<option value="${type.AccountTypeID}" ${item.AccountTypeID == type.AccountTypeID ? 'selected' : ''}>${type.TypeName}</option>`
+            ).join('');
+
+            // Use appropriate account types based on row type
+            const typeOptions = useCreditOptions ? creditTypeOptions : debitTypeOptions;
+
+            const amountInputHtml = useCreditOptions
+                ? `<td class="px-4 py-2">
+                            <input type="number" class="credit-input w-full px-2 py-1 border border-gray-300 rounded text-right focus:ring-2 focus:ring-blue-500"
+                                data-id="${item.id}" value="${item.credit || ''}" placeholder="0.00" step="0.01">
+                       </td>`
+                : `<td class="px-4 py-2">
+                            <input type="number" class="debit-input w-full px-2 py-1 border border-gray-300 rounded text-right focus:ring-2 focus:ring-blue-500"
+                                data-id="${item.id}" value="${item.debit || ''}" placeholder="0.00" step="0.01">
+                       </td>`;
+
+            const deleteBtnHtml = showDelete
+                ? `<td class="px-4 py-2 text-center row-span-2">
+                           <button class="delete-line-btn text-red-600 hover:text-red-800" data-groupid="${item.groupId}">
+                               <i class="fas fa-trash"></i>
+                           </button>
+                       </td>`
+                : `<td></td>`; // empty cell for row without delete
+
+            // ✅ Fixed Record Type label instead of select
+            const recordTypeLabel = useCreditOptions ? 'Credit' : 'Debit';
+
+            const rowHtml = `
+                    <tr class="hover:bg-gray-50 ${!useCreditOptions ? 'bg-gray-50' : ''}" data-id="${item.id}" data-groupid="${item.groupId}">
+                        <td class="px-4 py-2">
+                            <div class="flex space-x-2">
+                                <!-- Record Type Label -->
+                                <div class="flex items-center justify-start min-w-12 text-sm font-medium">${recordTypeLabel}</div>
+
+                                <!-- Account Type -->
+                                <select class="account-type-select w-full px-2 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-blue-500" data-id="${item.id}">
+                                    <option value="">-- Select Account Type --</option>
+                                    ${typeOptions}
+                                </select>
+
+                                <!-- Head -->
+                                <select class="head-select w-full px-2 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-blue-500" data-id="${item.id}">
+                                    <option value="">-- Select Head --</option>
+                                </select>
+
+                                <!-- Account -->
+                                <select class="account-select w-full px-2 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-blue-500" data-id="${item.id}">
+                                    <option value="">-- Select Account --</option>
+                                </select>
+                            </div>
+                        </td>
+
+                        ${amountInputHtml}
+
+                        ${deleteBtnHtml}
+                    </tr>
+                `;
+
+            $('#lineItemsBody').append(rowHtml);
+        }
+
+
+        // 🟢 Add initial two rows on page load
+        function addInitialLines() {
+            const groupId = groupCounter++;
+
+            const firstLine = {
+                id: lineCounter++,
+                groupId: groupId,
+                debit: 0,
+                credit: 0,
+                AccountTypeID: ''
+            };
+
+            const secondLine = {
+                id: lineCounter++,
+                groupId: groupId,
+                debit: 0,
+                credit: 0,
+                AccountTypeID: ''
+            };
+
+            lineItems.push(firstLine, secondLine);
+
+            renderSingleLine(firstLine, false, false); // debit row → no delete
+            renderSingleLine(secondLine, true, true);  // credit row → show delete
+        }
+
+        function addLine() {
+            $('#lineItemsBody').find('tr.no-line-items').remove();
+
+            const groupId = groupCounter++; 
+
+            const firstLine = {
+                id: lineCounter++,
+                groupId: groupId,
+                debit: 0,
+                credit: 0,
+                AccountTypeID: ''
+            };
+
+            const secondLine = {
+                id: lineCounter++,
+                groupId: groupId,
+                debit: 0,
+                credit: 0,
+                AccountTypeID: ''
+            };
+
+            lineItems.push(firstLine, secondLine);
+
+            renderSingleLine(firstLine, false, false); // debit row, no delete
+            renderSingleLine(secondLine, true, true);  // credit row, show delete
+
+            calculateTotals();
+        }
+
+        function calculateTotals() {
+            let groupTotals = {}; // Track totals by group ID
+            let totalDebit = 0;
+            let totalCredit = 0;
+
+            $('#lineItemsBody tr').each(function () {
+                const $row = $(this);
+                const groupId = $row.attr('data-groupid');
+                const debit = parseFloat($row.find('.debit-input').val()) || 0;
+                const credit = parseFloat($row.find('.credit-input').val()) || 0;
+
+                // Aggregate group totals
+                if (!groupTotals[groupId]) {
+                    groupTotals[groupId] = { debit: 0, credit: 0 };
+                }
+                groupTotals[groupId].debit += debit;
+                groupTotals[groupId].credit += credit;
+
+                // Aggregate overall totals
+                totalDebit += debit;
+                totalCredit += credit;
+            });
+
+            let statusHtml = "";
+            let isBalanced = true;
+
+            Object.keys(groupTotals).forEach(groupId => {
+                const { debit, credit } = groupTotals[groupId];
+
+                if (debit === 0 && credit === 0) return; // Ignore empty groups
+
+                if (debit !== credit) {
+                    statusHtml += `<span style="color: red;">❌ Group ${groupId} is Unbalanced. Debit: ${debit} | Credit: ${credit}</span><br>`;
+                    isBalanced = false;
+                }
+            });
+
+            // Update group balance status
+            $('#groupBalanceStatus').html(statusHtml);
+
+            // Update live sum of debit and credit
+            $('#totalDebit').text(totalDebit.toFixed(2));
+            $('#totalCredit').text(totalCredit.toFixed(2));
+
+            // Disable or enable Post Button live
+            $('#postBtn').prop("disabled", !isBalanced);
+        }
+
+        /* -------------------------------------------------------
+           EVENT HANDLERS
+        ------------------------------------------------------- */
+
+        // 🟢 Account Type Change
+        $(document).on('change', '.account-type-select', function () {
+            const id = $(this).data('id');
+            const AccountTypeID = $(this).val();
+            const $row = $(this).closest('tr');
+            const $headSelect = $row.find('.head-select');
+            const $accountSelect = $row.find('.account-select');
+
+            $headSelect.html('<option value="">Loading...</option>');
+            $accountSelect.html('<option value="">-- Select Account --</option>');
+
+            if (!AccountTypeID) {
+                $headSelect.html('<option value="">-- Select Head --</option>');
+                return;
+            }
+
+            $.getJSON(`/Account/GetHeads`, function (response) {
+                const allHeads = response.data || response.Data || response || [];
+
+                // Filter heads by AccountTypeID
+                const heads = allHeads.filter(h => h.AccountTypeID == AccountTypeID);
+
+                if (!Array.isArray(heads) || heads.length === 0) {
+                    $headSelect.html('<option value="">No heads found</option>');
+                    return;
+                }
+
+                const options = heads.map(h => `<option value="${h.HeadID}">${h.HeadName}</option>`).join('');
+                $headSelect.html(`<option value="">-- Select Head --</option>${options}`);
+
+                const line = lineItems.find(li => li.id === id);
+                if (line) {
+                    line.AccountTypeID = AccountTypeID;
+                    line.HeadID = '';
+                    line.AccountID = '';
+                }
+
+                // ✅ If only one head, auto-select and trigger head change
+                if (heads.length === 1) {
+                    const onlyHead = heads[0];
+                    $headSelect.val(onlyHead.HeadID).trigger('change');
+                }
+            });
+        });
+
+        // 🟢 Head Change
+        $(document).on('change', '.head-select', function () {
+            const id = $(this).data('id');
+            const headID = $(this).val();
+            const $accountSelect = $(this).closest('tr').find('.account-select');
+
+            $accountSelect.html('<option value="">Loading...</option>');
+
+            if (!headID) {
+                $accountSelect.html('<option value="">-- Select Account --</option>');
+                return;
+            }
+
+            $.getJSON(`/Account/GetAllAccount`, function (response) {
+                const allAccounts = response.data || response.Data || response || [];
+
+                // Filter accounts by HeadID
+                const accounts = allAccounts.filter(a => a.HeadID == headID);
+
+                if (!Array.isArray(accounts) || accounts.length === 0) {
+                    $accountSelect.html('<option value="">No accounts found</option>');
+                    return;
+                }
+
+                const options = accounts.map(a => `<option value="${a.AccountID}">${a.AccountName}</option>`).join('');
+                $accountSelect.html(`<option value="">-- Select Account --</option>${options}`);
+
+                const line = lineItems.find(li => li.id === id);
+                if (line) {
+                    line.headID = headID;
+                    line.accountID = '';
+                }
+
+                // ✅ If only one account, auto-select it
+                if (accounts.length === 1) {
+                    const onlyAccount = accounts[0];
+                    $accountSelect.val(onlyAccount.AccountID).trigger('change');
+                }
+            });
+        });
+
+        // 🟢 Account Change
+        $(document).on('change', '.account-select', function () {
+            const id = $(this).data('id');
+            const accountID = $(this).val();
+            const line = lineItems.find(li => li.id === id);
+            if (line) line.accountID = accountID;
+        });
+
+        // 🟢 Delete Line Button
+        $(document).on('click', '.delete-line-btn', function (e) {
+            e.preventDefault();
+            const groupId = $(this).data('groupid');
+
+            // Remove from array
+            lineItems = lineItems.filter(item => item.groupId !== groupId);
+
+            // Remove all corresponding rows from DOM
+            $(`#lineItemsBody tr[data-groupid='${groupId}']`).remove();
+
+            calculateTotals();
+
+            // If no lines remain, show placeholder
+            if (lineItems.length === 0) {
+                $('#lineItemsBody').html(`
+                                                <tr class="no-line-items">
+                                                    <td colspan="4" class="px-4 py-8 text-center text-gray-500">
+                                                        No line items. Click "Add New Line Item" to start.
+                                                    </td>
+                                                </tr>
+                                            `);
+            }
+        });
+
+        document.getElementById("cancelBtn").addEventListener("click", function () {
+            window.location.href = "/Transaction/Index";
+        });
+
+        // 🟢 Initialize
+        $(document).ready(async function () {
+            try {
+                await loadAllAccountTypeData();
+
+                // Now render initial two rows after all data is loaded
+                if (lineItems.length === 0) addInitialLines();
+
+                // Button for adding new lines
+                $('#addLineBtn').on('click', function (e) {
+                    e.preventDefault();
+                    addLine();
+                });
+            } catch (err) {
+                console.error('❌ Error loading account types:', err);
+            }
+        });
+
+
+        // calling org name with id
+        $(document).ready(function () {
+            // Load all organizations
+            $.ajax({
+                url: '/Account/GetAllOrganizations',
+                type: 'GET',
+                dataType: 'json',
+                success: function (data) {
+                    const organizations = data.data || data.Data || data || [];
+                    $('#organization').find('option:not(:first)').remove();
+
+                    $.each(organizations, function (index, org) {
+                        if (org.IsActive !== false && org.IsDeleted !== true) {
+                            $('#organization').append(
+                                $('<option>', {
+                                    value: org.OrganizationID,
+                                    text: org.Name
+                                })
+                            );
+                        }
+                    });
+                },
+                error: function (xhr, status, error) {
+                    console.error('❌ Error fetching organizations:', error);
+                    console.error('Response:', xhr.responseText);
+                    alert('Failed to load organizations.');
+                }
+            });
+
+            // When organization changes
+            $('#organization').on('change', function () {
+                const orgId = $(this).val();
+                const $project = $('#project');
+                const $referenceNumber = $('#referenceNumber');
+                $referenceNumber.val('');
+
+                $project.html('<option value="">Select Project</option>');
+
+                if (!orgId) return;
+
+                $.ajax({
+                    url: `/Account/GetAllProjects`,
+                    type: 'GET',
+                    dataType: 'json',
+                    success: function (data) {
+                        const allProjects = data.data || data.Data || data || [];
+
+                        // Filter by OrganizationID and active status
+                        const filteredProjects = allProjects.filter(proj => {
+                            return proj.OrganizationID == orgId && proj.IsActive !== false && proj.IsDeleted !== true;
+                        });
+
+                        if (filteredProjects && filteredProjects.length > 0) {
+                            $.each(filteredProjects, function (index, proj) {
+                                $project.append(
+                                    $('<option>', {
+                                        value: proj.ProjectID || proj.projectID,
+                                        text: proj.Name || proj.name
+                                    })
+                                );
+                            });
+
+                            // 🟢 Auto-select if only one project exists
+                            if (filteredProjects.length === 1) {
+                                const singleProjectId = filteredProjects[0].ProjectID || filteredProjects[0].projectID;
+                                $project.val(singleProjectId);
+                                clearError('project');
+
+                                // ✅ Auto-generate reference number immediately
+                                $.ajax({
+                                    url: `/Transaction/GenerateReference?projectId=${singleProjectId}&orgId=${orgId}`,
+                                    type: 'GET',
+                                    dataType: 'json',
+                                    beforeSend: function () {
+                                        $referenceNumber.val('Generating...');
+                                    },
+                                    success: function (response) {
+                                        if (response && response.success && response.referenceNumber) {
+                                            $referenceNumber.val(response.referenceNumber);
+                                            clearError('referenceNumber');
+                                        } else {
+                                            $referenceNumber.val('');
+                                            console.warn('Reference not generated:', response);
+                                        }
+
+                                    },
+                                    error: function (xhr, status, error) {
+                                        console.error('Error generating reference number:', error);
+                                        $referenceNumber.val('');
+                                    }
+                                });
+                            }
+
+                        } else {
+                            console.warn('⚠️ No projects found for OrgID:', orgId);
+                            $project.append('<option value="">No projects found</option>');
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('❌ Error fetching projects:', error);
+                        console.error('Response:', xhr.responseText);
+                        alert('Failed to load projects.');
+                    }
+                });
+            });
+
+            // 🟢 Auto-generate Reference Number when project changes
+            $('#project').on('change', function () {
+                const projectId = $(this).val();
+                const orgId = $('#organization').val();
+                // Clear previous value first
+                $('#referenceNumber').val('');
+
+                // Validate both org and project
+                if (!projectId || !orgId) return;
+
+                $.ajax({
+                    url: `/Transaction/GenerateReference?projectId=${projectId}&orgId=${orgId}`,
+                    type: 'GET',
+                    dataType: 'json',
+                    success: function (response) {
+                        if (response && response.success && response.referenceNumber) {
+                            $('#referenceNumber').val(response.referenceNumber);
+                            clearError('referenceNumber');
+                        } else {
+                            console.warn('Reference number not generated:', response);
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Error generating reference number:', error);
+                    }
+                });
+            });
+
+        });
+
+        // calling post api for data posting
+        function resetTransactionForm() {
+            $('#organization').val('');
+            $('#project').val('');
+            $('#transactionDate').val('');
+            $('#referenceNumber').val('');
+            $('#description').val('');
+            $('#isActive').prop('checked', true);
+            $('#lineItemsBody').empty();
+            $('#totalDebit').text('$0.00');
+            $('#totalCredit').text('$0.00');
+            $('#balanceCheckBox').empty();
+        }
+
+        function showError(inputId, message) {
+            const $input = $('#' + inputId);
+
+            // Remove old error
+            $input.removeClass('error-input');
+            $input.next('.error-text').remove();
+
+            // Add red border and message
+            $input.addClass('error-input');
+            $input.after(`<p class="error-text">${message}</p>`);
+        }
+
+        function clearError(inputId) {
+            const $input = $('#' + inputId);
+            $input.removeClass('error-input');
+            $input.next('.error-text').remove();
+        }
+
+        $(document).on('click', '#postBtn', async function (e) {
+            e.preventDefault();
+
+            // Get anti-forgery token
+            const token = $('input[name="__RequestVerificationToken"]').val();
+
+            // 🟢 1. Collect Header (Master) Data
+            const OrganizationId = parseInt($('#organization').val()) || null;
+            const projectId = parseInt($('#project').val()) || null;
+            const transactionDate = $('#transactionDate').val();
+            const referenceNumber = $('#referenceNumber').val().trim();
+            const description = $('#description').val().trim();
+            const isActive = $('#isActive').is(':checked');
+            const createdBy = null;
+
+            // Validate required fields
+            // 🛑 Clear previous errors first
+            $('.error-text').remove();
+            $('.error-input').removeClass('error-input');
+
+            let hasError = false;
+
+            // Validate Organization
+            if (!OrganizationId) {
+                showError('organization', 'Please select an organization.');
+                hasError = true;
+            }
+
+            // Validate Project
+            if (!projectId) {
+                showError('project', 'Please select a project.');
+                hasError = true;
+            }
+
+            // Validate Transaction Date
+            if (!transactionDate) {
+                showError('transactionDate', 'Please select a transaction date.');
+                hasError = true;
+            }
+
+            // Validate Reference Number
+            if (!referenceNumber) {
+                showError('referenceNumber', 'Reference number is required.');
+                hasError = true;
+            }
+
+            // Stop API call if any errors found
+            if (hasError) return;
+
+            // 🟢 2. Collect Line Item Data
+            const details = [];
+
+            $('#lineItemsBody tr').each(function () {
+                const $row = $(this);
+                const accountId = parseInt($(this).find('.account-select').val()) || null;
+                const debit = parseFloat($(this).find('.debit-input').val()) || 0;
+                const credit = parseFloat($(this).find('.credit-input').val()) || 0;
+                let groupId = $row.attr('data-groupid');
+
+                // Skip completely empty rows
+                if (!accountId || (debit === 0 && credit === 0)) return;
+
+                // Push each row separately
+                details.push({
+                    GroupID: groupId,
+                    AccountID: accountId,
+                    Debit: debit,
+                    Credit: credit
+                });
+            });
+
+            // 🟢 3. Prepare JSON payload
+            const payload = {
+                OrganizationID: OrganizationId,
+                ProjectID: projectId,
+                TransactionDate: transactionDate,
+                Description: description,
+                ReferenceNumber: referenceNumber,
+                IsActive: isActive,
+                CreatedBy: createdBy,
+                Details: details
+            };
+
+            if (lineItems.length > 0 && details.length === 0) {
+                showResponseModal(false, "Please fill up line item before posting.");
+                return;
+            }
+
+            // 🟢 4. Send POST Request with anti-forgery token
+            try {
+                const response = await fetch('/Transaction/CreateAPI', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': token
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(errorText);
+                }
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showResponseModal(true, "Transaction posted successfully!", { redirectUrl: '/Transaction/Index' });
+                    resetTransactionForm();
+                } else {
+                    const errorMsg = result && result.message ? result.message : 'Failed to post transaction.';
+                    showResponseModal(false, "❌ Failed: " + errorMsg);
+                }
+
+            } catch (error) {
+                const errorMsg = error.message || 'Failed to post transaction.';
+                showResponseModal(false, "❌ Failed: " + errorMsg);
+            }
+        });
+
+
+
+        $(document).on('input change', '#organization, #project, #transactionDate, #referenceNumber', function () {
+            const id = $(this).attr('id');
+            clearError(id);
+        });
+
+        $(document).on('input change', '.debit-input, .credit-input', function () {
+            calculateTotals();
+        });
+    </script>
+}

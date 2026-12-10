@@ -1,0 +1,510 @@
+﻿@model ERP.Common.Models.Account
+@{
+    ViewData["Title"] = "Edit Account";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="max-w-4xl mx-auto p-6">
+    <div class="mb-6">
+        <h2 class="text-3xl font-bold text-gray-800 mb-6">Edit Account</h2>
+        <p class="text-gray-600 mt-2">Update an existing account to the system</p>
+    </div>
+    <div class="bg-white rounded-lg shadow-md p-6 [border:1px_solid_#0000001c]">
+
+        @using (Html.BeginForm("Edit", "Account", FormMethod.Post, new { @class = "grid grid-cols-1 md:grid-cols-2 gap-6", id = "accountEditForm", novalidate = "novalidate" }))
+        {
+            @Html.AntiForgeryToken()
+            @Html.HiddenFor(m => m.AccountID)
+
+            <!-- Account Name -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Account Name <span class="text-red-500">*</span></label>
+                @Html.TextBoxFor(m => m.AccountName,
+                    new
+                    {
+                        @class = "w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none",
+                        placeholder = "Enter account name",
+                        id = "AccountName"
+                    })
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="AccountName"></p>
+            </div>
+
+            <!-- Account Code -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Account Code</label>
+                @Html.TextBoxFor(m => m.AccountCode,
+                    new
+                    {
+                        @class = "w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100 cursor-not-allowed",
+                        placeholder = "Account code will auto-generate",
+                        @readonly = "readonly",
+                        id = "accountCodeInput"
+                    })
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="AccountCode"></p>
+            </div>
+
+            <!-- Organization -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Organization <span class="text-red-500">*</span></label>
+                <select id="ddlOrganization" name="CompanyId"
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    <option value="">-- Select Organization --</option>
+                </select>
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="CompanyId"></p>
+            </div>
+
+            <!-- Project -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Project <span class="text-red-500">*</span></label>
+                <select id="ddlProject" name="ProjectId"
+                        class="modern-select w-full border border-gray-300 rounded-lg bg-white"></select>
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="ProjectId"></p>
+            </div>
+
+            <!-- Account Type -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Account Type <span class="text-red-500">*</span></label>
+                <select id="account-type" name="AccountTypeID"
+                        class="modern-select w-full border border-gray-300 rounded-lg bg-white">
+                    <option value="">-- Select Account Type --</option>
+                </select>
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="AccountTypeID"></p>
+            </div>
+
+            <!-- Head -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Head <span class="text-red-500">*</span></label>
+                <select id="ddlHead" name="HeadID"
+                        class="modern-select w-full border border-gray-300 rounded-lg bg-white"></select>
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="HeadID"></p>
+            </div>
+
+            <!-- Description -->
+            <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                @Html.TextAreaFor(m => m.Description,
+                    new
+                    {
+                        @class = "w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none",
+                        rows = "3",
+                        placeholder = "Enter description",
+                        id = "Description"
+                    })
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="Description"></p>
+            </div>
+
+            <!-- Is Active -->
+            <div class="md:col-span-2 flex items-center mt-2">
+                @Html.CheckBoxFor(m => m.IsActive,
+                    new
+                    {
+                        @class = "w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-2 focus:ring-blue-500",
+                        id = "IsActive"
+                    })
+                <label for="IsActive" class="ml-3 text-sm font-medium text-gray-700 cursor-pointer">
+                    Is Active
+                </label>
+            </div>
+
+            <!-- Submit -->
+            <div class="md:col-span-2 flex gap-2 pt-4">
+                <button type="submit"
+                        class="bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Update
+                </button>
+                <a href="@Url.Action("List", "Account")"
+                   class="bg-gray-500 hover:bg-gray-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Cancel
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <style>
+        input, select, textarea {
+            max-width: 100% !important;
+        }
+
+        .select2-container--default .select2-selection--single {
+            height: 42px;
+            border: 1px solid #d1d5db !important;
+            border-radius: 0.5rem !important;
+            padding: 4px 8px;
+            display: flex;
+            align-items: center;
+        }
+
+        .select2-selection__rendered {
+            color: #374151 !important;
+            font-size: 0.95rem !important;
+        }
+
+        .select2-dropdown {
+            border-radius: 0.5rem;
+            border: 1px solid #d1d5db;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .select2-results__option {
+            padding: 8px 12px;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .select2-results__option--highlighted {
+            background-color: #eff6ff !important;
+            color: #1d4ed8 !important;
+        }
+    </style>
+
+    <script>
+        $(document).ready(function () {
+            // ====== Shift+Enter handle for Description ======
+            $('#Description').on('keydown', function (e) {
+                if (e.key === 'Enter' && e.shiftKey) {
+                    e.preventDefault();
+                    var textarea = $(this);
+                    var cursorPos = textarea[0].selectionStart;
+                    var text = textarea.val();
+
+                    var newText = text.substring(0, cursorPos) + '\n' + text.substring(cursorPos);
+                    textarea.val(newText);
+
+                    textarea[0].selectionStart = textarea[0].selectionEnd = cursorPos + 1;
+                }
+            });
+
+            // Remove new lines before form submit (after validation passes)
+            $('#accountEditForm').on('submit', function (e) {
+                var desc = $('#Description').val();
+                if (desc) {
+                    $('#Description').val(desc.replace(/\r?\n/g, ' '));
+                }
+            });
+            // ====== End Shift+Enter handle ======
+
+            let allOrganizations = [], allProjects = [], allAccountTypes = [], allHeads = [];
+            let isUpdatingType = false;
+            let isUpdatingHead = false;
+
+            // Load current account data
+            const currentAccount = {
+                accountId: '@Model.AccountID',
+                accountName: '@Html.Raw(Model.AccountName)',
+                accountCode: '@Model.AccountCode',
+                companyId: '@Model.CompanyId',
+                projectId: '@Model.ProjectId',
+                typeName: '@Html.Raw(Model.TypeName)',
+                headID: '@Model.HeadID',
+                description: '@Html.Raw(Model.Description)',
+                isActive: '@Model.IsActive' === 'True'
+            };
+
+            Promise.all([
+                $.getJSON('/Account/GetAllOrganizations'),
+                $.getJSON('/Account/GetAllProjects'),
+                $.getJSON('/Account/GetAllType'),
+                $.getJSON('/Account/GetHeads')
+            ]).then(function ([orgRes, projectRes, typeRes, headRes]) {
+                allOrganizations = orgRes.data || orgRes.Data || orgRes;
+                allProjects = projectRes.data || projectRes.Data || projectRes;
+                allAccountTypes = typeRes.data || typeRes.Data || typeRes;
+                allHeads = headRes.data || headRes.Data || headRes;
+
+                // Populate dropdowns
+                populateDropdown($('#ddlOrganization'), allOrganizations);
+                populateDropdown($('#ddlProject'), allProjects);
+                populateAccountTypeDropdown(); // Special function for account type
+                populateDropdown($('#ddlHead'), allHeads);
+
+                // Initialize Select2 AFTER populating all dropdowns
+                initializeSelect2();
+
+                // Set initial values after dropdowns are populated and Select2 initialized
+                setTimeout(() => {
+                    setInitialValues();
+                    setupEventHandlers();
+                }, 200);
+
+            }).catch(function (error) {
+                console.error('Error loading dropdown data:', error);
+            });
+
+            function initializeSelect2() {
+                $('.modern-select').select2({
+                    placeholder: 'Search...',
+                    allowClear: true,
+                    width: '100%'
+                });
+            }
+
+            function populateDropdown($select, data) {
+                $select.empty().append('<option value="">-- Select --</option>');
+
+                if (!Array.isArray(data)) {
+                    return;
+                }
+
+                data.forEach(item => {
+                    const id = item.ID || item.Id || item.id ||
+                        item.ProjectID || item.projectID || item.ProjectId ||
+                        item.OrganizationID || item.organizationID ||
+                        item.HeadID || item.headID ||
+                        item.AccountTypeID || item.accountTypeID;
+
+                    const name = item.Name || item.name ||
+                        item.ProjectName || item.projectName ||
+                        item.OrganizationName || item.organizationName ||
+                        item.HeadName || item.headName ||
+                        item.AccountTypeName || item.accountTypeName ||
+                        item.TypeName || item.typeName;
+
+                    if (id && name) {
+                        $select.append(`<option value="${id}">${name}</option>`);
+                    }
+                });
+
+                if ($select.hasClass('select2-hidden-accessible')) {
+                    $select.trigger('change.select2');
+                }
+            }
+
+            function populateAccountTypeDropdown() {
+                const $select = $('#account-type');
+                $select.empty().append('<option value="">-- Select Account Type --</option>');
+
+                if (!Array.isArray(allAccountTypes) || allAccountTypes.length === 0) {
+                    return;
+                }
+
+                allAccountTypes.forEach(item => {
+                    const id = item.ID || item.Id || item.id ||
+                        item.AccountTypeID || item.accountTypeID;
+
+                    const name = item.Name || item.name ||
+                        item.AccountTypeName || item.accountTypeName ||
+                        item.TypeName || item.typeName;
+
+                    if (id && name) {
+                        $select.append(`<option value="${id}">${name}</option>`);
+                    }
+                });
+
+                if (currentAccount.typeName && currentAccount.typeName !== '') {
+                    selectAccountTypeByName(currentAccount.typeName);
+                }
+
+                if ($select.hasClass('select2-hidden-accessible')) {
+                    $select.trigger('change.select2');
+                }
+            }
+
+            function selectAccountTypeByName(typeName) {
+                const $select = $('#account-type');
+                const matchingType = allAccountTypes.find(type => {
+                    const itemTypeName = type.TypeName || type.typeName || type.Name || type.name;
+                    return itemTypeName === typeName;
+                });
+
+                if (matchingType) {
+                    const typeId = matchingType.ID || matchingType.Id || matchingType.id ||
+                                 matchingType.AccountTypeID || matchingType.accountTypeID;
+                    $select.val(typeId);
+
+                    if ($select.hasClass('select2-hidden-accessible')) {
+                        $select.trigger('change.select2');
+                    }
+                }
+            }
+
+            function setInitialValues() {
+                if (currentAccount.companyId) {
+                    $('#ddlOrganization').val(currentAccount.companyId).trigger('change.select2');
+                }
+
+                if (currentAccount.projectId) {
+                    $('#ddlProject').val(currentAccount.projectId).trigger('change.select2');
+                }
+
+                if (currentAccount.headID) {
+                    $('#ddlHead').val(currentAccount.headID).trigger('change.select2');
+                }
+
+                $('#IsActive').prop('checked', currentAccount.isActive);
+
+                setTimeout(() => {
+                    if (currentAccount.typeName && currentAccount.typeName !== '') {
+                        selectAccountTypeByName(currentAccount.typeName);
+                    }
+                }, 300);
+            }
+
+            function setupEventHandlers() {
+                $('#ddlOrganization').on('change', function () {
+                    clearError('CompanyId');
+                    const orgID = $(this).val();
+                    if (orgID) {
+                        const filteredProjects = allProjects.filter(p =>
+                            p.OrganizationID == orgID || p.organizationID == orgID
+                        );
+
+                        populateDropdown($('#ddlProject'), filteredProjects);
+                        $('#ddlProject').trigger('change.select2');
+
+                        if (filteredProjects.length === 1) {
+                            const singleProject = filteredProjects[0];
+                            const projectID = singleProject.ProjectID || singleProject.projectID || singleProject.ID || singleProject.id;
+
+                            setTimeout(() => {
+                                $('#ddlProject').val(projectID).trigger('change.select2');
+                            }, 0);
+                        }
+                    } else {
+                        populateDropdown($('#ddlProject'), allProjects);
+                        $('#ddlProject').trigger('change.select2');
+                    }
+                });
+
+                $('#ddlProject').on('change', function () {
+                    clearError('ProjectId');
+                    const projectID = $(this).val();
+                    const selectedProject = allProjects.find(p =>
+                        p.ProjectID == projectID || p.projectID == projectID || p.ID == projectID || p.id == projectID
+                    );
+
+                    if (selectedProject) {
+                        const orgID = selectedProject.OrganizationID || selectedProject.organizationID;
+                        if (orgID) {
+                            setTimeout(() => {
+                                $('#ddlOrganization').val(orgID).trigger('change.select2');
+                            }, 0);
+                        }
+                    }
+                });
+
+                $('#account-type').on('change', function () {
+                    if (isUpdatingType) return;
+                    clearError('AccountTypeID');
+
+                    const typeID = $(this).val();
+                    if (typeID) {
+                        const filteredHeads = allHeads.filter(h =>
+                            h.AccountTypeID == typeID || h.accountTypeID == typeID
+                        );
+
+                        populateDropdown($('#ddlHead'), filteredHeads);
+                        $('#ddlHead').trigger('change.select2');
+
+                        if (filteredHeads.length === 1) {
+                            const singleHead = filteredHeads[0];
+                            const headID = singleHead.HeadID || singleHead.headID || singleHead.ID || singleHead.id;
+
+                            setTimeout(() => {
+                                isUpdatingHead = true;
+                                $('#ddlHead').val(headID).trigger('change.select2');
+                                isUpdatingHead = false;
+                            }, 0);
+                        }
+                    } else {
+                        populateDropdown($('#ddlHead'), allHeads);
+                        $('#ddlHead').trigger('change.select2');
+                    }
+                });
+
+                $('#ddlHead').on('change', function () {
+                    if (isUpdatingHead) return;
+                    clearError('HeadID');
+
+                    const headID = $(this).val();
+                    const selectedHead = allHeads.find(h =>
+                        h.HeadID == headID || h.headID == headID || h.ID == headID || h.id == headID
+                    );
+
+                    if (selectedHead) {
+                        const typeID = selectedHead.AccountTypeID || selectedHead.accountTypeID;
+                        if (typeID) {
+                            setTimeout(() => {
+                                isUpdatingType = true;
+                                $('#account-type').val(typeID).trigger('change.select2');
+                                isUpdatingType = false;
+                            }, 0);
+                        }
+                    }
+                });
+
+                $('#AccountName').on('input change', function () {
+                    clearError('AccountName');
+                });
+
+                $('#Description').on('input change', function () {
+                    clearError('Description');
+                });
+            }
+
+            // ====== Validation Helpers ======
+            function setError(fieldName, message) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text(message).removeClass('hidden');
+            }
+
+            function clearError(fieldName) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text('').addClass('hidden');
+            }
+
+            function validateForm() {
+                let isValid = true;
+
+                // Clear all first
+                ['AccountName', 'CompanyId', 'ProjectId', 'AccountTypeID', 'HeadID'].forEach(clearError);
+
+                const accountName = $('#AccountName').val();
+                if (!accountName || !accountName.trim()) {
+                    setError('AccountName', 'Account Name is required.');
+                    isValid = false;
+                }
+
+                const companyId = $('#ddlOrganization').val();
+                if (!companyId) {
+                    setError('CompanyId', 'Organization is required.');
+                    isValid = false;
+                }
+
+                const projectId = $('#ddlProject').val();
+                if (!projectId) {
+                    setError('ProjectId', 'Project is required.');
+                    isValid = false;
+                }
+
+                const accountTypeId = $('#account-type').val();
+                if (!accountTypeId) {
+                    setError('AccountTypeID', 'Account Type is required.');
+                    isValid = false;
+                }
+
+                const headId = $('#ddlHead').val();
+                if (!headId) {
+                    setError('HeadID', 'Head is required.');
+                    isValid = false;
+                }
+
+                return isValid;
+            }
+
+            // Form submit validation
+            $('#accountEditForm').on('submit', function (e) {
+                if (!validateForm()) {
+                    e.preventDefault();
+                    return false;
+                }
+            });
+        });
+    </script>
+}

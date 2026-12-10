@@ -1,0 +1,107 @@
+﻿@model IEnumerable<ERP.Common.Models.EmployeeLoan>
+@{
+    ViewBag.Title = "Employee Loans";
+    int employeeId = ViewBag.EmployeeId;
+}
+
+<div class="py-6">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Employee Loans & Advances</h1>
+            <p class="text-sm text-gray-500 mt-1">Manage employee loans and salary advances</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="@Url.Action("CreateLoan", new { employeeId = employeeId })" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center gap-2">
+                <i class="fa-solid fa-plus"></i>
+                <span>New Loan</span>
+            </a>
+            <a href="#" class="text-gray-600 hover:text-gray-800">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Back
+            </a>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-gray-50">
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Principal</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Installment</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Balance</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Start Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var loan in Model)
+                        {
+                            <tr class="hover:bg-gray-50 transition">
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 py-1 text-xs font-medium rounded-full @(loan.Type == "Loan" ? "bg-blue-100 text-blue-700" : "bg-yellow-100 text-yellow-700")">
+                                        @loan.Type
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">@loan.PrincipalAmount.ToString("N2")</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-500">@loan.MonthlyInstallment.ToString("N2")</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-medium @(loan.RemainingBalance > 0 ? "text-red-600" : "text-green-600")">
+                                    @loan.RemainingBalance.ToString("N2")
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">@loan.StartDate.ToString("dd MMM yyyy")</td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 py-1 text-xs font-medium rounded-full @(loan.Status == "Active" ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-700")">
+                                        @loan.Status
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
+                                    <a href="@Url.Action("EditLoan", new { id = loan.LoanId })" class="text-blue-600 hover:text-blue-800 mr-3">
+                                        <i class="fa-solid fa-pen"></i>
+                                    </a>
+                                    <a href="#" class="text-red-600 hover:text-red-800" onclick="deleteLoan(@loan.LoanId)">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="px-6 py-12 text-center text-gray-500">
+                                <i class="fa-solid fa-coins text-3xl text-gray-300 mb-2 block"></i>
+                                No loans or advances found for this employee.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function deleteLoan(id) {
+        if (confirm('Are you sure you want to delete this loan?')) {
+            $.ajax({
+                url: '@Url.Action("DeleteLoan")',
+                type: 'POST',
+                data: { id: id },
+                success: function(response) {
+                    if (response.Success) {
+                        showNotification(response.Message, 'success');
+                        location.reload();
+                    } else {
+                        showNotification(response.Message, 'error');
+                    }
+                },
+                error: function() {
+                    showNotification('Error deleting loan.', 'error');
+                }
+            });
+        }
+    }
+</script>

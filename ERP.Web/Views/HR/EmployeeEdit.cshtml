@@ -1,0 +1,617 @@
+﻿@{
+    ViewBag.Title = "Edit Employee";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="max-w-4xl mx-auto p-6">
+    <div class="mb-6">
+        <h2 class="text-3xl font-bold text-gray-800 mb-2">Edit Employee</h2>
+        <p class="text-gray-600">Update employee information</p>
+        <span id="employeeIdBadge" class="inline-block mt-2 text-sm bg-green-100 text-green-800 px-3 py-1 rounded-full font-medium hidden"></span>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md p-6 [border:1px_solid_#0000001c]">
+
+        <!-- Loading State -->
+        <div id="loadingState" class="text-center py-12">
+            <svg class="animate-spin h-10 w-10 text-green-500 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="mt-4 text-gray-600">Loading employee data...</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="errorState" class="hidden text-center py-12">
+            <svg class="h-12 w-12 text-red-500 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <h3 class="mt-4 text-lg font-medium text-gray-900">Failed to load employee</h3>
+            <p id="errorMessage" class="mt-2 text-gray-600"></p>
+            <a href="/HR/EmployeeList" class="mt-4 inline-block bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-md transition font-semibold">
+                Back to List
+            </a>
+        </div>
+
+        <!-- Form -->
+        <form id="employeeForm" class="hidden space-y-6" enctype="multipart/form-data" novalidate="novalidate">
+            <input type="hidden" id="employeeId" />
+
+            <!-- Basic Information Section -->
+            <div>
+                <h3 class="text-lg font-semibold text-gray-800 mb-4 border-b pb-2">Employee Basic Information</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                    <!-- Employee Code -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Employee Code</label>
+                        <input id="employeeCode" type="text" readonly
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed outline-none" />
+                    </div>
+
+                    <!-- First Name -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            First Name <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="firstName"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                        <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="firstName"></p>
+                    </div>
+
+                    <!-- Last Name -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Last Name <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="lastName"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                        <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="lastName"></p>
+                    </div>
+
+                    <!-- Gender -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Gender <span class="text-red-500">*</span>
+                        </label>
+                        <select id="gender"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150">
+                            <option value="">-- Select Gender --</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="gender"></p>
+                    </div>
+
+                    <!-- Date of Birth -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Date of Birth</label>
+                        <input type="date" id="dateOfBirth"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    </div>
+
+                    <!-- Email -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                        <input type="email" id="email"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    </div>
+
+                    <!-- Phone -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Phone</label>
+                        <input type="text" id="phone"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    </div>
+
+                    <!-- Hire Date -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Hire Date</label>
+                        <input type="date" id="hireDate"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    </div>
+
+                    <!-- Supervisor -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Supervisor</label>
+                        <select id="supervisorId"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150">
+                            <option value="">-- Select Supervisor --</option>
+                        </select>
+                    </div>
+
+                    <!-- Department -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Department <span class="text-red-500">*</span>
+                        </label>
+                        <select id="departmentId"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150">
+                            <option value="">-- Loading... --</option>
+                        </select>
+                        <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="departmentId"></p>
+                    </div>
+
+                    <!-- Designation -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Designation <span class="text-red-500">*</span>
+                        </label>
+                        <select id="designationId"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150">
+                            <option value="">-- Select Department first --</option>
+                        </select>
+                        <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="designationId"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Location Information Section -->
+            <div class="border-t pt-6 mt-2">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4 border-b pb-2">Location Information</h3>
+
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Select Existing Location
+                    </label>
+                    <select id="locationId"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150">
+                        <option value="0">-- Create New Location --</option>
+                    </select>
+                </div>
+
+                <div id="newLocationFields" class="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                    <div class="md:col-span-2">
+                        <p class="text-sm text-gray-600 mb-2">
+                            ℹ️ Select an existing location above, or edit these fields to create a new location.
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Location Name <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="locationName"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                        <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="locationName"></p>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">City</label>
+                        <input type="text" id="city"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Address</label>
+                        <input type="text" id="address"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Country</label>
+                        <input type="text" id="country"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Documents Section -->
+            <div class="border-t pt-6 mt-2">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4 border-b pb-2">Existing Documents</h3>
+                <div id="existingDocuments" class="space-y-2 mb-4">
+                    <p class="text-sm text-gray-500">Loading documents...</p>
+                </div>
+
+                <h4 class="text-md font-semibold text-gray-800 mb-4 mt-6">Add New Documents</h4>
+                <div class="grid grid-cols-1 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Document Name</label>
+                        <input type="text" id="documentName" placeholder="e.g. Contract, Certificate"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Upload New Files</label>
+                        <input type="file" id="documentFile" multiple
+                               class="w-full text-gray-700 bg-white border border-gray-300 rounded-lg file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100 cursor-pointer">
+                        <p class="text-xs text-gray-500 mt-1">⚠️ Uploading new files will replace existing documents</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Status & Submit -->
+            <div class="flex items-center gap-3 pt-4 border-t border-gray-200 mt-6">
+                <input id="isActive" type="checkbox"
+                       class="w-4 h-4 text-green-600 border-gray-300 rounded focus:ring-2 focus:ring-green-500">
+                <label for="isActive" class="text-sm font-medium text-gray-700 select-none cursor-pointer">
+                    Active Employee
+                </label>
+            </div>
+
+            <div class="flex gap-2 pt-4">
+                <button type="submit" id="saveBtn"
+                        class="bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-2 rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    Update
+                </button>
+                <a href="~/HR/EmployeeList"
+                   class="bg-gray-500 hover:bg-gray-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const employeeId = '@ViewBag.EmployeeID' || new URLSearchParams(window.location.search).get('id');
+            let allDesignations = [];
+
+            // ====== Validation Helpers ======
+            function setError(fieldId, message) {
+                const $msg = $(`[data-valmsg-for="${fieldId}"]`);
+                $msg.text(message).removeClass('hidden');
+            }
+
+            function clearError(fieldId) {
+                const $msg = $(`[data-valmsg-for="${fieldId}"]`);
+                $msg.text('').addClass('hidden');
+            }
+
+            $('#firstName, #lastName, #gender, #departmentId, #designationId, #locationName').on('input change', function () {
+                clearError($(this).attr('id'));
+            });
+
+            // ====== Data Loaders ======
+            async function loadDepartments() {
+                try {
+                    const response = await fetch('/HR/GetDepartments');
+                    const data = await response.json();
+                    const departments = Array.isArray(data) ? data : (data.data || []);
+
+                    const select = $('#departmentId');
+                    select.empty().append('<option value="">-- Select Department --</option>');
+                    departments.filter(d => d.IsActive).forEach(dept => {
+                        select.append($('<option>', { value: dept.DepartmentID, text: dept.DepartmentName }));
+                    });
+                } catch (error) {
+                    console.error('Error loading departments:', error);
+                }
+            }
+
+            async function loadAllDesignations() {
+                try {
+                    const response = await fetch('/HR/GetDesignations');
+                    const data = await response.json();
+                    allDesignations = Array.isArray(data) ? data : (data.data || []);
+                } catch (error) {
+                    console.error('Error loading designations:', error);
+                }
+            }
+
+            function populateDesignations(departmentId, selectedDesignationId) {
+                const select = $('#designationId');
+                const filtered = departmentId
+                    ? allDesignations.filter(d => d.DepartmentID == departmentId && d.IsActive)
+                    : allDesignations.filter(d => d.IsActive);
+
+                select.empty().append('<option value="">-- Select Designation --</option>');
+                if (filtered.length === 0) {
+                    select.append('<option value="">No designations for this department</option>');
+                    return;
+                }
+                filtered.forEach(desig => {
+                    const isSelected = selectedDesignationId && desig.DesignationID == selectedDesignationId;
+                    select.append($('<option>', {
+                        value: desig.DesignationID,
+                        text: desig.DesignationName,
+                        selected: isSelected
+                    }));
+                });
+            }
+
+            async function loadLocations(selectedLocationId) {
+                try {
+                    const response = await fetch('/HR/GetLocations');
+                    const data = await response.json();
+                    const locations = Array.isArray(data) ? data : (data.data || []);
+
+                    const select = $('#locationId');
+                    select.empty().append('<option value="0">-- Create New Location --</option>');
+
+                    locations.forEach(loc => {
+                        const isSelected = selectedLocationId && loc.LocationID == selectedLocationId;
+                        const option = $('<option>', {
+                            value: loc.LocationID,
+                            text: loc.LocationName + (loc.City ? ` (${loc.City})` : ''),
+                            selected: isSelected
+                        });
+                        option.attr('data-locationName', loc.LocationName || '');
+                        option.attr('data-address', loc.Address || '');
+                        option.attr('data-city', loc.City || '');
+                        option.attr('data-country', loc.Country || '');
+                        select.append(option);
+                    });
+                } catch (error) {
+                    console.error('Error loading locations:', error);
+                }
+            }
+
+            async function loadEmployeesForSupervisor(selectedSupervisorId, currentEmployeeId) {
+                try {
+                    const response = await fetch('/HR/GetEmployees');
+                    const data = await response.json();
+                    const employees = Array.isArray(data) ? data : (data.data || []);
+
+                    const select = $('#supervisorId');
+                    select.empty().append('<option value="">-- Select Supervisor --</option>');
+                    employees
+                        .filter(e => e.IsActive && e.EmployeeID !== currentEmployeeId)
+                        .forEach(emp => {
+                            const isSelected = selectedSupervisorId && emp.EmployeeID == selectedSupervisorId;
+                            select.append($('<option>', {
+                                value: emp.EmployeeID,
+                                text: `${emp.FirstName} ${emp.LastName}`,
+                                selected: isSelected
+                            }));
+                        });
+                } catch (error) {
+                    console.error('Error loading employees:', error);
+                }
+            }
+
+            function formatDateForInput(dateValue) {
+                if (!dateValue) return '';
+                if (typeof dateValue === 'string' && dateValue.indexOf('/Date(') === 0) {
+                    const match = dateValue.match(/\/Date\((-?\d+)/);
+                    if (match && match[1]) {
+                        const timestamp = parseInt(match[1], 10);
+                        if (isNaN(timestamp) || timestamp <= 0) return '';
+                        const date = new Date(timestamp);
+                        if (isNaN(date.getTime())) return '';
+                        return formatDateObject(date);
+                    }
+                    return '';
+                }
+                if (typeof dateValue === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+                    if (dateValue === '0001-01-01') return '';
+                    return dateValue;
+                }
+                const date = new Date(dateValue);
+                if (isNaN(date.getTime()) || date.getFullYear() <= 1900) return '';
+                return formatDateObject(date);
+            }
+
+            function formatDateObject(date) {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            }
+
+            // ====== Render Documents ======
+            function renderExistingDocuments(docs) {
+                const container = $('#existingDocuments');
+                if (!docs || docs.length === 0) {
+                    container.html('<p class="text-sm text-gray-500 italic">No documents uploaded</p>');
+                    return;
+                }
+
+                let html = '';
+                docs.forEach(doc => {
+                    html += `
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                <div>
+                                    <span class="text-gray-900 font-medium text-sm">${doc.DocumentName || 'Document'}</span>
+                                    <span class="text-gray-500 text-xs block">${doc.FilePath || ''}</span>
+                                </div>
+                            </div>
+                            ${doc.FilePath ? `
+                            <a href="${doc.FilePath}" target="_blank" class="text-green-600 hover:text-green-800 text-xs font-medium">
+                                View
+                            </a>` : ''}
+                        </div>
+                    `;
+                });
+                container.html(html);
+            }
+
+            // ====== Load Employee Data ======
+            async function loadEmployee() {
+                try {
+                    const response = await fetch(`/HR/GetEmployee?id=${employeeId}`);
+                    const data = await response.json();
+
+                    if (!data.success || !data.data) {
+                        throw new Error(data.message || 'Employee not found');
+                    }
+
+                    const emp = data.data;
+
+                    $('#employeeId').val(emp.EmployeeID);
+                    $('#employeeCode').val(emp.EmployeeCode || '');
+                    $('#firstName').val(emp.FirstName || '');
+                    $('#lastName').val(emp.LastName || '');
+                    $('#gender').val(emp.Gender || '');
+                    $('#dateOfBirth').val(formatDateForInput(emp.DateOfBirth));
+                    $('#email').val(emp.Email || '');
+                    $('#phone').val(emp.Phone || '');
+                    $('#hireDate').val(formatDateForInput(emp.HireDate));
+                    $('#isActive').prop('checked', emp.IsActive === true);
+
+                    $('#employeeIdBadge').text(`#${emp.EmployeeID} - ${emp.EmployeeCode || ''}`).removeClass('hidden');
+
+                    await loadDepartments();
+                    await loadAllDesignations();
+                    await loadLocations(emp.LocationID);
+
+                    $('#departmentId').val(emp.DepartmentID || '');
+                    populateDesignations(emp.DepartmentID, emp.DesignationID);
+                    await loadEmployeesForSupervisor(emp.SupervisorID, emp.EmployeeID);
+
+                    if (emp.LocationID && emp.LocationID > 0) {
+                        const locationSelect = document.getElementById('locationId');
+                        const selectedOption = locationSelect.options[locationSelect.selectedIndex];
+                        if (selectedOption) {
+                            $('#locationName').val(selectedOption.dataset.locationName || emp.LocationName || '');
+                            $('#address').val(selectedOption.dataset.address || emp.Address || '');
+                            $('#city').val(selectedOption.dataset.city || emp.City || '');
+                            $('#country').val(selectedOption.dataset.country || emp.Country || '');
+
+                            $('#locationName, #address, #city, #country').prop('readonly', true).addClass('bg-gray-100');
+                        }
+                    }
+
+                    renderExistingDocuments(emp.Documents || []);
+
+                    $('#loadingState').addClass('hidden');
+                    $('#errorState').addClass('hidden');
+                    $('#employeeForm').removeClass('hidden');
+
+                } catch (error) {
+                    console.error('Error loading employee:', error);
+                    $('#loadingState').addClass('hidden');
+                    $('#errorState').removeClass('hidden');
+                    $('#errorMessage').text(error.message);
+                }
+            }
+
+            // ====== Event Listeners ======
+            $('#departmentId').on('change', function () {
+                populateDesignations($(this).val(), null);
+            });
+
+            $('#locationId').on('change', function () {
+                const selectedOption = this.options[this.selectedIndex];
+                const locationId = parseInt($(this).val());
+
+                if (locationId > 0) {
+                    $('#locationName').val(selectedOption.dataset.locationName || '');
+                    $('#address').val(selectedOption.dataset.address || '');
+                    $('#city').val(selectedOption.dataset.city || '');
+                    $('#country').val(selectedOption.dataset.country || '');
+
+                    $('#locationName, #address, #city, #country').prop('readonly', true).addClass('bg-gray-100');
+                } else {
+                    $('#locationName, #address, #city, #country').val('').prop('readonly', false).removeClass('bg-gray-100');
+                }
+            });
+
+            // ====== Form Submit ======
+            $('#employeeForm').on('submit', async function (e) {
+                e.preventDefault();
+
+                let isValid = true;
+                ['firstName', 'lastName', 'gender', 'departmentId', 'designationId', 'locationName'].forEach(clearError);
+
+                if (!$('#firstName').val().trim()) { setError('firstName', 'First Name is required.'); isValid = false; }
+                if (!$('#lastName').val().trim()) { setError('lastName', 'Last Name is required.'); isValid = false; }
+                if (!$('#gender').val()) { setError('gender', 'Gender is required.'); isValid = false; }
+                if (!$('#departmentId').val()) { setError('departmentId', 'Department is required.'); isValid = false; }
+                if (!$('#designationId').val()) { setError('designationId', 'Designation is required.'); isValid = false; }
+
+                const locationId = $('#locationId').val() || '0';
+                const locationName = $('#locationName').val().trim();
+
+                if (parseInt(locationId) === 0 && !locationName) {
+                    setError('locationName', 'Please enter a new location name or select an existing one.');
+                    isValid = false;
+                }
+
+                if (!isValid) {
+                    return false;
+                }
+
+                const saveBtn = $('#saveBtn');
+                const originalText = saveBtn.html();
+                saveBtn.html('Updating...').prop('disabled', true);
+
+                const formData = new FormData();
+                formData.append('EmployeeID', $('#employeeId').val());
+                formData.append('EmployeeCode', $('#employeeCode').val());
+                formData.append('FirstName', $('#firstName').val().trim());
+                formData.append('LastName', $('#lastName').val().trim());
+                formData.append('Gender', $('#gender').val());
+                formData.append('DateOfBirth', $('#dateOfBirth').val() || '');
+                formData.append('Email', $('#email').val().trim());
+                formData.append('Phone', $('#phone').val().trim());
+                formData.append('HireDate', $('#hireDate').val() || '');
+                formData.append('DepartmentID', $('#departmentId').val());
+                formData.append('DesignationID', $('#designationId').val());
+                formData.append('SupervisorID', $('#supervisorId').val() || '');
+                formData.append('IsActive', $('#isActive').is(':checked'));
+                formData.append('LocationID', locationId);
+                formData.append('LocationName', locationName);
+                formData.append('Address', $('#address').val().trim());
+                formData.append('City', $('#city').val().trim());
+                formData.append('Country', $('#country').val().trim());
+
+                const docFile = document.getElementById('documentFile');
+                if (docFile.files.length > 0) {
+                    for (let i = 0; i < docFile.files.length; i++) {
+                        formData.append('DocumentFiles', docFile.files[i]);
+                    }
+                }
+
+                try {
+                    const response = await fetch('/HR/UpdateEmployee', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+                    if (data.success) {
+                        showToast('Employee updated successfully!', 'success');
+                        setTimeout(() => window.location.href = '/HR/EmployeeList', 1500);
+                    } else {
+                        showToast(data.message || 'Failed to update employee', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    showToast('An error occurred', 'error');
+                } finally {
+                    saveBtn.html(originalText).prop('disabled', false);
+                }
+            });
+
+            // Init
+            if (!employeeId) {
+                $('#loadingState').addClass('hidden');
+                $('#errorState').removeClass('hidden');
+                $('#errorMessage').text('No employee ID provided');
+            } else {
+                loadEmployee();
+            }
+        });
+
+        // Toast Notification Function
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `fixed top-4 right-4 px-6 py-3 rounded-md shadow-lg text-white font-medium z-50 transform transition-all duration-300 ${
+                type === 'success' ? 'bg-green-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600'
+            }`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => toast.classList.add('translate-x-0'), 10);
+            setTimeout(() => {
+                toast.classList.remove('translate-x-0');
+                toast.classList.add('translate-x-full');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+}
+
+<style>
+    input, select, textarea {
+        max-width: 100% !important;
+    }
+</style>

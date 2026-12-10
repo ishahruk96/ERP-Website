@@ -1,0 +1,200 @@
+﻿@{
+    ViewBag.Title = "Create Loan / Advance";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    int employeeId = ViewBag.EmployeeId ?? 0;
+    var employees = ViewBag.Employees as IEnumerable<ERP.Common.Models.Employee>;
+}
+
+<div class="max-w-3xl mx-auto p-6">
+    <div class="mb-6 flex items-center justify-between">
+        <div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">Create Loan / Advance</h2>
+            <p class="text-gray-600">Add a new loan or salary advance</p>
+        </div>
+        <a href="@Url.Action("EmployeeLoans", new { employeeId = employeeId })" class="bg-gray-500 hover:bg-gray-600 text-white font-semibold px-4 py-2 rounded-md transition flex items-center gap-2">
+            <i class="fa-solid fa-arrow-left"></i> Back
+        </a>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md p-6 [border:1px_solid_#0000001c]">
+        <form method="post" action="@Url.Action("CreateLoan")" id="loanForm" class="space-y-6" novalidate="novalidate">
+            @Html.AntiForgeryToken()
+
+            <!-- Info Alert -->
+            <div class="bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm rounded-lg p-4">
+                The request is saved as <strong>Pending</strong>. It is deducted from payroll only after a Payroll Approver approves it.
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Employee -->
+                <div>
+                    <label for="EmployeeId" class="block text-sm font-medium text-gray-700 mb-2">
+                        Employee <span class="text-red-500">*</span>
+                    </label>
+                    <select name="EmployeeId" id="EmployeeId" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150">
+                        <option value="">-- Select Employee --</option>
+                        @if (employees != null)
+                        {
+                            foreach (var e in employees)
+                            {
+                                <option value="@e.EmployeeID" @(e.EmployeeID == employeeId ? "selected" : "")>
+                                    @e.EmployeeCode - @e.FirstName @e.LastName
+                                </option>
+                            }
+                        }
+                    </select>
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="EmployeeId"></p>
+                </div>
+
+                <!-- Type -->
+                <div>
+                    <label for="Type" class="block text-sm font-medium text-gray-700 mb-2">
+                        Type <span class="text-red-500">*</span>
+                    </label>
+                    <select name="Type" id="Type" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150">
+                        <option value="Loan">Loan</option>
+                        <option value="Advance">Salary Advance</option>
+                    </select>
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="Type"></p>
+                </div>
+
+                <!-- Principal Amount -->
+                <div>
+                    <label for="PrincipalAmount" class="block text-sm font-medium text-gray-700 mb-2">
+                        Principal Amount <span class="text-red-500">*</span>
+                    </label>
+                    <input type="number" name="PrincipalAmount" id="PrincipalAmount" step="0.01" min="0.01" placeholder="0.00"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="PrincipalAmount"></p>
+                </div>
+
+                <!-- Monthly Installment -->
+                <div>
+                    <label for="MonthlyInstallment" class="block text-sm font-medium text-gray-700 mb-2">
+                        Monthly Installment <span class="text-red-500">*</span>
+                    </label>
+                    <input type="number" name="MonthlyInstallment" id="MonthlyInstallment" step="0.01" min="0" placeholder="0.00"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    <p class="text-xs text-gray-400 mt-1">Amount to deduct from salary each month</p>
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="MonthlyInstallment"></p>
+                </div>
+
+                <!-- Start Date -->
+                <div>
+                    <label for="StartDate" class="block text-sm font-medium text-gray-700 mb-2">
+                        First Deduction (Start Date) <span class="text-red-500">*</span>
+                    </label>
+                    <input type="date" name="StartDate" id="StartDate" value="@DateTime.Now.ToString("yyyy-MM-dd")"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="StartDate"></p>
+                </div>
+
+                <!-- End Date -->
+                <div>
+                    <label for="EndDate" class="block text-sm font-medium text-gray-700 mb-2">End Date</label>
+                    <input type="date" name="EndDate" id="EndDate"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    <p class="text-xs text-gray-400 mt-1">Optional - leave empty for indefinite</p>
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="EndDate"></p>
+                </div>
+
+                <!-- Interest Rate -->
+                <div class="md:col-span-2">
+                    <label for="InterestRate" class="block text-sm font-medium text-gray-700 mb-2">Interest Rate (%)</label>
+                    <input type="number" name="InterestRate" id="InterestRate" step="0.01" min="0" value="0" placeholder="0"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="InterestRate"></p>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex gap-2 pt-4 border-t border-gray-200 mt-6">
+                <button type="submit" id="saveBtn" class="bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-2 rounded-md transition flex items-center gap-2">
+                    <i class="fa-solid fa-save"></i> Create
+                </button>
+                <a href="@Url.Action("EmployeeLoans", new { employeeId = employeeId })" class="bg-gray-500 hover:bg-gray-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // ====== Validation Helpers ======
+            function setError(fieldName, message) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text(message).removeClass('hidden');
+            }
+
+            function clearError(fieldName) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text('').addClass('hidden');
+            }
+
+            // Clear errors on input/change
+            $('#EmployeeId, #Type, #PrincipalAmount, #MonthlyInstallment, #StartDate, #EndDate, #InterestRate').on('input change', function () {
+                clearError($(this).attr('name'));
+            });
+
+            // ====== Form Submit ======
+            $('#loanForm').on('submit', function (e) {
+                let isValid = true;
+                ['EmployeeId', 'Type', 'PrincipalAmount', 'MonthlyInstallment', 'StartDate'].forEach(clearError);
+
+                // Validation
+                if (!$('#EmployeeId').val()) {
+                    setError('EmployeeId', 'Employee is required.');
+                    isValid = false;
+                }
+
+                if (!$('#Type').val()) {
+                    setError('Type', 'Type is required.');
+                    isValid = false;
+                }
+
+                const principal = parseFloat($('#PrincipalAmount').val());
+                if (isNaN(principal) || principal <= 0) {
+                    setError('PrincipalAmount', 'Principal Amount must be greater than 0.');
+                    isValid = false;
+                }
+
+                const installment = parseFloat($('#MonthlyInstallment').val());
+                if (isNaN(installment) || installment < 0) {
+                    setError('MonthlyInstallment', 'Monthly Installment is required and cannot be negative.');
+                    isValid = false;
+                }
+
+                if (!$('#StartDate').val()) {
+                    setError('StartDate', 'Start Date is required.');
+                    isValid = false;
+                }
+
+                // End Date validation (Must be after Start Date if provided)
+                const startDate = $('#StartDate').val();
+                const endDate = $('#EndDate').val();
+                if (startDate && endDate && new Date(endDate) <= new Date(startDate)) {
+                    setError('EndDate', 'End Date must be after Start Date.');
+                    isValid = false;
+                }
+
+                if (!isValid) {
+                    e.preventDefault();
+                    return false;
+                }
+
+                // If valid, form submits normally (since it's a standard POST form)
+                const saveBtn = $('#saveBtn');
+                saveBtn.html('<i class="fa-solid fa-spinner fa-spin"></i> Saving...').prop('disabled', true);
+            });
+        });
+    </script>
+}
+
+<style>
+    input, select, textarea {
+        max-width: 100% !important;
+    }
+</style>

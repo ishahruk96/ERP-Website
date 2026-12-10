@@ -1,0 +1,654 @@
+@{
+    ViewBag.Title = "Customer Payments";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@Html.Partial("_SalesCommon")
+
+<style>
+    .new-pay-btn {
+        background-color: #16a34a;
+        transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+        .new-pay-btn:hover {
+            background-color: #15803d;
+            box-shadow: 0 6px 14px rgba(22, 163, 74, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .new-pay-btn:active {
+            background-color: #166534;
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+        }
+
+    .pagination-btn {
+        padding: 0.375rem 0.75rem;
+        border: 1px solid #d1d5db;
+        border-radius: 0.375rem;
+        background-color: white;
+        color: #374151;
+        font-size: 0.875rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+
+        .pagination-btn:hover:not(:disabled) {
+            background-color: #f3f4f6;
+            border-color: #9ca3af;
+        }
+
+        .pagination-btn.active {
+            background-color: #111827;
+            color: white;
+            border-color: #111827;
+        }
+
+        .pagination-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background-color: #f3f4f6;
+        }
+
+    .btn-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        border: 1px solid;
+        background: transparent;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .btn-details {
+        border-color: #3b82f6;
+        color: #3b82f6;
+        background: #fff;
+    }
+
+        .btn-details:hover {
+            background: #eff6ff;
+        }
+
+    .btn-delete {
+        border-color: #ef4444;
+        color: #ef4444;
+        background: #fff;
+    }
+
+        .btn-delete:hover {
+            background: #fef2f2;
+        }
+
+    .inp.input-error {
+        border-color: #dc2626 !important;
+        box-shadow: 0 0 0 1px #dc2626 inset;
+    }
+</style>
+
+<div class="container mx-auto px-4 py-8">
+    <!-- HEADER -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4 flex justify-between items-center">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">Customer Payments</h1>
+            <p class="text-gray-500 text-sm mt-1">Receipts post Dr Cash/Bank, Cr Receivable. Apply them to open invoices.</p>
+        </div>
+        <button class="new-pay-btn text-white px-5 py-2.5 rounded-md font-medium flex items-center gap-2 shadow-sm" onclick="openReceive()">
+            <span class="text-lg leading-none">+</span> RECEIVE PAYMENT
+        </button>
+    </header>
+
+    <!-- FILTER BAR (Auto-triggered) -->
+    <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6 shadow-sm">
+        <div class="flex flex-wrap gap-4 items-end">
+            <div class="flex flex-col w-[220px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">Search</label>
+                <input id="fSearch" type="text" placeholder="Number / customer / reference..." class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition" oninput="load()" />
+            </div>
+
+            <div class="flex flex-col w-[200px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">Customer</label>
+                <select id="fCustomer" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="load()"></select>
+            </div>
+
+            <div class="flex flex-col w-[160px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">Status</label>
+                <select id="fStatus" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="load()">
+                    <option value="">All statuses</option>
+                    <option>Posted</option>
+                    <option>Unallocated</option>
+                    <option>Cancelled</option>
+                </select>
+            </div>
+
+            <div class="flex flex-col w-[150px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">From Date</label>
+                <input id="fFrom" type="date" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="load()" />
+            </div>
+
+            <div class="flex flex-col w-[150px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">To Date</label>
+                <input id="fTo" type="date" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="load()" />
+            </div>
+
+            <div class="flex flex-col">
+                <label class="text-xs font-medium text-gray-600 mb-1 invisible">Action</label>
+                <button onclick="resetFilter()" class="h-10 bg-white border border-gray-300 text-gray-700 px-4 rounded-md hover:bg-gray-50 shadow-sm text-sm font-medium">Reset Filters</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN TABLE -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="overflow-x-auto p-4">
+            <table class="min-w-full divide-y divide-gray-200 text-sm table-fixed">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-32">NUMBER</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-28">DATE</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">CUSTOMER</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">METHOD / REFERENCE</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-40">DEPOSITED TO</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-28">AMOUNT</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-28">UNAPPLIED</th>
+                        <th class="px-4 py-3 text-center font-semibold text-gray-700 w-24">STATUS</th>
+                        <th class="px-4 py-3 text-center font-semibold text-gray-700 w-48">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody" class="bg-white divide-y divide-gray-200"></tbody>
+            </table>
+        </div>
+
+        <!-- PAGINATION FOOTER -->
+        <div class="px-4 py-4 border-t flex flex-col md:flex-row md:justify-between md:items-center gap-3">
+            <div class="text-sm text-gray-600">
+                <span id="pageInfo">Showing 0 to 0 of 0 results</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <select id="pageSize" class="border border-gray-300 rounded-md text-sm px-2 py-1.5" onchange="changePageSize(this.value)">
+                    <option value="5">5 / page</option>
+                    <option value="10" selected>10 / page</option>
+                    <option value="20">20 / page</option>
+                    <option value="50">50 / page</option>
+                </select>
+                <div id="paginationControls" class="flex items-center gap-1 flex-wrap"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- RECEIVE PAYMENT MODAL -->
+<div id="receiveModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden transition-all duration-300">
+    <div class="bg-white rounded-lg shadow-lg w-full max-w-4xl mx-4 max-h-[92vh] flex flex-col transform transition-all duration-300 overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center bg-white sticky top-0 z-10">
+            <h2 class="text-xl font-bold text-gray-900" id="rTitle">Receive Payment</h2>
+            <button type="button" onclick="closeReceive()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
+        </div>
+
+        <div class="px-6 py-5 grid grid-cols-1 md:grid-cols-4 gap-4 overflow-y-auto" id="rHeader">
+            <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Customer *</label>
+                <select id="rCustomer" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="loadOutstanding()"></select>
+                <span class="text-red-500 text-xs hidden mt-1 block" id="err_rCustomer"></span>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Date *</label>
+                <input id="rDate" type="date" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition" />
+                <span class="text-red-500 text-xs hidden mt-1 block" id="err_rDate"></span>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Amount *</label>
+                <input id="rAmount" type="number" min="0" step="0.01" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition text-right" oninput="autoApply()" />
+                <span class="text-red-500 text-xs hidden mt-1 block" id="err_rAmount"></span>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Method</label>
+                <select id="rMethod" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="methodChanged()">
+                    <option>Cash</option>
+                    <option>Bank</option>
+                    <option>Cheque</option>
+                    <option>Card</option>
+                    <option value="MobileBanking">Mobile banking</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Deposit account</label>
+                <select id="rAccount" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition bg-white"></select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Reference</label>
+                <input id="rRef" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition" />
+            </div>
+            <div class="cheque hidden">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Cheque no. *</label>
+                <input id="rCheque" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition" />
+                <span class="text-red-500 text-xs hidden mt-1 block" id="err_rCheque"></span>
+            </div>
+            <div class="cheque hidden">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Cheque date</label>
+                <input id="rChequeDate" type="date" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition" />
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Organization</label>
+                <select id="rOrg" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="fillProjects()"></select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Project</label>
+                <select id="rProject" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition bg-white"></select>
+            </div>
+            <div class="md:col-span-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                <input id="rNotes" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition" />
+            </div>
+        </div>
+
+        <div class="px-6 pb-4 overflow-y-auto">
+            <div class="flex justify-between items-center mb-2">
+                <h3 class="font-semibold text-gray-800">Apply to open invoices</h3>
+                <span class="text-sm text-gray-600">Applied <b id="rApplied" class="text-gray-900">0.00</b> Unapplied <b id="rUnapplied" class="text-gray-900">0.00</b></span>
+            </div>
+            <div class="border border-gray-200 rounded-lg overflow-hidden">
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">INVOICE</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">DATE</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">DUE</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">BALANCE</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">APPLY</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rLines" class="bg-white divide-y divide-gray-200"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex justify-end gap-3 sticky bottom-0 z-10">
+            <button type="button" class="bg-gray-200 text-gray-700 px-5 py-2 rounded-md hover:bg-gray-300 font-medium transition-colors" onclick="closeReceive()">Cancel</button>
+            <button type="button" class="bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-2 rounded-md transition" id="rSave" onclick="saveReceive()">Post Payment</button>
+        </div>
+    </div>
+</div>
+
+<!-- STANDARD CONFIRMATION MODAL (Cancel Payment) -->
+<div id="standardConfirmModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[100] transition-all duration-300">
+    <div class="bg-white rounded-lg shadow-lg w-full max-w-sm p-6 text-center">
+        <h2 class="text-lg font-semibold text-gray-900 mb-2">Cancel Payment</h2>
+        <p class="text-sm text-gray-600 mb-1">Cancelling this payment will reverse the journal. Continue?</p>
+        <p id="confirmItemName" class="text-sm font-semibold text-gray-900 mb-3"></p>
+
+        <div class="flex justify-center gap-3">
+            <button onclick="closeStandardConfirm()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 text-sm font-medium transition duration-150">
+                No
+            </button>
+            <button onclick="confirmStandardAction()" id="confirmActionBtn" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 text-sm font-medium transition duration-150">
+                Yes, Cancel
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let allRows = [];
+    let filteredRows = [];
+    let lk = {}, outstanding = [], allocatingId = 0;
+    let isSaving = false;
+    let currentPage = 1;
+    let pageSize = 10;
+    let pendingCancelId = null;
+    const params = new URLSearchParams(location.search);
+
+    /* ============ TOAST NOTIFICATION ============ */
+    function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `fixed top-4 right-4 px-6 py-3 rounded-md shadow-lg text-white font-medium z-[100] ${type === 'success' ? 'bg-green-600' : 'bg-red-600'}`;
+        toast.innerHTML = `<div class="flex items-center"><span>${message}</span></div>`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+
+    /* ============ INIT ============ */
+    async function init() {
+        try {
+            lk = (await S.get('/Sales/GetLookups')).data;
+            const custOpts = S.options(lk.customers, 'CustomerID', c => `${c.CustomerCode} - ${c.CustomerName}`);
+            document.getElementById('fCustomer').innerHTML = '<option value="">All customers</option>' + custOpts;
+            document.getElementById('rCustomer').innerHTML = '<option value="">-- Select --</option>' + custOpts;
+            document.getElementById('rAccount').innerHTML = S.options(lk.accounts.filter(a => !a.TypeName || /asset/i.test(a.TypeName)), 'AccountID', a => `${a.AccountCode} - ${a.AccountName}`, null, '-- Default (Posting Setup) --');
+            document.getElementById('rOrg').innerHTML = S.options(lk.organizations, 'OrganizationID', o => o.Name);
+            fillProjects();
+            if (params.get('customerId')) S.set('fCustomer', params.get('customerId'));
+            await load();
+            if (params.get('invoiceId')) openReceive(+params.get('customerId'), +params.get('invoiceId'));
+        } catch (e) {
+            showToast(e.message || 'Failed to load lookups.', 'error');
+        }
+    }
+
+    function fillProjects() {
+        document.getElementById('rProject').innerHTML = S.options(lk.projects.filter(p => String(p.OrganizationID) === S.val('rOrg')), 'ProjectID', p => p.Name);
+    }
+    function methodChanged() {
+        document.querySelectorAll('.cheque').forEach(e => e.classList.toggle('hidden', S.val('rMethod') !== 'Cheque'));
+    }
+
+    /* ============ LOAD LIST ============ */
+    async function load() {
+        try {
+            allRows = (await S.get('/Sales/GetPayments', {
+                search: S.val('fSearch'),
+                customerId: S.val('fCustomer'),
+                status: S.val('fStatus'),
+                fromDate: S.val('fFrom'),
+                toDate: S.val('fTo')
+            })).data || [];
+        } catch (e) {
+            showToast(e.message || 'Failed to load payments.', 'error');
+            allRows = [];
+        }
+        applyFilter();
+    }
+
+    /* ============ FILTER ============ */
+    function applyFilter() {
+        // Notun data sob theke upore ashar jonno sort
+        allRows.sort((a, b) => b.PaymentID - a.PaymentID);
+        filteredRows = allRows.slice();
+        currentPage = 1;
+        renderTable();
+    }
+
+    function resetFilter() {
+        S.set('fSearch', '');
+        document.getElementById('fCustomer').value = '';
+        document.getElementById('fStatus').value = '';
+        S.set('fFrom', '');
+        S.set('fTo', '');
+        load();
+    }
+
+    function changePageSize(size) {
+        pageSize = parseInt(size);
+        currentPage = 1;
+        renderTable();
+    }
+
+    function goToPage(page) {
+        if (page < 1 || page > Math.ceil(filteredRows.length / pageSize)) return;
+        currentPage = page;
+        renderTable();
+    }
+
+    /* ============ RENDER ============ */
+    function renderTable() {
+        const total = filteredRows.length;
+        const totalPages = Math.ceil(total / pageSize) || 1;
+        if (currentPage > totalPages) currentPage = totalPages;
+        if (currentPage < 1) currentPage = 1;
+
+        const startIndex = (currentPage - 1) * pageSize;
+        const endIndex = Math.min(startIndex + pageSize, total);
+        const rowsToRender = filteredRows.slice(startIndex, endIndex);
+
+        document.getElementById('tbody').innerHTML = rowsToRender.map(p => `
+            <tr class="hover:bg-gray-50 transition-colors">
+                <td class="px-4 py-3 font-mono text-xs font-semibold text-gray-900 truncate">${S.esc(p.PaymentNumber)}</td>
+                <td class="px-4 py-3 text-gray-600">${S.fmtDate(p.PaymentDate)}</td>
+                <td class="px-4 py-3 font-semibold text-gray-900 truncate">${S.esc(p.CustomerName)}</td>
+                <td class="px-4 py-3 text-gray-600 truncate">${S.esc(p.PaymentMethod)} ${S.esc(p.ReferenceNumber || '')} ${p.ChequeNumber ? 'Chq ' + S.esc(p.ChequeNumber) : ''}</td>
+                <td class="px-4 py-3 text-gray-600 truncate">${S.esc(p.DepositAccountName)}</td>
+                <td class="px-4 py-3 text-right font-medium text-gray-900">${S.money(p.Amount)}</td>
+                <td class="px-4 py-3 text-right ${p.UnallocatedAmount > 0 && p.Status === 'Posted' ? 'text-yellow-700 font-semibold' : 'text-gray-600'}">${S.money(p.Status === 'Posted' ? p.UnallocatedAmount : 0)}</td>
+                <td class="px-4 py-3 text-center">
+                    <span class="px-2 py-1 rounded-full text-xs font-medium ${p.Status === 'Posted' ? 'bg-green-100 text-green-700' : (p.Status === 'Cancelled' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700')}">
+                        ${S.esc(p.Status)}
+                    </span>
+                </td>
+                <td class="px-4 py-3 text-center">
+                    <div class="flex items-center justify-center gap-2">
+                        ${p.Status === 'Posted' && p.UnallocatedAmount > 0 ? `<button class="btn-action btn-details" onclick="openAllocate(${p.PaymentID})">Apply</button>` : ''}
+                        ${p.Status === 'Posted' ? `<button class="btn-action btn-delete" onclick="openCancelModal(${p.PaymentID}, '${S.esc(p.PaymentNumber)}')">Cancel</button>` : ''}
+                    </div>
+                </td>
+            </tr>`).join('') || '<tr><td class="px-4 py-8 text-center text-gray-500" colspan="9">No payments found.</td></tr>';
+
+        document.getElementById('pageInfo').textContent = total === 0
+            ? 'Showing 0 to 0 of 0 results'
+            : `Showing ${startIndex + 1} to ${endIndex} of ${total} results`;
+
+        renderPagination(totalPages);
+    }
+
+    function renderPagination(totalPages) {
+        const container = document.getElementById('paginationControls');
+        let html = '';
+
+        const createBtn = (page, label, disabled = false, active = false) => {
+            const base = "pagination-btn";
+            if (active) return `<button class="${base} active">${label}</button>`;
+            if (disabled) return `<button class="${base}" disabled>${label}</button>`;
+            return `<button onclick="goToPage(${page})" class="${base}">${label}</button>`;
+        };
+
+        html += createBtn(currentPage - 1, "← Prev", currentPage === 1);
+        for (let i = 1; i <= totalPages; i++) {
+            html += createBtn(i, i, false, i === currentPage);
+        }
+        html += createBtn(currentPage + 1, "Next →", currentPage === totalPages);
+
+        container.innerHTML = html;
+    }
+
+    /* ============ OUTSTANDING / ALLOCATION ============ */
+    async function loadOutstanding(preselectInvoice) {
+        const cid = S.val('rCustomer');
+        outstanding = cid ? ((await S.get('/Sales/GetOutstandingInvoices', { customerId: cid })).data || []) : [];
+        document.getElementById('rLines').innerHTML = outstanding.map(i => `
+            <tr>
+                <td class="px-4 py-3 font-mono text-xs font-semibold text-gray-900">${S.esc(i.InvoiceNumber)}</td>
+                <td class="px-4 py-3 text-gray-600">${S.fmtDate(i.InvoiceDate)}</td>
+                <td class="px-4 py-3 text-gray-600">${S.fmtDate(i.DueDate)} ${i.DaysOverdue > 0 ? `<span class="text-xs text-red-600 font-medium">${i.DaysOverdue}d overdue</span>` : ''}</td>
+                <td class="px-4 py-3 text-right font-medium text-gray-900">${S.money(i.BalanceDue)}</td>
+                <td class="px-4 py-3 text-right"><input class="w-28 border border-gray-300 rounded-md text-sm px-2 py-1.5 outline-none text-right" type="number" min="0" step="0.01" max="${i.BalanceDue}" data-inv="${i.InvoiceID}" value="0" oninput="sumApplied()" /></td>
+            </tr>`).join('')
+            || '<tr><td class="px-4 py-8 text-center text-gray-500" colspan="5">No open invoices the payment will be kept as customer credit.</td></tr>';
+        if (preselectInvoice) {
+            const inv = outstanding.find(i => i.InvoiceID === preselectInvoice);
+            if (inv && !S.num(S.val('rAmount'))) S.set('rAmount', inv.BalanceDue);
+        }
+        autoApply(preselectInvoice);
+    }
+
+    let remainingToAllocate = 0;
+
+    function autoApply(first) {
+        let remaining = allocatingId ? remainingToAllocate : S.num(S.val('rAmount'));
+        const inputs = [...document.querySelectorAll('#rLines input[data-inv]')];
+        inputs.sort((a, b) => (+b.dataset.inv === first) - (+a.dataset.inv === first));
+        inputs.forEach(i => {
+            const bal = outstanding.find(o => o.InvoiceID === +i.dataset.inv).BalanceDue;
+            const v = Math.min(bal, Math.max(remaining, 0));
+            i.value = S.round2(v);
+            remaining -= v;
+        });
+        sumApplied();
+    }
+
+    function sumApplied() {
+        const applied = [...document.querySelectorAll('#rLines input[data-inv]')].reduce((a, i) => a + S.num(i.value), 0);
+        const total = allocatingId ? remainingToAllocate : S.num(S.val('rAmount'));
+        document.getElementById('rApplied').textContent = S.money(applied);
+        document.getElementById('rUnapplied').textContent = S.money(total - applied);
+        document.getElementById('rUnapplied').className = total - applied < 0 ? 'text-red-600 font-bold' : 'text-gray-900';
+    }
+
+    function showReceiveModal() {
+        document.getElementById('receiveModal').classList.remove('hidden');
+    }
+
+    function closeReceive() {
+        document.getElementById('receiveModal').classList.add('hidden');
+    }
+
+    function openReceive(customerId, invoiceId) {
+        clearReceiveErrors();
+        allocatingId = 0;
+        document.getElementById('rTitle').textContent = 'Receive Payment';
+        document.getElementById('rHeader').classList.remove('hidden');
+        document.getElementById('rSave').textContent = 'Post Payment';
+        S.set('rCustomer', customerId || S.val('fCustomer'));
+        S.set('rDate', S.today());
+        S.set('rAmount', '');
+        S.set('rMethod', 'Cash');
+        methodChanged();
+        ['rRef', 'rCheque', 'rChequeDate', 'rNotes'].forEach(k => S.set(k, ''));
+        showReceiveModal();
+        loadOutstanding(invoiceId);
+    }
+
+    async function openAllocate(paymentId) {
+        clearReceiveErrors();
+        try {
+            const p = (await S.get('/Sales/GetPayment', { id: paymentId })).data;
+            allocatingId = paymentId;
+            remainingToAllocate = p.UnallocatedAmount;
+            document.getElementById('rTitle').textContent = `Apply ${p.PaymentNumber} (unapplied ${S.money(p.UnallocatedAmount)})`;
+            document.getElementById('rHeader').classList.add('hidden');
+            document.getElementById('rSave').textContent = 'Apply';
+            S.set('rCustomer', p.CustomerID);
+            showReceiveModal();
+            loadOutstanding();
+        } catch (e) {
+            showToast(e.message || 'Failed to load payment.', 'error');
+        }
+    }
+
+    /* ============ SAVE ============ */
+    async function saveReceive() {
+        if (isSaving) return;
+
+        const allocations = [...document.querySelectorAll('#rLines input[data-inv]')]
+            .map(i => ({ InvoiceID: +i.dataset.inv, Amount: S.num(i.value) }))
+            .filter(a => a.Amount > 0);
+
+        if (!allocatingId) {
+            clearReceiveErrors();
+            let ok = true;
+            if (!S.val('rCustomer')) { setReceiveError('rCustomer', 'Customer is required.'); ok = false; }
+            if (!S.val('rDate')) { setReceiveError('rDate', 'Date is required.'); ok = false; }
+            if (!(S.num(S.val('rAmount')) > 0)) { setReceiveError('rAmount', 'Amount must be greater than 0.'); ok = false; }
+            if (S.val('rMethod') === 'Cheque' && !S.val('rCheque')) { setReceiveError('rCheque', 'Cheque number is required.'); ok = false; }
+            if (!ok) return;
+        }
+
+        isSaving = true;
+        const btn = document.getElementById('rSave');
+        const oldTxt = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = 'Saving...';
+
+        try {
+            let res;
+            if (allocatingId) {
+                res = await S.post('/Sales/AllocatePayment', { paymentId: allocatingId, allocations });
+            } else {
+                res = await S.post('/Sales/ReceivePayment', {
+                    CustomerID: S.val('rCustomer'),
+                    PaymentDate: S.val('rDate'),
+                    Amount: S.num(S.val('rAmount')),
+                    PaymentMethod: S.val('rMethod'),
+                    DepositAccountID: S.val('rAccount') || 0,
+                    ReferenceNumber: S.val('rRef'),
+                    ChequeNumber: S.val('rCheque'),
+                    ChequeDate: S.val('rChequeDate') || null,
+                    OrganizationID: S.val('rOrg') || 0,
+                    ProjectID: S.val('rProject') || 0,
+                    Notes: S.val('rNotes'),
+                    Allocations: allocations
+                });
+            }
+
+            const success = res && (res.success === true || res.Success === true || res.data === true);
+            if (success) {
+                const msg = (res && (res.message || res.Message)) || (allocatingId ? 'Payment applied successfully!' : 'Payment posted successfully!');
+                closeReceive();
+                showToast(msg, 'success');
+                await load();
+            } else {
+                showToast((res && (res.message || res.Message)) || 'Save failed.', 'error');
+            }
+        } catch (e) {
+            showToast(e.message || 'Save failed.', 'error');
+        } finally {
+            isSaving = false;
+            btn.disabled = false;
+            btn.innerHTML = oldTxt;
+        }
+    }
+
+    function clearReceiveErrors() {
+        document.querySelectorAll('#receiveModal .err').forEach(el => { el.textContent = ''; el.classList.add('hidden'); });
+        document.querySelectorAll('#receiveModal .inp.input-error').forEach(el => el.classList.remove('input-error'));
+        document.querySelectorAll('#receiveModal [id^="err_"]').forEach(el => { el.textContent = ''; el.classList.add('hidden'); });
+    }
+
+    function setReceiveError(field, msg) {
+        const el = document.getElementById('err_' + field);
+        if (el) { el.textContent = msg; el.classList.remove('hidden'); }
+        const inp = document.getElementById(field);
+        if (inp) inp.classList.add('input-error');
+    }
+
+    /* ============ CANCEL PAYMENT (Standard Confirm Modal) ============ */
+    function openCancelModal(id, name) {
+        pendingCancelId = id;
+        document.getElementById('confirmItemName').textContent = name;
+        document.getElementById('standardConfirmModal').classList.remove('hidden');
+    }
+
+    function closeStandardConfirm() {
+        document.getElementById('standardConfirmModal').classList.add('hidden');
+        pendingCancelId = null;
+    }
+
+    async function confirmStandardAction() {
+        if (!pendingCancelId) return;
+
+        const btn = document.getElementById('confirmActionBtn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = 'Cancelling...';
+        btn.disabled = true;
+
+        try {
+            const res = await S.post('/Sales/CancelPayment', { id: pendingCancelId, reason: 'Cancelled by user' });
+            if (res && (res.success === true || res.Success === true)) {
+                showToast('Payment cancelled successfully', 'success');
+                load();
+            } else {
+                showToast((res && (res.message || res.Message)) || 'Cancellation failed.', 'error');
+            }
+        } catch (e) {
+            showToast(e.message || 'Cancellation failed.', 'error');
+        } finally {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+            closeStandardConfirm();
+        }
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            const r = document.getElementById('receiveModal');
+            if (r && !r.classList.contains('hidden')) { closeReceive(); return; }
+
+            const c = document.getElementById('standardConfirmModal');
+            if (c && !c.classList.contains('hidden')) { closeStandardConfirm(); return; }
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', init);
+</script>

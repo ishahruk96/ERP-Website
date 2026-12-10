@@ -1,0 +1,73 @@
+﻿@model ERP.Common.Models.PayrollPeriod
+@{
+    ViewBag.Title = "Create Payroll Period";
+}
+
+<div class="py-6 max-w-2xl mx-auto">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Create Payroll Period</h1>
+            <p class="text-sm text-gray-500 mt-1">Set up a new payroll period</p>
+        </div>
+        <a href="@Url.Action("Periods")" class="text-gray-600 hover:text-gray-800">
+            <i class="fa-solid fa-arrow-left mr-1"></i> Back
+        </a>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        @using (Html.BeginForm())
+        {
+            @Html.AntiForgeryToken()
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Period Name</label>
+                    @Html.TextBoxFor(m => m.Name, new
+                    {
+                        @class = "w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent",
+                        placeholder = "e.g., August 2026"
+                    })
+                    @Html.ValidationMessageFor(m => m.Name, "", new { @class = "text-sm text-red-600 mt-1" })
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
+                        @Html.TextBoxFor(m => m.StartDate, new
+                        {
+                            @class = "w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent",
+                            type = "date"
+                        })
+                        @Html.ValidationMessageFor(m => m.StartDate, "", new { @class = "text-sm text-red-600 mt-1" })
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">End Date</label>
+                        @Html.TextBoxFor(m => m.EndDate, new
+                        {
+                            @class = "w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent",
+                            type = "date"
+                        })
+                        @Html.ValidationMessageFor(m => m.EndDate, "", new { @class = "text-sm text-red-600 mt-1" })
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                    <select name="Status" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-gray-100" disabled>
+                        <option value="Draft">Draft</option>
+                    </select>
+                    <p class="text-xs text-gray-400 mt-1">New periods start in Draft status</p>
+                </div>
+
+                <div class="flex items-center gap-4 pt-4 border-t border-gray-200">
+                    <button type="submit" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
+                        <i class="fa-solid fa-save mr-2"></i> Create Period
+                    </button>
+                    <a href="@Url.Action("Periods")" class="px-6 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">
+                        Cancel
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+</div>

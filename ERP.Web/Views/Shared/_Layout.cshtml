@@ -1,0 +1,59 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- jQuery -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="@Url.Content("~/Content/CRM.Web.styles.css")" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/site.css")" />
+
+    @* Optional: Bootstrap (if needed) *@
+    @* <link rel="stylesheet" href="@Url.Content("~/Content/bootstrap.min.css")" /> *@
+</head>
+<body>
+
+    <!-- Header Partial View -->
+    @Html.Partial("_Header")
+    @* @Html.Partial("_Sidebar") if needed *@
+
+    <div class="Container">
+        <main id="mainContent" class="px-3 transition-all duration-300 lg:ml-64 ml-0">
+            @* Result of the previous form post (controllers set TempData["SuccessMessage"] / ["ErrorMessage"]);
+               previously no page displayed these, so validation errors after a redirect were silent. *@
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div id="flashError" class="mt-3 px-4 py-3 rounded-md border border-red-300 bg-red-50 text-red-800 text-sm">@TempData["ErrorMessage"]</div>
+            }
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div id="flashSuccess" class="mt-3 px-4 py-3 rounded-md border border-green-300 bg-green-50 text-green-800 text-sm">@TempData["SuccessMessage"]</div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="@Url.Content("~/Scripts/jquery-3.6.0.min.js")"></script>
+    @* <script src="@Url.Content("~/Scripts/bootstrap.bundle.min.js")"></script> *@
+    <script src="@Url.Content("~/Scripts/site.js")"></script>
+
+    @RenderSection("Scripts", required: false)
+
+</body>
+</html>

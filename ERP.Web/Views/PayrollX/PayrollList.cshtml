@@ -1,0 +1,143 @@
+﻿@model IEnumerable<ERP.Common.Models.Payroll>
+@{
+    ViewBag.Title = "Payroll List";
+    var period = ViewBag.Period as ERP.Common.Models.PayrollPeriod;
+}
+
+<div class="py-6">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Payroll List</h1>
+            <p class="text-sm text-gray-500 mt-1">@period?.Name</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="@Url.Action("SalarySheet", new { periodId = period?.PeriodId })" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition flex items-center gap-2">
+                <i class="fa-solid fa-file-lines"></i>
+                <span>Salary Sheet</span>
+            </a>
+            <a href="@Url.Action("DepartmentSummary", new { periodId = period?.PeriodId })" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition flex items-center gap-2">
+                <i class="fa-solid fa-chart-bar"></i>
+                <span>Summary</span>
+            </a>
+            <a href="@Url.Action("Periods")" class="text-gray-600 hover:text-gray-800">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Back
+            </a>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-gray-50">
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Department</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Gross Salary</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Deductions</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Net Salary</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var payroll in Model)
+                        {
+                            <tr class="hover:bg-gray-50 transition">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">@payroll.Employee?.FullName</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">@payroll.Employee?.DepartmentName</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">@payroll.GrossSalary.ToString("N2")</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-right text-red-600">@payroll.TotalDeduction.ToString("N2")</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-bold text-green-600">@payroll.NetSalary.ToString("N2")</td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 py-1 text-xs font-medium rounded-full
+                                        @(payroll.Status == "Paid" ? "bg-green-100 text-green-700" :
+                                          payroll.Status == "Approved" ? "bg-blue-100 text-blue-700" :
+                                          payroll.Status == "Reviewed" ? "bg-yellow-100 text-yellow-700" :
+                                          payroll.Status == "Generated" ? "bg-purple-100 text-purple-700" :
+                                          "bg-gray-100 text-gray-700")">
+                                        @payroll.Status
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
+                                    <a href="@Url.Action("PayrollDetails", new { id = payroll.PayrollId })" class="text-blue-600 hover:text-blue-800 mr-3">
+                                        <i class="fa-solid fa-eye"></i>
+                                    </a>
+                                    <a href="@Url.Action("Payslip", new { payrollId = payroll.PayrollId })" class="text-green-600 hover:text-green-800 mr-3">
+                                        <i class="fa-solid fa-file-pdf"></i>
+                                    </a>
+                                    @if (payroll.Status == "Generated")
+                                    {
+                                        <a href="#" class="text-yellow-600 hover:text-yellow-800 mr-3" onclick="reviewPayroll(@payroll.PayrollId)">
+                                            <i class="fa-solid fa-check-double"></i>
+                                        </a>
+                                    }
+                                    @if (payroll.Status == "Reviewed")
+                                    {
+                                        <a href="#" class="text-blue-600 hover:text-blue-800 mr-3" onclick="approvePayroll(@payroll.PayrollId)">
+                                            <i class="fa-solid fa-check-circle"></i>
+                                        </a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="px-6 py-12 text-center text-gray-500">
+                                <i class="fa-solid fa-inbox text-3xl text-gray-300 mb-2 block"></i>
+                                No payroll records found for this period.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function reviewPayroll(id) {
+        if (confirm('Review this payroll?')) {
+            $.ajax({
+                url: '@Url.Action("ReviewPayroll")',
+                type: 'POST',
+                data: { payrollId: id },
+                success: function(response) {
+                    if (response.Success) {
+                        showNotification(response.Message, 'success');
+                        location.reload();
+                    } else {
+                        showNotification(response.Message, 'error');
+                    }
+                },
+                error: function() {
+                    showNotification('Error reviewing payroll.', 'error');
+                }
+            });
+        }
+    }
+
+    function approvePayroll(id) {
+        if (confirm('Approve this payroll? This will post accounting entries.')) {
+            $.ajax({
+                url: '@Url.Action("ApprovePayroll")',
+                type: 'POST',
+                data: { payrollId: id },
+                success: function(response) {
+                    if (response.Success) {
+                        showNotification(response.Message, 'success');
+                        location.reload();
+                    } else {
+                        showNotification(response.Message, 'error');
+                    }
+                },
+                error: function() {
+                    showNotification('Error approving payroll.', 'error');
+                }
+            });
+        }
+    }
+</script>

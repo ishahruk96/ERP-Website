@@ -1,0 +1,72 @@
+﻿@model ERP.Common.Models.BalanceSheetReport
+
+<div class="card mt-4">
+    <div class="card-header">
+        <h4>@Model.Report</h4>
+        <h6>@Model.Description</h6>
+    </div>
+    <div class="card-body">
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th></th>
+                    <th>Project</th>
+                    <th>Site Filter</th>
+                    <th>Site Filter</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td></td>
+                    <td>@Model.Company</td>
+                    <td>@Model.SiteFilter</td>
+                    <td>@Model.DateRange</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <hr />
+
+        <div class="row">
+            <div class="col-md-12">
+                <h5>Project: @Model.Project</h5>
+                <p>The Group's logo is the first to look</p>
+            </div>
+        </div>
+
+        <hr />
+
+        <h5>Trial Balance</h5>
+        <h6>Amount</h6>
+
+        <table class="table table-bordered table-striped">
+            <thead>
+                <tr>
+                    <th>Account</th>
+                    <th>Debit Balance</th>
+                    <th>Credit Balance</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var account in Model.AccountBalances)
+                {
+                    <tr>
+                        <td>@account.AccountName</td>
+                        <td>@account.DebitBalance.ToString("N2")</td>
+                        <td>@account.CreditBalance.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="table-info">
+                    <td><strong>Totals</strong></td>
+                    <td><strong>@Model.TotalDebit.ToString("N2")</strong></td>
+                    <td><strong>@Model.TotalCredit.ToString("N2")</strong></td>
+                </tr>
+                <tr class="table-success">
+                    <td colspan="3"><strong>@Model.TotalBalanceDescription</strong></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,138 @@
+﻿
+@{
+    ViewBag.Title = "Balance Sheet Report";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h2>BalanceSheet</h2>
+
+<div class="bg-white p-6 rounded-lg shadow-md mb-6">
+    <h2 class="text-xl font-bold mb-4 text-primary">Balance Sheet Filter</h2>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div>
+            <label class="block text-gray-700 text-sm font-medium mb-1">Organization ID</label>
+            <input type="number" id="orgId" class="border rounded p-2 w-full" placeholder="Optional" />
+        </div>
+        <div>
+            <label class="block text-gray-700 text-sm font-medium mb-1">Project ID</label>
+            <input type="number" id="projectId" class="border rounded p-2 w-full" placeholder="Optional" />
+        </div>
+        <div>
+            <label class="block text-gray-700 text-sm font-medium mb-1">From Date</label>
+            <input type="date" id="fromDate" class="border rounded p-2 w-full" />
+        </div>
+        <div>
+            <label class="block text-gray-700 text-sm font-medium mb-1">To Date</label>
+            <input type="date" id="toDate" class="border rounded p-2 w-full" />
+        </div>
+    </div>
+
+    <button id="btnLoad" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Load Report</button>
+</div>
+
+<section id="balance-sheet" class="report-section bg-white rounded-lg shadow-md p-6 mb-6 hidden">
+    <div class="flex justify-between items-center mb-6">
+        <h2 class="text-xl font-bold text-primary">Balance Sheet</h2>
+        <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
+            As of: <span id="balance-date"></span>
+        </span>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="md:col-span-1">
+            <h3 class="text-lg font-semibold text-gray-700 mb-4 border-b pb-2">Assets</h3>
+            <div id="assets-list" class="space-y-3"></div>
+            <div class="flex justify-between border-t pt-2 font-semibold">
+                <span>Total Assets</span>
+                <span id="total-assets">0.00</span>
+            </div>
+        </div>
+
+        <div class="md:col-span-1">
+            <h3 class="text-lg font-semibold text-gray-700 mb-4 border-b pb-2">Liabilities</h3>
+            <div id="liabilities-list" class="space-y-3"></div>
+            <div class="flex justify-between border-t pt-2 font-semibold">
+                <span>Total Liabilities</span>
+                <span id="total-liabilities">0.00</span>
+            </div>
+        </div>
+
+        <div class="md:col-span-1">
+            <h3 class="text-lg font-semibold text-gray-700 mb-4 border-b pb-2">Equity</h3>
+            <div id="equity-list" class="space-y-3"></div>
+            <div class="flex justify-between border-t pt-2 font-semibold">
+                <span>Total Equity</span>
+                <span id="total-equity">0.00</span>
+            </div>
+            <div class="flex justify-between border-t pt-2 font-bold mt-4">
+                <span>Total Liabilities & Equity</span>
+                <span id="total-liabilities-equity">0.00</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section scripts{
+    <script src="~/Scripts/jquery-3.7.1.min.js"></script>
+    <script>
+    function loadBalanceSheet() {
+        const orgId = $("#orgId").val() || null;
+        const projectId = $("#projectId").val() || null;
+        const fromDate = $("#fromDate").val() || null;
+        const toDate = $("#toDate").val() || null;
+
+        $.ajax({
+            url: '/Report/GetBalanceSheetData',
+            type: 'GET',
+            data: { orgId, projectId, fromDate, toDate },
+            success: function (res) {
+                if (res.success) {
+                    $("#balance-sheet").removeClass("hidden");
+                    $("#balance-date").text(toDate || new Date().toISOString().split('T')[0]);
+
+                    const data = res.balanceSheet;
+                    const summary = res.summary;
+
+                    $("#assets-list, #liabilities-list, #equity-list").empty();
+
+                    const assets = data.filter(x => x.Category && x.Category.includes("Asset"));
+                    const liabilities = data.filter(x => x.Category && x.Category.includes("Liabilit"));
+                    const equity = data.filter(x => x.Category && x.Category.includes("Equity"));
+
+                    assets.forEach(x => {
+                        $("#assets-list").append(`<div class='flex justify-between'><span>${x.AccountName}</span><span>${x.Amount.toFixed(2)}</span></div>`);
+                    });
+                    liabilities.forEach(x => {
+                        $("#liabilities-list").append(`<div class='flex justify-between'><span>${x.AccountName}</span><span>${x.Amount.toFixed(2)}</span></div>`);
+                    });
+                    equity.forEach(x => {
+                        $("#equity-list").append(`<div class='flex justify-between'><span>${x.AccountName}</span><span>${x.Amount.toFixed(2)}</span></div>`);
+                    });
+
+                    $("#total-assets").text(summary.TotalAssets.toFixed(2));
+                    $("#total-liabilities").text(summary.TotalLiabilities.toFixed(2));
+                    $("#total-equity").text(summary.TotalEquity.toFixed(2));
+                    $("#total-liabilities-equity").text((summary.TotalLiabilities + summary.TotalEquity).toFixed(2));
+                } else {
+                    alert(res.message || "No data found.");
+                    $("#balance-sheet").addClass("hidden");
+                }
+            },
+            error: function () {
+                alert("Error loading balance sheet data.");
+            }
+        });
+    }
+
+    $(document).ready(function () {
+        // Load data automatically on page load
+        loadBalanceSheet();
+
+        // Load data when filter button is clicked
+        $("#btnLoad").click(function () {
+            loadBalanceSheet();
+        });
+    });
+    </script>
+}

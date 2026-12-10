@@ -1,0 +1,841 @@
+﻿@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .error-text {
+        color: #dc2626;
+        font-size: 0.875rem;
+        margin-top: 4px;
+    }
+
+    .error-input {
+        border-color: #dc2626 !important;
+    }
+</style>
+
+<!-- jQuery -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<div id="editTransactionPage" class="container mx-auto px-4 py-8">
+    <div class="bg-white rounded-lg shadow-sm border p-6">
+        <!-- Top Header -->
+        <div class="mb-6">
+            <h1 id="pageTitle" class="text-2xl font-bold text-gray-900">Edit Transaction</h1>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loadingIndicator" class="text-center py-8">
+            <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            <p class="mt-2 text-gray-600">Loading transaction data...</p>
+        </div>
+
+        <!-- Main Form (hidden until data loads) -->
+        <div id="mainForm" style="display: none;">
+            <!-- Section 1: Transaction Header (Master) -->
+            <div class="mb-6">
+                <h2 class="text-lg font-semibold text-gray-800 mb-4 uppercase border-b pb-2">Transaction Header</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Left Column -->
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Organization <span class="text-red-500">*</span></label>
+                            <select id="organization" disabled class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">Select Organization</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Transaction Date <span class="text-red-500">*</span></label>
+                            <input type="date" id="transactionDate" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Reference Number <span class="text-red-500">*</span></label>
+                            <input disabled type="text" id="referenceNumber" placeholder="Enter reference number" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+
+                    <!-- Right Column -->
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Project <span class="text-red-500">*</span></label>
+                            <select id="project" disabled class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">Select Project</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                            <textarea id="description" rows="3" placeholder="Enter transaction description" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                        </div>
+                        <div class="flex items-center gap-2 hidden">
+                            <input type="checkbox" id="isActive" checked class="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500">
+                            <label for="isActive" class="text-sm font-medium text-gray-700">Is Active</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 2: Transaction Line Items (Detail) -->
+            <div class="mb-6">
+                <h2 class="text-lg font-semibold text-gray-800 mb-4 uppercase border-b pb-2">Line Item Details</h2>
+
+                <!-- Line Items Grid -->
+                <div class="border border-gray-300 rounded-lg">
+                    <table class="min-w-full divide-y divide-gray-300">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Account</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Amount</th>
+                                <th class="px-4 py-3 text-center font-semibold text-gray-700 w-20">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lineItemsBody" class="bg-white divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+
+                <!-- Grid Footer -->
+                <div class="mt-4 flex justify-between items-center">
+                    <button id="addLineBtn" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center gap-2 text-sm font-medium">
+                        <i class="fas fa-plus"></i>
+                        Add New Line Item
+                    </button>
+                    <div class="text-right">
+                        <div class="text-sm font-semibold text-gray-700">
+                            Sum of Debit: <span id="totalDebit" class="text-blue-600">$0.00</span>
+                        </div>
+                        <div class="text-sm font-semibold text-gray-700">
+                            Sum of Credit: <span id="totalCredit" class="text-green-600">$0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Balance Check -->
+            <div id="balanceCheckBox" class="mb-6"></div>
+            <div id="groupBalanceStatus" class="my-4" style="font-weight: 600;"></div>
+
+            <!-- Action Bar (Footer) -->
+            <div class="flex justify-start gap-3 pt-4 border-t">
+                <button id="cancelBtn" class="px-6 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 font-medium transition-colors duration-200">
+                    Cancel
+                </button>
+                <button id="updateBtn" class="px-6 py-2 bg-blue-600 text-white rounded-md cursor-pointer hover:bg-blue-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-400 transition-colors duration-200">
+                    Update
+                </button>
+            </div>
+        </div>
+
+        <!-- Response Modal -->
+        <div id="responseModal" class="fixed inset-0 z-50 hidden items-center justify-center">
+            <div id="responseModalBackdrop" class="absolute inset-0 bg-black opacity-50"></div>
+            <div class="relative bg-white rounded-lg shadow-xl max-w-lg w-full mx-4">
+                <div class="px-6 py-4 border-b">
+                    <h3 id="responseModalTitle" class="text-lg font-semibold">Status</h3>
+                </div>
+                <div class="px-6 py-4">
+                    <p id="responseModalMessage" class="text-sm leading-relaxed"></p>
+                </div>
+                <div class="px-6 py-3 flex justify-end gap-2 border-t">
+                    <button id="responseModalCancel" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300">Close</button>
+                    <button id="responseModalOk" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let transactionId = null;
+        let lineItems = [];
+        let lineCounter = 1;
+        let accountTypes = [];
+        let creditTypes = [];
+        let debitTypes = [];
+        let groupCounter = 1;
+        let originalTransactionData = null;
+
+        // Get transaction ID from URL
+        function getTransactionIdFromUrl() {
+            const pathParts = window.location.pathname.split('/');
+            const id = pathParts[pathParts.length - 1];
+            return parseInt(id) || null;
+        }
+
+        // Modal helper functions
+        function showResponseModal(isSuccess, message, options = {}) {
+            const $modal = $('#responseModal');
+            const $title = $('#responseModalTitle');
+            const $message = $('#responseModalMessage');
+            const $ok = $('#responseModalOk');
+            const $cancel = $('#responseModalCancel');
+
+            $title.text(isSuccess ? 'Success' : 'Error');
+            $message.text(message || (isSuccess ? 'Operation completed.' : 'An error occurred.'));
+
+            $ok.off('click').on('click', function () {
+                closeResponseModal();
+                if (isSuccess) {
+                    const target = options.redirectUrl ?? '/Transaction/Index';
+                    window.location.href = target;
+                }
+            });
+
+            $cancel.off('click').on('click', function () {
+                closeResponseModal();
+            });
+
+            if (isSuccess && options.autoCloseMs && Number(options.autoCloseMs) > 0) {
+                setTimeout(function () {
+                    if ($modal.is(':visible')) {
+                        closeResponseModal();
+                        const target = options.redirectUrl ?? '/Transaction/Index';
+                        window.location.href = target;
+                    }
+                }, Number(options.autoCloseMs));
+            }
+
+            $modal.removeClass('hidden').addClass('flex');
+            $('body').css('overflow', 'hidden');
+        }
+
+        function closeResponseModal() {
+            $('#responseModal').removeClass('flex').addClass('hidden');
+            $('body').css('overflow', '');
+        }
+
+        // Load All Account Type Data
+        function loadAllAccountTypeData() {
+            return $.getJSON('/Account/GetAccountTypes', function (response) {
+                if (response && response.Success) {
+                    accountTypes = response.AllTypes || [];
+                    debitTypes = response.debitTypes || [];
+                    creditTypes = response.creditTypes || [];
+                } else {
+                    console.error('⚠️ Failed to load account types:', response);
+                }
+            }).fail(function (xhr, status, error) {
+                console.error('❌ Error fetching account types:', error);
+            });
+        }
+
+        // Parse .NET Date format
+        function parseNetDate(dateString) {
+            if (!dateString) return '';
+            const match = dateString.match(/\/Date\((\d+)\)\//);
+            if (match) {
+                const timestamp = parseInt(match[1]);
+                const date = new Date(timestamp);
+                return date.toISOString().split('T')[0];
+            }
+            return '';
+        }
+
+        // Render a single table row
+        function renderSingleLine(item, useCreditOptions = false, showDelete = true) {
+            const debitAccountTypes = accountTypes.filter(type => type.NormalBalance === "D");
+            const creditAccountTypes = accountTypes.filter(type => type.NormalBalance === "C");
+
+            const debitTypeOptions = debitAccountTypes.map(type =>
+                `<option value="${type.AccountTypeID}" ${item.AccountTypeID == type.AccountTypeID ? 'selected' : ''}>${type.TypeName}</option>`
+            ).join('');
+
+            const creditTypeOptions = creditAccountTypes.map(type =>
+                `<option value="${type.AccountTypeID}" ${item.AccountTypeID == type.AccountTypeID ? 'selected' : ''}>${type.TypeName}</option>`
+            ).join('');
+
+            const typeOptions = useCreditOptions ? creditTypeOptions : debitTypeOptions;
+
+            const amountInputHtml = useCreditOptions
+                ? `<td class="px-4 py-2">
+                            <input type="number" class="credit-input w-full px-2 py-1 border border-gray-300 rounded text-right focus:ring-2 focus:ring-blue-500"
+                                data-id="${item.id}" value="${item.credit || ''}" placeholder="0.00" step="0.01">
+                       </td>`
+                : `<td class="px-4 py-2">
+                            <input type="number" class="debit-input w-full px-2 py-1 border border-gray-300 rounded text-right focus:ring-2 focus:ring-blue-500"
+                                data-id="${item.id}" value="${item.debit || ''}" placeholder="0.00" step="0.01">
+                       </td>`;
+
+            const deleteBtnHtml = showDelete
+                ? `<td class="px-4 py-2 text-center row-span-2">
+                           <button class="delete-line-btn text-red-600 hover:text-red-800" data-groupid="${item.groupId}">
+                               <i class="fas fa-trash"></i>
+                           </button>
+                       </td>`
+                : `<td></td>`;
+
+            const recordTypeLabel = useCreditOptions ? 'Credit' : 'Debit';
+
+            const rowHtml = `
+                    <tr class="hover:bg-gray-50 ${!useCreditOptions ? 'bg-gray-50' : ''}" data-id="${item.id}" data-groupid="${item.groupId}" data-detailid="${item.detailID || ''}">
+                        <td class="px-4 py-2">
+                            <div class="flex space-x-2">
+                                <div class="flex items-center justify-start min-w-12 text-sm font-medium">${recordTypeLabel}</div>
+                                <select class="account-type-select w-full px-2 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-blue-500" data-id="${item.id}">
+                                    <option value="">-- Select Account Type --</option>
+                                    ${typeOptions}
+                                </select>
+                                <select class="head-select w-full px-2 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-blue-500" data-id="${item.id}">
+                                    <option value="">-- Select Head --</option>
+                                </select>
+                                <select class="account-select w-full px-2 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-blue-500" data-id="${item.id}">
+                                    <option value="">-- Select Account --</option>
+                                </select>
+                            </div>
+                        </td>
+                        ${amountInputHtml}
+                        ${deleteBtnHtml}
+                    </tr>
+                `;
+
+            $('#lineItemsBody').append(rowHtml);
+
+            // Load cascading dropdowns
+            if (item.AccountTypeID) {
+                loadHeadsForRow(item.id, item.AccountTypeID, item.HeadID, item.AccountID);
+            }
+        }
+
+        // Load heads for a specific row
+        function loadHeadsForRow(rowId, accountTypeId, preSelectedHeadId = null, preSelectedAccountId = null) {
+            const $row = $(`tr[data-id="${rowId}"]`);
+            const $headSelect = $row.find('.head-select');
+            const $accountSelect = $row.find('.account-select');
+
+            $headSelect.html('<option value="">Loading...</option>');
+
+            $.getJSON(`/Account/GetHeads`, function (response) {
+                const allHeads = response.data || response.Data || response || [];
+                const heads = allHeads.filter(h => h.AccountTypeID == accountTypeId);
+
+                if (!Array.isArray(heads) || heads.length === 0) {
+                    $headSelect.html('<option value="">No heads found</option>');
+                    return;
+                }
+
+                const options = heads.map(h =>
+                    `<option value="${h.HeadID}" ${h.HeadID == preSelectedHeadId ? 'selected' : ''}>${h.HeadName}</option>`
+                ).join('');
+                $headSelect.html(`<option value="">-- Select Head --</option>${options}`);
+
+                if (preSelectedHeadId) {
+                    $headSelect.val(preSelectedHeadId);
+                    loadAccountsForRow(rowId, preSelectedHeadId, preSelectedAccountId);
+                }
+            });
+        }
+
+        // Load accounts for a specific row
+        function loadAccountsForRow(rowId, headId, preSelectedAccountId = null) {
+            const $row = $(`tr[data-id="${rowId}"]`);
+            const $accountSelect = $row.find('.account-select');
+
+            $accountSelect.html('<option value="">Loading...</option>');
+
+            $.getJSON(`/Account/GetAllAccount`, function (response) {
+                const allAccounts = response.data || response.Data || response || [];
+                const accounts = allAccounts.filter(a => a.HeadID == headId);
+
+                if (!Array.isArray(accounts) || accounts.length === 0) {
+                    $accountSelect.html('<option value="">No accounts found</option>');
+                    return;
+                }
+
+                const options = accounts.map(a =>
+                    `<option value="${a.AccountID}" ${a.AccountID == preSelectedAccountId ? 'selected' : ''}>${a.AccountName}</option>`
+                ).join('');
+                $accountSelect.html(`<option value="">-- Select Account --</option>${options}`);
+
+                if (preSelectedAccountId) {
+                    $accountSelect.val(preSelectedAccountId);
+                }
+            });
+        }
+
+        // Load existing transaction data
+        async function loadTransactionData(id) {
+            try {
+                const response = await $.getJSON(`/Transaction/GetById/${id}`);
+
+                if (!response.success || !response.data) {
+                    throw new Error('Failed to load transaction data');
+                }
+
+                originalTransactionData = response.data;
+
+                // Populate header fields
+                $('#organization').val(response.data.OrganizationID);
+                await loadProjectsForOrganization(response.data.OrganizationID);
+                $('#project').val(response.data.ProjectID);
+                $('#transactionDate').val(parseNetDate(response.data.TransactionDate));
+                $('#referenceNumber').val(response.data.ReferenceNumber);
+                $('#description').val(response.data.Description || '');
+                $('#isActive').prop('checked', response.data.IsActive);
+
+                // Group details by GroupID
+                const groupedDetails = {};
+                response.data.Details.forEach(detail => {
+                    if (!groupedDetails[detail.GroupID]) {
+                        groupedDetails[detail.GroupID] = [];
+                    }
+                    groupedDetails[detail.GroupID].push(detail);
+                });
+
+                // Render line items
+                lineItems = [];
+                Object.keys(groupedDetails).forEach(groupId => {
+                    const group = groupedDetails[groupId];
+                    const debitLine = group.find(d => d.Debit > 0) || group[0];
+                    const creditLine = group.find(d => d.Credit > 0) || group[1];
+
+                    if (debitLine) {
+                        const debitItem = {
+                            id: lineCounter++,
+                            groupId: parseInt(groupId),
+                            detailID: debitLine.DetailID,
+                            AccountTypeID: debitLine.AccountTypeID,
+                            HeadID: debitLine.HeadID,
+                            AccountID: debitLine.AccountID,
+                            debit: debitLine.Debit,
+                            credit: 0
+                        };
+                        lineItems.push(debitItem);
+                        renderSingleLine(debitItem, false, false);
+                    }
+
+                    if (creditLine) {
+                        const creditItem = {
+                            id: lineCounter++,
+                            groupId: parseInt(groupId),
+                            detailID: creditLine.DetailID,
+                            AccountTypeID: creditLine.AccountTypeID,
+                            HeadID: creditLine.HeadID,
+                            AccountID: creditLine.AccountID,
+                            debit: 0,
+                            credit: creditLine.Credit
+                        };
+                        lineItems.push(creditItem);
+                        renderSingleLine(creditItem, true, true);
+                    }
+                });
+
+                groupCounter = Math.max(...Object.keys(groupedDetails).map(Number)) + 1;
+
+                calculateTotals();
+                $('#loadingIndicator').hide();
+                $('#mainForm').show();
+
+            } catch (error) {
+                console.error('Error loading transaction:', error);
+                showResponseModal(false, 'Failed to load transaction data: ' + error.message);
+            }
+        }
+
+        // Load projects for organization
+        function loadProjectsForOrganization(orgId) {
+            return new Promise((resolve, reject) => {
+                const $project = $('#project');
+                $project.html('<option value="">Select Project</option>');
+
+                if (!orgId) {
+                    resolve();
+                    return;
+                }
+
+                $.ajax({
+                    url: `/Account/GetAllProjects`,
+                    type: 'GET',
+                    dataType: 'json',
+                    success: function (data) {
+                        const allProjects = data.data || data.Data || data || [];
+                        const filteredProjects = allProjects.filter(proj => {
+                            return proj.OrganizationID == orgId && proj.IsActive !== false && proj.IsDeleted !== true;
+                        });
+
+                        if (filteredProjects && filteredProjects.length > 0) {
+                            $.each(filteredProjects, function (index, proj) {
+                                $project.append(
+                                    $('<option>', {
+                                        value: proj.ProjectID || proj.projectID,
+                                        text: proj.Name || proj.name
+                                    })
+                                );
+                            });
+                        }
+                        resolve();
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('❌ Error fetching projects:', error);
+                        reject(error);
+                    }
+                });
+            });
+        }
+
+        function addLine() {
+            $('#lineItemsBody').find('tr.no-line-items').remove();
+
+            const groupId = groupCounter++;
+
+            const firstLine = {
+                id: lineCounter++,
+                groupId: groupId,
+                debit: 0,
+                credit: 0,
+                AccountTypeID: ''
+            };
+
+            const secondLine = {
+                id: lineCounter++,
+                groupId: groupId,
+                debit: 0,
+                credit: 0,
+                AccountTypeID: ''
+            };
+
+            lineItems.push(firstLine, secondLine);
+            renderSingleLine(firstLine, false, false);
+            renderSingleLine(secondLine, true, true);
+            calculateTotals();
+        }
+
+        function calculateTotals() {
+            let groupTotals = {};
+            let totalDebit = 0;
+            let totalCredit = 0;
+
+            $('#lineItemsBody tr').each(function () {
+                const $row = $(this);
+                const groupId = $row.attr('data-groupid');
+                const debit = parseFloat($row.find('.debit-input').val()) || 0;
+                const credit = parseFloat($row.find('.credit-input').val()) || 0;
+
+                if (!groupTotals[groupId]) {
+                    groupTotals[groupId] = { debit: 0, credit: 0 };
+                }
+                groupTotals[groupId].debit += debit;
+                groupTotals[groupId].credit += credit;
+
+                totalDebit += debit;
+                totalCredit += credit;
+            });
+
+            let statusHtml = "";
+            let isBalanced = true;
+
+            Object.keys(groupTotals).forEach(groupId => {
+                const { debit, credit } = groupTotals[groupId];
+                if (debit === 0 && credit === 0) return;
+                if (debit !== credit) {
+                    statusHtml += `<span style="color: red;">❌ Group ${groupId} is Unbalanced. Debit: ${debit} | Credit: ${credit}</span><br>`;
+                    isBalanced = false;
+                }
+            });
+
+            $('#groupBalanceStatus').html(statusHtml);
+            $('#totalDebit').text(totalDebit.toFixed(2));
+            $('#totalCredit').text(totalCredit.toFixed(2));
+            $('#updateBtn').prop("disabled", !isBalanced);
+        }
+
+        function showError(inputId, message) {
+            const $input = $('#' + inputId);
+            $input.removeClass('error-input');
+            $input.next('.error-text').remove();
+            $input.addClass('error-input');
+            $input.after(`<p class="error-text">${message}</p>`);
+        }
+
+        function clearError(inputId) {
+            const $input = $('#' + inputId);
+            $input.removeClass('error-input');
+            $input.next('.error-text').remove();
+        }
+
+        // EVENT HANDLERS
+        $(document).on('change', '.account-type-select', function () {
+            const id = $(this).data('id');
+            const AccountTypeID = $(this).val();
+            const $row = $(this).closest('tr');
+            const $headSelect = $row.find('.head-select');
+            const $accountSelect = $row.find('.account-select');
+
+            $headSelect.html('<option value="">Loading...</option>');
+            $accountSelect.html('<option value="">-- Select Account --</option>');
+
+            if (!AccountTypeID) {
+                $headSelect.html('<option value="">-- Select Head --</option>');
+                return;
+            }
+
+            loadHeadsForRow(id, AccountTypeID);
+
+            const line = lineItems.find(li => li.id === id);
+            if (line) {
+                line.AccountTypeID = AccountTypeID;
+                line.HeadID = '';
+                line.AccountID = '';
+            }
+        });
+
+        $(document).on('change', '.head-select', function () {
+            const id = $(this).data('id');
+            const headID = $(this).val();
+
+            if (!headID) return;
+
+            loadAccountsForRow(id, headID);
+
+            const line = lineItems.find(li => li.id === id);
+            if (line) {
+                line.HeadID = headID;
+                line.AccountID = '';
+            }
+        });
+
+        $(document).on('change', '.account-select', function () {
+            const id = $(this).data('id');
+            const accountID = $(this).val();
+            const line = lineItems.find(li => li.id === id);
+            if (line) line.AccountID = accountID;
+        });
+
+        $(document).on('click', '.delete-line-btn', function (e) {
+            e.preventDefault();
+            const groupId = $(this).data('groupid');
+            lineItems = lineItems.filter(item => item.groupId !== groupId);
+            $(`#lineItemsBody tr[data-groupid='${groupId}']`).remove();
+            calculateTotals();
+
+            if (lineItems.length === 0) {
+                $('#lineItemsBody').html(`
+                        <tr class="no-line-items">
+                            <td colspan="4" class="px-4 py-8 text-center text-gray-500">
+                                No line items. Click "Add New Line Item" to start.
+                            </td>
+                        </tr>
+                    `);
+            }
+        });
+
+        $('#cancelBtn').on('click', function () {
+            window.location.href = "/Transaction/Index";
+        });
+
+        $('#addLineBtn').on('click', function (e) {
+            e.preventDefault();
+            addLine();
+        });
+
+        // Update transaction
+        $(document).on('click', '#updateBtn', async function (e) {
+            e.preventDefault();
+
+            const token = $('input[name="__RequestVerificationToken"]').val();
+
+            const OrganizationId = parseInt($('#organization').val()) || null;
+            const projectId = parseInt($('#project').val()) || null;
+            const transactionDate = $('#transactionDate').val();
+            const referenceNumber = $('#referenceNumber').val().trim();
+            const description = $('#description').val().trim();
+            const isActive = $('#isActive').is(':checked');
+
+            $('.error-text').remove();
+            $('.error-input').removeClass('error-input');
+
+            let hasError = false;
+
+            if (!OrganizationId) {
+                showError('organization', 'Please select an organization.');
+                hasError = true;
+            }
+
+            if (!projectId) {
+                showError('project', 'Please select a project.');
+                hasError = true;
+            }
+
+            if (!transactionDate) {
+                showError('transactionDate', 'Please select a transaction date.');
+                hasError = true;
+            }
+
+            if (!referenceNumber) {
+                showError('referenceNumber', 'Reference number is required.');
+                hasError = true;
+            }
+
+            if (hasError) return;
+
+            const details = [];
+
+            $('#lineItemsBody tr').each(function () {
+                const $row = $(this);
+                const accountId = parseInt($row.find('.account-select').val()) || null;
+                const debit = parseFloat($row.find('.debit-input').val()) || 0;
+                const credit = parseFloat($row.find('.credit-input').val()) || 0;
+                const groupId = $row.attr('data-groupid');
+                const detailId = $row.attr('data-detailid');
+
+                if (!accountId || (debit === 0 && credit === 0)) return;
+
+                const detail = {
+                    GroupID: groupId,
+                    AccountID: accountId,
+                    Debit: debit,
+                    Credit: credit
+                };
+
+                if (detailId && detailId !== '') {
+                    detail.DetailID = parseInt(detailId);
+                }
+
+                details.push(detail);
+            });
+
+            if (lineItems.length > 0 && details.length === 0) {
+                showResponseModal(false, "Please fill up line item before updating.");
+                return;
+            }
+
+            const payload = {
+                TransactionID: transactionId,
+                OrganizationID: OrganizationId,
+                ProjectID: projectId,
+                TransactionDate: transactionDate,
+                Description: description,
+                ReferenceNumber: referenceNumber,
+                IsActive: isActive,
+                CreatedBy: originalTransactionData.CreatedBy,
+                Details: details
+            };
+
+            try {
+                const response = await fetch('/Transaction/UpdateAPI', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': token
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(errorText);
+                }
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showResponseModal(true, "Transaction updated successfully!", { redirectUrl: '/Transaction/Index' });
+                } else {
+                    const errorMsg = result && result.message ? result.message : 'Failed to update transaction.';
+                    showResponseModal(false, "❌ Failed: " + errorMsg);
+                }
+
+            } catch (error) {
+                const errorMsg = error.message || 'Failed to update transaction.';
+                showResponseModal(false, "❌ Failed: " + errorMsg);
+            }
+        });
+
+        $(document).on('input change', '#organization, #project, #transactionDate, #referenceNumber', function () {
+            const id = $(this).attr('id');
+            clearError(id);
+        });
+
+        $(document).on('input change', '.debit-input, .credit-input', function () {
+            calculateTotals();
+        });
+
+        // Load organizations
+        function loadOrganizations() {
+            return new Promise((resolve, reject) => {
+                $.ajax({
+                    url: '/Account/GetAllOrganizations',
+                    type: 'GET',
+                    dataType: 'json',
+                    success: function (data) {
+                        const organizations = data.data || data.Data || data || [];
+                        $('#organization').find('option:not(:first)').remove();
+
+                        $.each(organizations, function (index, org) {
+                            if (org.IsActive !== false && org.IsDeleted !== true) {
+                                $('#organization').append(
+                                    $('<option>', {
+                                        value: org.OrganizationID,
+                                        text: org.Name
+                                    })
+                                );
+                            }
+                        });
+                        resolve();
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('❌ Error fetching organizations:', error);
+                        reject(error);
+                    }
+                });
+            });
+        }
+
+        // Organization change handler
+        $('#organization').on('change', function () {
+            const orgId = $(this).val();
+            const $project = $('#project');
+            const $referenceNumber = $('#referenceNumber');
+            $referenceNumber.val('');
+            $project.html('<option value="">Select Project</option>');
+
+            if (!orgId) return;
+
+            loadProjectsForOrganization(orgId);
+        });
+
+        // Project change handler
+        $('#project').on('change', function () {
+            const projectId = $(this).val();
+            const orgId = $('#organization').val();
+            $('#referenceNumber').val('');
+
+            if (!projectId || !orgId) return;
+
+            $.ajax({
+                url: `/Transaction/GenerateReference?projectId=${projectId}&orgId=${orgId}`,
+                type: 'GET',
+                dataType: 'json',
+                success: function (response) {
+                    if (response && response.success && response.referenceNumber) {
+                        $('#referenceNumber').val(response.referenceNumber);
+                        clearError('referenceNumber');
+                    } else {
+                        console.warn('Reference number not generated:', response);
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error generating reference number:', error);
+                }
+            });
+        });
+
+        // Initialize
+        $(document).ready(async function () {
+            try {
+                transactionId = getTransactionIdFromUrl();
+
+                if (!transactionId) {
+                    showResponseModal(false, 'Invalid transaction ID');
+                    return;
+                }
+
+                await loadAllAccountTypeData();
+                await loadOrganizations();
+                await loadTransactionData(transactionId);
+
+            } catch (err) {
+                console.error('❌ Error initializing edit page:', err);
+                showResponseModal(false, 'Failed to initialize page: ' + err.message);
+            }
+        });
+    </script>
+}

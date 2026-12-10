@@ -1,0 +1,232 @@
+﻿@{
+    ViewBag.Title = "Edit Leave Type";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="max-w-3xl mx-auto p-6">
+    <div class="mb-6">
+        <h2 class="text-3xl font-bold text-gray-800 mb-6">Edit Leave Type</h2>
+        <p class="text-gray-600 mt-2">Update leave type information</p>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md p-6 [border:1px_solid_#0000001c]">
+
+        <!-- Loading State -->
+        <div id="loadingState" class="text-center py-12">
+            <svg class="animate-spin h-10 w-10 text-green-500 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="mt-4 text-gray-600">Loading...</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="errorState" class="hidden text-center py-12">
+            <svg class="h-12 w-12 text-red-500 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <h3 class="mt-4 text-lg font-medium text-gray-900">Failed to load</h3>
+            <p id="errorMessage" class="mt-2 text-gray-600"></p>
+            <a href="/HR/LeaveTypeList" class="mt-4 inline-block bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-md transition font-semibold">
+                Back to List
+            </a>
+        </div>
+
+        <!-- Form -->
+        <form id="leaveTypeForm" class="hidden space-y-6" novalidate="novalidate">
+            <input type="hidden" id="leaveTypeId" />
+
+            <div class="grid grid-cols-1 gap-6">
+                <!-- Leave Type Name -->
+                <div>
+                    <label for="leaveTypeName" class="block text-sm font-medium text-gray-700 mb-2">
+                        Leave Type Name <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text"
+                           id="leaveTypeName"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="LeaveTypeName"></p>
+                </div>
+
+                <!-- Max Days Per Year -->
+                <div>
+                    <label for="maxDaysPerYear" class="block text-sm font-medium text-gray-700 mb-2">
+                        Max Days Per Year <span class="text-red-500">*</span>
+                    </label>
+                    <input type="number"
+                           id="maxDaysPerYear"
+                           min="0"
+                           max="365"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="MaxDaysPerYear"></p>
+                </div>
+
+                <!-- Is Paid -->
+                <div class="flex items-center pt-2">
+                    <input type="checkbox"
+                           id="isPaid"
+                           class="w-4 h-4 text-green-600 border-gray-300 rounded focus:ring-2 focus:ring-green-500">
+                    <label for="isPaid" class="ml-3 text-sm font-medium text-gray-700 cursor-pointer">
+                        Paid Leave
+                    </label>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex gap-2 pt-4 border-t border-gray-200 mt-6">
+                <button type="submit"
+                        id="saveBtn"
+                        class="bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-2 rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    Update
+                </button>
+                <a href="~/HR/LeaveTypeList"
+                   class="bg-gray-500 hover:bg-gray-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const leaveTypeId = '@ViewBag.LeaveTypeID' || new URLSearchParams(window.location.search).get('id');
+
+            // ====== Validation Helpers ======
+            function setError(fieldName, message) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text(message).removeClass('hidden');
+            }
+
+            function clearError(fieldName) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text('').addClass('hidden');
+            }
+
+            // Clear errors on input
+            $('#leaveTypeName, #maxDaysPerYear').on('input change', function () {
+                clearError($(this).attr('id').replace('leaveTypeName', 'LeaveTypeName').replace('maxDaysPerYear', 'MaxDaysPerYear'));
+            });
+
+            // ====== Load Data ======
+            async function loadLeaveType() {
+                try {
+                    const response = await fetch(`/HR/LeaveTypeDetails?id=${leaveTypeId}`);
+                    const data = await response.json();
+
+                    // Handle both direct object and { data: {...} }
+                    const lt = data.data || data;
+                    if (!lt || !lt.LeaveTypeID) {
+                        throw new Error('Leave type not found');
+                    }
+
+                    $('#leaveTypeId').val(lt.LeaveTypeID);
+                    $('#leaveTypeName').val(lt.LeaveTypeName || '');
+                    $('#maxDaysPerYear').val(lt.MaxDaysPerYear || 0);
+                    $('#isPaid').prop('checked', lt.IsPaid === true);
+
+                    $('#loadingState').addClass('hidden');
+                    $('#errorState').addClass('hidden');
+                    $('#leaveTypeForm').removeClass('hidden');
+
+                } catch (error) {
+                    console.error('Error loading leave type:', error);
+                    $('#loadingState').addClass('hidden');
+                    $('#errorState').removeClass('hidden');
+                    $('#errorMessage').text(error.message);
+                }
+            }
+
+            // Init
+            if (!leaveTypeId) {
+                $('#loadingState').addClass('hidden');
+                $('#errorState').removeClass('hidden');
+                $('#errorMessage').text('No leave type ID provided');
+            } else {
+                loadLeaveType();
+            }
+
+            // ====== Form Submit ======
+            $('#leaveTypeForm').on('submit', async function (e) {
+                e.preventDefault();
+
+                let isValid = true;
+                ['LeaveTypeName', 'MaxDaysPerYear'].forEach(clearError);
+
+                // Custom Validation
+                const leaveTypeName = $('#leaveTypeName').val().trim();
+                const maxDays = $('#maxDaysPerYear').val();
+
+                if (!leaveTypeName) {
+                    setError('LeaveTypeName', 'Leave Type Name is required.');
+                    isValid = false;
+                }
+
+                if (maxDays === '' || parseInt(maxDays) < 0) {
+                    setError('MaxDaysPerYear', 'Max Days Per Year is required and must be 0 or greater.');
+                    isValid = false;
+                }
+
+                if (!isValid) {
+                    return false;
+                }
+
+                const saveBtn = $('#saveBtn');
+                const originalText = saveBtn.html();
+                saveBtn.html('Updating...').prop('disabled', true);
+
+                const payload = {
+                    LeaveTypeID: parseInt($('#leaveTypeId').val()),
+                    LeaveTypeName: leaveTypeName,
+                    MaxDaysPerYear: parseInt(maxDays) || 0,
+                    IsPaid: $('#isPaid').is(':checked')
+                };
+
+                try {
+                    const response = await fetch('/HR/UpdateLeaveType', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const data = await response.json();
+                    if (data.success) {
+                        showToast('Leave type updated successfully!', 'success');
+                        setTimeout(() => window.location.href = '/HR/LeaveTypeList', 1500);
+                    } else {
+                        showToast(data.message || 'Failed to update', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    showToast('An error occurred', 'error');
+                } finally {
+                    saveBtn.html(originalText).prop('disabled', false);
+                }
+            });
+        });
+
+        // Toast Notification Function
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `fixed top-4 right-4 px-6 py-3 rounded-md shadow-lg text-white font-medium z-50 transform transition-all duration-300 ${
+                type === 'success' ? 'bg-green-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600'
+            }`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => toast.classList.add('translate-x-0'), 10);
+            setTimeout(() => {
+                toast.classList.remove('translate-x-0');
+                toast.classList.add('translate-x-full');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+}
+
+<style>
+    input, select, textarea {
+        max-width: 100% !important;
+    }
+</style>

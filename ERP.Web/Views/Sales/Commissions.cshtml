@@ -1,0 +1,199 @@
+@{
+    ViewBag.Title = "Sales Commissions";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@Html.Partial("_SalesCommon")
+
+<style>
+    .new-list-btn {
+        background-color: #16a34a;
+        transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+        .new-list-btn:hover {
+            background-color: #15803d;
+            box-shadow: 0 6px 14px rgba(22, 163, 74, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .new-list-btn:active {
+            background-color: #166534;
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+        }
+</style>
+
+<div class="container mx-auto px-4 py-8">
+    <!-- HEADER -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4 flex justify-between items-center">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">Sales Commissions</h1>
+            <p class="text-gray-500 text-sm mt-1">Earned automatically when an invoice is fully paid.</p>
+        </div>
+    </header>
+
+    <!-- FILTER BAR (Auto-triggered) -->
+    <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6 shadow-sm">
+        <div class="flex flex-wrap gap-4 items-end">
+            <div class="flex flex-col w-[220px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">Salesperson</label>
+                <select id="fSp" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="load()"></select>
+            </div>
+
+            <div class="flex flex-col w-[160px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">Status</label>
+                <select id="fStatus" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="load()">
+                    <option value="">All statuses</option>
+                    <option>Pending</option>
+                    <option>Approved</option>
+                    <option>Transferred</option>
+                    <option>Cancelled</option>
+                </select>
+            </div>
+
+            <div class="flex flex-col w-[150px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">From Date</label>
+                <input id="fFrom" type="date" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="load()" />
+            </div>
+
+            <div class="flex flex-col w-[150px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">To Date</label>
+                <input id="fTo" type="date" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="load()" />
+            </div>
+
+            <div class="flex flex-col">
+                <label class="text-xs font-medium text-gray-600 mb-1 invisible">Reset</label>
+                <button onclick="resetFilter()" class="h-10 bg-white border border-gray-300 text-gray-700 px-4 rounded-md hover:bg-gray-50 shadow-sm text-sm font-medium">Reset Filters</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ACTION BAR -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6 flex flex-wrap gap-4 items-center justify-between">
+        <div class="text-sm text-gray-700 font-medium">
+            Selected: <span id="selCount" class="text-gray-900 font-bold">0</span>
+            (<span id="selAmount" class="text-gray-900 font-bold">0.00</span>)
+        </div>
+        <div class="flex flex-wrap gap-3">
+            <button class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-md font-medium shadow-sm text-sm transition-colors" onclick="approve()">Approve selected</button>
+            <select id="period" class="h-10 border border-gray-300 rounded-md px-3 text-sm outline-none focus:border-gray-500 transition bg-white w-[200px]"></select>
+            <button class="bg-green-500 hover:bg-green-600 text-white px-5 py-2 rounded-md font-medium shadow-sm text-sm transition-colors" onclick="transfer()">Transfer to payroll</button>
+        </div>
+    </div>
+
+    <!-- MAIN TABLE -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="overflow-x-auto p-4">
+            <table class="min-w-full divide-y divide-gray-200 text-sm table-fixed">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-center w-12"><input type="checkbox" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2" onchange="toggleAll(this.checked)" /></th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">SALESPERSON</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-32">INVOICE</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-28">DATE</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">CUSTOMER</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-28">BASE</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-20">RATE</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-28">COMMISSION</th>
+                        <th class="px-4 py-3 text-center font-semibold text-gray-700 w-24">STATUS</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-40">PAYROLL</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody" class="bg-white divide-y divide-gray-200"></tbody>
+                <tfoot id="tfoot" class="bg-gray-50"></tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let rows = [];
+
+    async function init() {
+        const [lk, periods] = await Promise.all([S.get('/Sales/GetLookups'), S.get('/Sales/GetOpenPayrollPeriods')]);
+        document.getElementById('fSp').innerHTML = '<option value="">All salespersons</option>' + S.options(lk.data.salespersons, 'SalespersonID', s => s.EmployeeName);
+        document.getElementById('period').innerHTML = '<option value="">-- Payroll period --</option>' + S.options(periods.data, 'PeriodId', p => `${p.Name} (${p.Status})`);
+        load();
+    }
+
+    async function load() {
+        try {
+            rows = (await S.get('/Sales/GetCommissions', {
+                salespersonId: S.val('fSp'),
+                status: S.val('fStatus'),
+                fromDate: S.val('fFrom'),
+                toDate: S.val('fTo')
+            })).data || [];
+        } catch (e) {
+            S.toast(e.message);
+        }
+        renderTable();
+    }
+
+    function renderTable() {
+        document.getElementById('tbody').innerHTML = rows.map(c => `
+            <tr class="hover:bg-gray-50 transition-colors">
+                <td class="px-4 py-3 text-center">
+                    ${['Pending', 'Approved'].includes(c.Status) ? `<input type="checkbox" class="sel w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2" value="${c.CommissionID}" onchange="selection()" />` : ''}
+                </td>
+                <td class="px-4 py-3 font-semibold text-gray-900">${S.esc(c.SalespersonName)}</td>
+                <td class="px-4 py-3"><a class="text-blue-600 hover:underline font-medium" href="/Sales/DocumentView?type=invoice&id=${c.InvoiceID}">${S.esc(c.InvoiceNumber)}</a></td>
+                <td class="px-4 py-3 text-gray-600">${S.fmtDate(c.InvoiceDate)}</td>
+                <td class="px-4 py-3 text-gray-600">${S.esc(c.CustomerName)}</td>
+                <td class="px-4 py-3 text-right text-gray-900 font-medium">${S.money(c.BaseAmount)}</td>
+                <td class="px-4 py-3 text-right text-gray-600">${c.CommissionPercent}%</td>
+                <td class="px-4 py-3 text-right font-semibold text-gray-900">${S.money(c.CommissionAmount)}</td>
+                <td class="px-4 py-3 text-center">
+                    <span class="px-2 py-1 rounded-full text-xs font-medium ${c.Status === 'Approved' ? 'bg-green-100 text-green-700' : c.Status === 'Pending' ? 'bg-yellow-100 text-yellow-700' : c.Status === 'Transferred' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-700'}">
+                        ${S.esc(c.Status)}
+                    </span>
+                </td>
+                <td class="px-4 py-3 text-gray-600 text-sm">${S.esc(c.PeriodName || '')}</td>
+            </tr>`).join('') || '<tr><td class="px-4 py-8 text-center text-gray-500" colspan="10">No commissions found.</td></tr>';
+
+        const total = rows.filter(c => c.Status !== 'Cancelled').reduce((a, c) => a + c.CommissionAmount, 0);
+        document.getElementById('tfoot').innerHTML = rows.length
+            ? `<tr><td class="px-4 py-4 font-bold text-gray-900" colspan="7">Total (excl. cancelled)</td><td class="px-4 py-4 text-right font-bold text-gray-900">${S.money(total)}</td><td colspan="2"></td></tr>`
+            : '';
+
+        selection();
+    }
+
+    function selected() {
+        return [...document.querySelectorAll('.sel:checked')].map(c => +c.value);
+    }
+
+    function selection() {
+        const ids = selected();
+        document.getElementById('selCount').textContent = ids.length;
+        document.getElementById('selAmount').textContent = S.money(rows.filter(r => ids.includes(r.CommissionID)).reduce((a, r) => a + r.CommissionAmount, 0));
+    }
+
+    function toggleAll(v) {
+        document.querySelectorAll('.sel').forEach(c => c.checked = v);
+        selection();
+    }
+
+    function resetFilter() {
+        S.set('fSp', '');
+        S.set('fStatus', '');
+        S.set('fFrom', '');
+        S.set('fTo', '');
+        load();
+    }
+
+    async function approve() {
+        const ids = selected().filter(id => rows.find(r => r.CommissionID === id).Status === 'Pending');
+        if (!ids.length) { S.toast('Select pending commissions to approve.'); return; }
+        if (S.result(await S.post('/Sales/ApproveCommissions', { ids }))) load();
+    }
+
+    async function transfer() {
+        const ids = selected().filter(id => rows.find(r => r.CommissionID === id).Status === 'Approved');
+        if (!ids.length) { S.toast('Select approved commissions to transfer.'); return; }
+        if (!S.val('period')) { S.toast('Select a payroll period.'); return; }
+        if (S.result(await S.post('/Sales/TransferCommissions', { ids, periodId: S.val('period') }))) load();
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+</script>

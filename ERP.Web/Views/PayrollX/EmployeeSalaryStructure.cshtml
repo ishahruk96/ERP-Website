@@ -1,0 +1,93 @@
+﻿@model ERP.Common.ViewModels.SalaryStructureViewModel
+@{
+    ViewBag.Title = "Employee Salary Structure";
+}
+
+<div class="py-6 max-w-4xl mx-auto">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Salary Structure</h1>
+            <p class="text-sm text-gray-500 mt-1">@Model.EmployeeName (@Model.EmployeeCode)</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="@Url.Action("AssignSalaryStructure", new { employeeId = Model.EmployeeId })" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center gap-2">
+                <i class="fa-solid fa-pen"></i>
+                <span>Assign Structure</span>
+            </a>
+            <a href="#" class="text-gray-600 hover:text-gray-800">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Back
+            </a>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+        <!-- Employee Info -->
+        <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-xl">
+            <div class="grid grid-cols-3 gap-4">
+                <div>
+                    <p class="text-xs text-gray-500">Employee</p>
+                    <p class="font-medium text-gray-900">@Model.EmployeeName</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Code</p>
+                    <p class="font-medium text-gray-900">@Model.EmployeeCode</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Department</p>
+                    <p class="font-medium text-gray-900">@Model.DepartmentName</p>
+                </div>
+            </div>
+            <div class="mt-2">
+                <p class="text-xs text-gray-500">Effective From</p>
+                <p class="font-medium text-gray-900">@Model.EffectiveFrom.ToString("dd MMM yyyy")</p>
+            </div>
+        </div>
+
+        <!-- Components -->
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-gray-50">
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Component</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Taxable</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    @foreach (var comp in Model.Components)
+                    {
+                        <tr class="hover:bg-gray-50 transition">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">@comp.ComponentName</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 text-xs font-medium rounded-full @(comp.ComponentType == "Earning" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700")">
+                                    @comp.ComponentType
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                @(comp.IsTaxable ? "Yes" : "No")
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-right @(comp.ComponentType == "Earning" ? "text-green-600" : "text-red-600")">
+                                @comp.Amount.ToString("N2")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="bg-gray-50 border-t border-gray-200">
+                    <tr>
+                        <td colspan="3" class="px-6 py-3 text-right text-sm font-bold text-gray-700">Total Earnings:</td>
+                        <td class="px-6 py-3 text-right text-sm font-bold text-green-600">@Model.TotalEarnings.ToString("N2")</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" class="px-6 py-3 text-right text-sm font-bold text-gray-700">Total Deductions:</td>
+                        <td class="px-6 py-3 text-right text-sm font-bold text-red-600">@Model.TotalDeductions.ToString("N2")</td>
+                    </tr>
+                    <tr class="bg-blue-50">
+                        <td colspan="3" class="px-6 py-4 text-right text-sm font-bold text-gray-700">Net Salary:</td>
+                        <td class="px-6 py-4 text-right text-sm font-bold text-blue-600 text-lg">@Model.NetSalary.ToString("N2")</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>

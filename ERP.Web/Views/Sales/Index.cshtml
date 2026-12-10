@@ -1,0 +1,70 @@
+@{
+    ViewBag.Title = "Sales Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@Html.Partial("_SalesCommon")
+
+<div class="container mx-auto px-4 py-8">
+    <div class="flex flex-wrap justify-between items-start gap-3 mb-6">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">Sales</h1>
+            <p class="text-gray-500 mt-1">Overview of sales, receivables and open documents.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a class="btn btn-light" href="/Sales/DocumentForm?type=quotation">+ Quotation</a>
+            <a class="btn btn-light" href="/Sales/DocumentForm?type=order">+ Sales Order</a>
+            <a class="btn btn-success" href="/Sales/DocumentForm?type=invoice">+ Invoice</a>
+            <a class="btn btn-primary" href="/Sales/Payments">Receive Payment</a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6" id="kpis"></div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <a class="card p-4 hover:bg-gray-50" href="/Sales/Quotations?status=Sent"><div class="text-sm text-gray-500">Open quotations</div><div class="text-2xl font-bold" id="kQuotes">-</div></a>
+        <a class="card p-4 hover:bg-gray-50" href="/Sales/Orders?status=Confirmed"><div class="text-sm text-gray-500">Orders to fulfil</div><div class="text-2xl font-bold" id="kOrders">-</div></a>
+        <a class="card p-4 hover:bg-gray-50" href="/Sales/Invoices?status=Draft"><div class="text-sm text-gray-500">Draft invoices (not posted)</div><div class="text-2xl font-bold" id="kDrafts">-</div></a>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="card p-5 md:col-span-2">
+            <div class="font-semibold mb-3">Net sales - last 12 months</div>
+            <div id="chart" class="flex items-end gap-2 h-48"></div>
+        </div>
+        <div class="card p-5">
+            <div class="font-semibold mb-3">Top customers (this year)</div>
+            <table class="w-full text-sm" id="topCustomers"></table>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function load() {
+        let d;
+        try { d = (await S.get('/Sales/GetDashboard')).data; } catch (e) { S.toast(e.message); return; }
+        const change = d.SalesLastMonth ? Math.round((d.SalesThisMonth - d.SalesLastMonth) / d.SalesLastMonth * 100) : null;
+        const kpi = (label, value, sub, cls, href) => `<a class="card p-4 hover:bg-gray-50" href="${href || '#'}"><div class="text-sm text-gray-500">${label}</div>
+            <div class="text-2xl font-bold ${cls || ''}">${value}</div><div class="text-xs text-gray-500 mt-1">${sub || ''}</div></a>`;
+        document.getElementById('kpis').innerHTML =
+            kpi('Sales this month', S.money(d.SalesThisMonth), change === null ? 'net of tax' : `${change >= 0 ? '+' : ''}${change}% vs last month`, '', '/Sales/Reports?tab=summary') +
+            kpi('Received this month', S.money(d.ReceiptsThisMonth), 'customer payments', '', '/Sales/Payments') +
+            kpi('Total receivable', S.money(d.TotalReceivable), 'all customers', '', '/Sales/Reports?tab=aging') +
+            kpi('Overdue', S.money(d.OverdueReceivable), `${d.OverdueInvoices} invoice(s)`, d.OverdueReceivable > 0 ? 'text-red-600' : '', '/Sales/Invoices?status=Overdue') +
+            kpi('Last month', S.money(d.SalesLastMonth), 'net sales', '', '/Sales/Reports?tab=summary');
+        document.getElementById('kQuotes').textContent = d.OpenQuotations;
+        document.getElementById('kOrders').textContent = d.OpenOrders;
+        document.getElementById('kDrafts').textContent = d.DraftInvoices;
+
+        const max = Math.max(1, ...d.MonthlySales.map(m => m.NetSales));
+        document.getElementById('chart').innerHTML = d.MonthlySales.map(m => `
+            <div class="flex-1 flex flex-col items-center justify-end h-full" title="${S.esc(m.GroupName)}: ${S.money(m.NetSales)}">
+                <div class="text-xs text-gray-500 mb-1">${m.NetSales >= 1000 ? Math.round(m.NetSales / 1000) + 'k' : Math.round(m.NetSales)}</div>
+                <div class="w-full bg-blue-600 rounded-t" style="height:${Math.max(2, m.NetSales / max * 100)}%"></div>
+                <div class="text-xs text-gray-500 mt-1">${S.esc(m.GroupName.substring(5))}/${S.esc(m.GroupName.substring(2, 4))}</div>
+            </div>`).join('') || '<p class="text-gray-500">No posted invoices yet.</p>';
+
+        document.getElementById('topCustomers').innerHTML = d.TopCustomers.map(c =>
+            `<tr><td class="py-1">${S.esc(c.GroupName)}</td><td class="py-1 num font-semibold">${S.money(c.NetSales)}</td></tr>`).join('') || '<tr><td class="text-gray-500">No sales yet.</td></tr>';
+    }
+    document.addEventListener('DOMContentLoaded', load);
+</script>

@@ -1,0 +1,185 @@
+﻿@model ERP.Common.Models.EmployeeLoan
+@{
+    ViewBag.Title = "Edit Loan / Advance";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="max-w-3xl mx-auto p-6">
+    <div class="mb-6 flex items-center justify-between">
+        <div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">Edit Loan / Advance</h2>
+            <p class="text-gray-600 text-sm mt-1">@(Model.Status == "Pending" ? "Pending request: all fields can be changed." : "Approved loan: only the installment and end date can be changed.")</p>
+        </div>
+        <a href="@Url.Action("EmployeeLoans", new { employeeId = Model.EmployeeId })" class="bg-gray-500 hover:bg-gray-600 text-white font-semibold px-4 py-2 rounded-md transition flex items-center gap-2">
+            <i class="fa-solid fa-arrow-left"></i> Back
+        </a>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md p-6 [border:1px_solid_#0000001c]">
+        <form method="post" action="@Url.Action("EditLoan")" id="loanEditForm" class="space-y-6" novalidate="novalidate">
+            @Html.AntiForgeryToken()
+            @Html.HiddenFor(m => m.LoanId)
+            @Html.HiddenFor(m => m.EmployeeId)
+            @Html.HiddenFor(m => m.CreatedBy)
+            @Html.HiddenFor(m => m.CreatedDate)
+            @Html.HiddenFor(m => m.Type)
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                <!-- Type -->
+                <div>
+                    <label for="Type" class="block text-sm font-medium text-gray-700 mb-2">Type</label>
+                    <select id="Type" name="Type" disabled class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed outline-none">
+                        <option value="Loan" @(Model.Type == "Loan" ? "selected" : "")>Loan</option>
+                        <option value="Advance" @(Model.Type == "Advance" ? "selected" : "")>Salary Advance</option>
+                    </select>
+                </div>
+
+                <!-- Status -->
+                <div>
+                    <label for="Status" class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                    <input type="text" id="Status" readonly value="@Model.Status" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed outline-none text-gray-600" />
+                </div>
+
+                <!-- Principal Amount -->
+                <div>
+                    <label for="PrincipalAmount" class="block text-sm font-medium text-gray-700 mb-2">
+                        Principal Amount <span class="text-red-500">*</span>
+                    </label>
+                    <input type="number" name="PrincipalAmount" id="PrincipalAmount" step="0.01" min="0.01"
+                           value="@Model.PrincipalAmount"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150 @(Model.Status == "Pending" ? "" : "bg-gray-100 cursor-not-allowed")"
+                           @(Model.Status == "Pending" ? "" : "readonly") />
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="PrincipalAmount"></p>
+                </div>
+
+                <!-- Monthly Installment -->
+                <div>
+                    <label for="MonthlyInstallment" class="block text-sm font-medium text-gray-700 mb-2">
+                        Monthly Installment <span class="text-red-500">*</span>
+                    </label>
+                    <input type="number" name="MonthlyInstallment" id="MonthlyInstallment" step="0.01" min="0"
+                           value="@Model.MonthlyInstallment"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="MonthlyInstallment"></p>
+                </div>
+
+                <!-- Remaining Balance -->
+                <div>
+                    <label for="RemainingBalance" class="block text-sm font-medium text-gray-700 mb-2">Remaining Balance</label>
+                    <input type="text" id="RemainingBalance" readonly value="@Model.RemainingBalance.ToString("N2")"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed outline-none text-gray-600" />
+                    <p class="text-xs text-gray-500 mt-1">Changes only through payroll installments.</p>
+                </div>
+
+                <!-- Interest Rate -->
+                <div>
+                    <label for="InterestRate" class="block text-sm font-medium text-gray-700 mb-2">Interest Rate (%)</label>
+                    <input type="number" name="InterestRate" id="InterestRate" step="0.01" min="0"
+                           value="@Model.InterestRate"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="InterestRate"></p>
+                </div>
+
+                <!-- Start Date -->
+                <div>
+                    <label for="StartDate" class="block text-sm font-medium text-gray-700 mb-2">
+                        Start Date <span class="text-red-500">*</span>
+                    </label>
+                    <input type="date" name="StartDate" id="StartDate"
+                           value="@Model.StartDate.ToString("yyyy-MM-dd")"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="StartDate"></p>
+                </div>
+
+                <!-- End Date -->
+                <div>
+                    <label for="EndDate" class="block text-sm font-medium text-gray-700 mb-2">End Date</label>
+                    <input type="date" name="EndDate" id="EndDate"
+                           value="@(Model.EndDate?.ToString("yyyy-MM-dd") ?? "")"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="EndDate"></p>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex gap-2 pt-4 border-t border-gray-200 mt-6">
+                <button type="submit" id="saveBtn" class="bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-2 rounded-md transition flex items-center gap-2">
+                    <i class="fa-solid fa-save"></i> Update
+                </button>
+                <a href="@Url.Action("EmployeeLoans", new { employeeId = Model.EmployeeId })" class="bg-gray-500 hover:bg-gray-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // ====== Validation Helpers ======
+            function setError(fieldName, message) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text(message).removeClass('hidden');
+            }
+
+            function clearError(fieldName) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text('').addClass('hidden');
+            }
+
+            // Clear errors on input/change
+            $('#PrincipalAmount, #MonthlyInstallment, #StartDate, #EndDate, #InterestRate').on('input change', function () {
+                clearError($(this).attr('name'));
+            });
+
+            // ====== Form Submit ======
+            $('#loanEditForm').on('submit', function (e) {
+                let isValid = true;
+                ['PrincipalAmount', 'MonthlyInstallment', 'StartDate', 'EndDate'].forEach(clearError);
+
+                // Validation
+                const principal = parseFloat($('#PrincipalAmount').val());
+                if (isNaN(principal) || principal <= 0) {
+                    setError('PrincipalAmount', 'Principal Amount must be greater than 0.');
+                    isValid = false;
+                }
+
+                const installment = parseFloat($('#MonthlyInstallment').val());
+                if (isNaN(installment) || installment < 0) {
+                    setError('MonthlyInstallment', 'Monthly Installment is required and cannot be negative.');
+                    isValid = false;
+                }
+
+                if (!$('#StartDate').val()) {
+                    setError('StartDate', 'Start Date is required.');
+                    isValid = false;
+                }
+
+                // End Date validation (Must be after Start Date if provided)
+                const startDate = $('#StartDate').val();
+                const endDate = $('#EndDate').val();
+                if (startDate && endDate && new Date(endDate) <= new Date(startDate)) {
+                    setError('EndDate', 'End Date must be after Start Date.');
+                    isValid = false;
+                }
+
+                if (!isValid) {
+                    e.preventDefault();
+                    return false;
+                }
+
+                // If valid, form submits normally
+                const saveBtn = $('#saveBtn');
+                saveBtn.html('<i class="fa-solid fa-spinner fa-spin"></i> Updating...').prop('disabled', true);
+            });
+        });
+    </script>
+}
+
+<style>
+    input, select, textarea {
+        max-width: 100% !important;
+    }
+</style>

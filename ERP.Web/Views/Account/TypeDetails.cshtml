@@ -1,0 +1,110 @@
+﻿@model ERP.Common.Models.AccountType
+@{
+    ViewData["Title"] = "Account Type Details";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .btn-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        border: 1px solid;
+        background: transparent;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .btn-back {
+        border-color: #6b7280;
+        color: #4b5563;
+        background: #fff;
+    }
+
+        .btn-back:hover {
+            background: #f9fafb;
+        }
+
+    .btn-edit {
+        border-color: #f59e0b;
+        color: #d97706;
+        background: #fff;
+    }
+
+        .btn-edit:hover {
+            background: #fffbeb;
+        }
+</style>
+
+<div class="container mx-auto px-4 py-8 max-w-3xl">
+    <!-- HEADER -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4 flex flex-wrap justify-between items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">Account Type Details</h1>
+            <p class="text-gray-500 text-sm mt-1">View account type information</p>
+        </div>
+        <div class="flex gap-2">
+            <a href="~/Account/TypeList" class="btn-action btn-back">
+                &larr; BACK TO LIST
+            </a>
+            <a href="~/Account/TypeEdit/@Model.AccountTypeID" class="btn-action btn-edit">
+                EDIT
+            </a>
+        </div>
+    </header>
+
+    <!-- MAIN CARD -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="p-6">
+            <dl class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Type Name -->
+                <div class="bg-gray-50 rounded-lg p-4 border border-gray-100 md:col-span-2">
+                    <dt class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Type Name</dt>
+                    <dd class="text-lg text-gray-900 font-bold">@Model.TypeName</dd>
+                </div>
+
+                <!-- Normal Balance -->
+                <div class="bg-gray-50 rounded-lg p-4 border border-gray-100 md:col-span-2">
+                    <dt class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Normal Balance</dt>
+                    <dd class="mt-1">
+                        @if (Model.NormalBalance == "D")
+                        {
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
+                                Debit (D)
+                            </span>
+                        }
+                        else if (Model.NormalBalance == "C")
+                        {
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+                                Credit (C)
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="text-gray-900">@Model.NormalBalance</span>
+                        }
+                    </dd>
+                </div>
+
+                <!-- Description -->
+                <div class="bg-gray-50 rounded-lg p-4 border border-gray-100 md:col-span-2">
+                    <dt class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Description</dt>
+                    <dd class="text-gray-900 mt-1">
+                        @if (!string.IsNullOrEmpty(Model.Description))
+                        {
+                            @Model.Description
+                        }
+                        else
+                        {
+                            <span class="text-gray-400 italic">No description provided</span>
+                        }
+                    </dd>
+                </div>
+            </dl>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,317 @@
+@{
+    ViewBag.Title = "Sales Reports";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@Html.Partial("_SalesCommon")
+
+<style>
+    .tab-btn {
+        padding: 0.5rem 1rem;
+        border-radius: 0.375rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+        border: 1px solid #e5e7eb;
+        background-color: white;
+        color: #374151;
+    }
+
+        .tab-btn.active {
+            background-color: #111827;
+            color: white;
+            border-color: #111827;
+        }
+
+        .tab-btn:hover:not(.active) {
+            background-color: #f3f4f6;
+            border-color: #d1d5db;
+        }
+
+    .new-report-btn {
+        background-color: #16a34a;
+        transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+        .new-report-btn:hover {
+            background-color: #15803d;
+            box-shadow: 0 6px 14px rgba(22, 163, 74, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .new-report-btn:active {
+            background-color: #166534;
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+        }
+</style>
+
+<div class="container mx-auto px-4 py-8">
+    <!-- HEADER -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4 flex flex-wrap justify-between items-center gap-4 no-print">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">Sales Reports</h1>
+            <p class="text-gray-500 text-sm mt-1">Customer statement, receivables aging and sales analysis.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <button id="tab-statement" class="tab-btn active" onclick="tab('statement')">Customer Statement</button>
+            <button id="tab-aging" class="tab-btn" onclick="tab('aging')">Receivables Aging</button>
+            <button id="tab-summary" class="tab-btn" onclick="tab('summary')">Sales Analysis</button>
+            <button class="bg-white border border-gray-300 text-gray-700 font-medium py-2 px-4 rounded-md text-sm hover:bg-gray-50 transition-colors shadow-sm" onclick="window.print()">Print</button>
+        </div>
+    </header>
+
+    <!-- Statement Panel -->
+    <div id="panel-statement">
+        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6 shadow-sm no-print">
+            <div class="flex flex-wrap gap-4 items-end">
+                <div class="flex flex-col w-[260px]">
+                    <label class="text-xs font-medium text-gray-600 mb-1">Customer</label>
+                    <select id="sCustomer" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white"></select>
+                </div>
+                <div class="flex flex-col w-[150px]">
+                    <label class="text-xs font-medium text-gray-600 mb-1">From Date</label>
+                    <input id="sFrom" type="date" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" />
+                </div>
+                <div class="flex flex-col w-[150px]">
+                    <label class="text-xs font-medium text-gray-600 mb-1">To Date</label>
+                    <input id="sTo" type="date" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" />
+                </div>
+                <div class="flex flex-col">
+                    <label class="text-xs font-medium text-gray-600 mb-1 invisible">Action</label>
+                    <button onclick="loadStatement()" class="h-10 bg-black hover:bg-gray-800 text-white px-5 rounded-md shadow-sm text-sm font-medium transition-colors">Show Statement</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6" id="statement">
+            <p class="text-gray-500 text-center py-8">Select a customer to view the statement.</p>
+        </div>
+    </div>
+
+    <!-- Aging Panel -->
+    <div id="panel-aging" class="hidden">
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+            <div class="overflow-x-auto p-4">
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">CUSTOMER</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">CURRENT</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">1-30</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">31-60</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">61-90</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">90+</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">UNAPPLIED</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">NET DUE</th>
+                        </tr>
+                    </thead>
+                    <tbody id="agingBody" class="bg-white divide-y divide-gray-200"></tbody>
+                    <tfoot id="agingFoot" class="bg-gray-50"></tfoot>
+                </table>
+            </div>
+        </div>
+        <p class="text-xs text-gray-500 mt-2 px-2">Buckets are based on invoice due dates. Positive opening balances are shown as Current; unapplied receipts / credit notes reduce the net due.</p>
+    </div>
+
+    <!-- Summary Panel -->
+    <div id="panel-summary" class="hidden">
+        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6 shadow-sm no-print">
+            <div class="flex flex-wrap gap-4 items-end">
+                <div class="flex flex-col w-[200px]">
+                    <label class="text-xs font-medium text-gray-600 mb-1">Group By</label>
+                    <select id="gBy" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="loadSummary()">
+                        <option value="customer">Customer</option>
+                        <option value="product">Product</option>
+                        <option value="salesperson">Salesperson</option>
+                        <option value="month">Month</option>
+                    </select>
+                </div>
+                <div class="flex flex-col w-[150px]">
+                    <label class="text-xs font-medium text-gray-600 mb-1">From Date</label>
+                    <input id="gFrom" type="date" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="loadSummary()" />
+                </div>
+                <div class="flex flex-col w-[150px]">
+                    <label class="text-xs font-medium text-gray-600 mb-1">To Date</label>
+                    <input id="gTo" type="date" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="loadSummary()" />
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+            <div class="overflow-x-auto p-4">
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700" id="gHead">CUSTOMER</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">INVOICES</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">QUANTITY</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">RETURNS</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">NET SALES</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">TAX</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">TOTAL</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">SHARE</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summaryBody" class="bg-white divide-y divide-gray-200"></tbody>
+                    <tfoot id="summaryFoot" class="bg-gray-50"></tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const params = new URLSearchParams(location.search);
+
+    function tab(t) {
+        ['statement', 'aging', 'summary'].forEach(x => {
+            document.getElementById('panel-' + x).classList.toggle('hidden', x !== t);
+            const btn = document.getElementById('tab-' + x);
+            if (x === t) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+        if (t === 'aging') loadAging();
+        if (t === 'summary') loadSummary();
+    }
+
+    async function init() {
+        const lk = (await S.get('/Sales/GetLookups')).data;
+        document.getElementById('sCustomer').innerHTML = S.options(lk.customers, 'CustomerID', c => `${c.CustomerCode} - ${c.CustomerName}`, params.get('customerId'), '-- Select --');
+        const t = new Date(), y = new Date(t.getFullYear(), 0, 1);
+        S.set('sFrom', S.iso(y)); S.set('sTo', S.today()); S.set('gFrom', S.iso(y)); S.set('gTo', S.today());
+
+        if (params.get('customerId')) loadStatement();
+        if (params.get('tab')) tab(params.get('tab'));
+    }
+
+    async function loadStatement() {
+        if (!S.val('sCustomer')) {
+            S.toast('Please select a customer to view the statement.');
+            return;
+        }
+
+        try {
+            const st = (await S.get('/Sales/GetStatement', { customerId: S.val('sCustomer'), fromDate: S.val('sFrom'), toDate: S.val('sTo') })).data;
+            const c = st.Customer;
+            const link = e => e.DocumentID && ({ Invoice: 'invoice', CreditNote: 'return' })[e.EntryType]
+                ? `<a class="text-blue-600 hover:underline font-medium" href="/Sales/DocumentView?type=${({ Invoice: 'invoice', CreditNote: 'return' })[e.EntryType]}&id=${e.DocumentID}">${S.esc(e.DocumentNumber)}</a>`
+                : S.esc(e.DocumentNumber);
+
+            document.getElementById('statement').innerHTML = `
+                <div class="flex justify-between mb-6 pb-4 border-b border-gray-200">
+                    <div>
+                        <div class="text-xs uppercase tracking-wide text-gray-500">Statement of account</div>
+                        <div class="text-2xl font-bold text-gray-900">${S.esc(c.CustomerName)}</div>
+                        <div class="text-sm text-gray-600">${S.esc(c.CustomerCode)} ${c.Addresses && c.Addresses[0] ? ' · ' + S.esc(c.Addresses[0].FullAddress) : ''}</div>
+                    </div>
+                    <div class="text-right text-sm">
+                        <div class="text-gray-600">${S.fmtDate(st.FromDate)} &ndash; ${S.fmtDate(st.ToDate)}</div>
+                        <div class="text-2xl font-bold ${st.ClosingBalance > 0 ? 'text-red-600' : 'text-green-700'} mt-1">${S.money(st.ClosingBalance)}</div>
+                        <div class="text-gray-500 font-medium">${st.ClosingBalance >= 0 ? 'Balance due' : 'In credit'}</div>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200 text-sm">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">DATE</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">DOCUMENT</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">DESCRIPTION</th>
+                                <th class="px-4 py-3 text-right font-semibold text-gray-700">DEBIT</th>
+                                <th class="px-4 py-3 text-right font-semibold text-gray-700">CREDIT</th>
+                                <th class="px-4 py-3 text-right font-semibold text-gray-700">BALANCE</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <tr>
+                                <td class="px-4 py-3"></td><td class="px-4 py-3"></td>
+                                <td class="px-4 py-3 font-semibold text-gray-900">Opening balance</td>
+                                <td class="px-4 py-3"></td><td class="px-4 py-3"></td>
+                                <td class="px-4 py-3 text-right font-semibold text-gray-900">${S.money(st.OpeningBalance)}</td>
+                            </tr>
+                            ${st.Entries.map(e => `<tr class="hover:bg-gray-50">
+                                <td class="px-4 py-3 text-gray-600">${S.fmtDate(e.EntryDate)}</td>
+                                <td class="px-4 py-3">${link(e)}</td>
+                                <td class="px-4 py-3 text-gray-600">${S.esc(e.Description)}</td>
+                                <td class="px-4 py-3 text-right text-gray-900">${e.Debit ? S.money(e.Debit) : ''}</td>
+                                <td class="px-4 py-3 text-right text-gray-900">${e.Credit ? S.money(e.Credit) : ''}</td>
+                                <td class="px-4 py-3 text-right font-medium text-gray-900">${S.money(e.RunningBalance)}</td>
+                            </tr>`).join('')}
+                        </tbody>
+                        <tfoot class="bg-gray-50">
+                            <tr>
+                                <td class="px-4 py-3 font-bold text-gray-900" colspan="3">Totals / closing balance</td>
+                                <td class="px-4 py-3 text-right font-bold text-gray-900">${S.money(st.TotalDebit)}</td>
+                                <td class="px-4 py-3 text-right font-bold text-gray-900">${S.money(st.TotalCredit)}</td>
+                                <td class="px-4 py-3 text-right font-bold text-gray-900">${S.money(st.ClosingBalance)}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>`;
+        } catch (e) {
+            S.toast(e.message);
+        }
+    }
+
+    async function loadAging() {
+        try {
+            const rows = (await S.get('/Sales/GetAging')).data || [];
+            const cols = ['Current', 'Days1To30', 'Days31To60', 'Days61To90', 'Over90', 'UnappliedCredits', 'TotalDue'];
+
+            document.getElementById('agingBody').innerHTML = rows.map(r => `<tr class="hover:bg-gray-50">
+                <td class="px-4 py-3 font-semibold text-gray-900"><a class="text-blue-600 hover:underline" href="/Sales/Reports?customerId=${r.CustomerID}">${S.esc(r.CustomerName)}</a> <span class="text-xs text-gray-400 font-normal">${S.esc(r.CustomerCode)}</span></td>
+                ${cols.map(c => `<td class="px-4 py-3 text-right ${c === 'TotalDue' ? 'font-bold text-gray-900' : 'text-gray-600'} ${(c === 'Over90' || c === 'Days61To90') && r[c] > 0 ? 'text-red-600 font-medium' : ''}">${r[c] ? S.money(c === 'UnappliedCredits' ? -r[c] : r[c]) : ''}</td>`).join('')}
+            </tr>`).join('') || '<tr><td class="px-4 py-8 text-center text-gray-500" colspan="8">No receivables found.</td></tr>';
+
+            document.getElementById('agingFoot').innerHTML = rows.length ? `<tr>
+                <td class="px-4 py-3 font-bold text-gray-900">Total</td>
+                ${cols.map(c => `<td class="px-4 py-3 text-right font-bold text-gray-900">${S.money(rows.reduce((a, r) => a + (c === 'UnappliedCredits' ? -r[c] : r[c]), 0))}</td>`).join('')}
+            </tr>` : '';
+        } catch (e) {
+            S.toast(e.message);
+        }
+    }
+
+    async function loadSummary() {
+        try {
+            const by = S.val('gBy');
+            document.getElementById('gHead').textContent = { customer: 'CUSTOMER', product: 'PRODUCT', salesperson: 'SALESPERSON', month: 'MONTH' }[by];
+
+            const rows = (await S.get('/Sales/GetSalesSummary', { fromDate: S.val('gFrom'), toDate: S.val('gTo'), groupBy: by })).data || [];
+            const total = rows.reduce((a, r) => a + r.NetSales, 0);
+
+            document.getElementById('summaryBody').innerHTML = rows.map(r => `<tr class="hover:bg-gray-50">
+                <td class="px-4 py-3 font-semibold text-gray-900">${S.esc(r.GroupName)}</td>
+                <td class="px-4 py-3 text-right text-gray-600">${r.DocumentCount}</td>
+                <td class="px-4 py-3 text-right text-gray-600">${S.qty(r.Quantity)}</td>
+                <td class="px-4 py-3 text-right text-red-600">${r.Returns ? S.money(-r.Returns) : ''}</td>
+                <td class="px-4 py-3 text-right font-bold text-gray-900">${S.money(r.NetSales)}</td>
+                <td class="px-4 py-3 text-right text-gray-600">${S.money(r.TaxAmount)}</td>
+                <td class="px-4 py-3 text-right text-gray-900 font-medium">${S.money(r.TotalAmount)}</td>
+                <td class="px-4 py-3">
+                    <div class="w-full max-w-[100px] bg-gray-200 rounded h-2">
+                        <div class="bg-blue-600 h-2 rounded" style="width:${total > 0 ? Math.max(0, r.NetSales / total * 100) : 0}%"></div>
+                    </div>
+                </td>
+            </tr>`).join('') || '<tr><td class="px-4 py-8 text-center text-gray-500" colspan="8">No sales in this period.</td></tr>';
+
+            document.getElementById('summaryFoot').innerHTML = rows.length ? `<tr>
+                <td class="px-4 py-3 font-bold text-gray-900">Total</td>
+                <td class="px-4 py-3 text-right font-bold text-gray-900">${rows.reduce((a, r) => a + r.DocumentCount, 0)}</td>
+                <td class="px-4 py-3"></td>
+                <td class="px-4 py-3 text-right font-bold text-red-600">${S.money(-rows.reduce((a, r) => a + r.Returns, 0))}</td>
+                <td class="px-4 py-3 text-right font-bold text-gray-900">${S.money(total)}</td>
+                <td class="px-4 py-3 text-right font-bold text-gray-900">${S.money(rows.reduce((a, r) => a + r.TaxAmount, 0))}</td>
+                <td class="px-4 py-3 text-right font-bold text-gray-900">${S.money(rows.reduce((a, r) => a + r.TotalAmount, 0))}</td>
+                <td class="px-4 py-3"></td>
+            </tr>` : '';
+        } catch (e) {
+            S.toast(e.message);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+</script>

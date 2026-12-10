@@ -1,0 +1,971 @@
+﻿<!-- Views/Transaction/BulkCreate.cshtml -->
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .error-text {
+        color: #dc2626;
+        font-size: 0.875rem;
+        margin-top: 4px;
+    }
+
+    .error-input {
+        border-color: #dc2626 !important;
+    }
+
+    .select2-container--default .select2-selection--single {
+        height: 40px !important;
+        border-radius: 0.75rem !important;
+        border: 1px solid #d1d5db !important;
+        display: flex !important;
+        align-items: center !important;
+        padding-left: 0.75rem !important;
+        font-size: 0.875rem !important;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+    }
+
+    .row-actions {
+        display: flex;
+        gap: 5px;
+    }
+
+    .group-badge {
+        background: #e5e7eb;
+        padding: 2px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .summary-card {
+        background: #f9fafb;
+        border-radius: 8px;
+        padding: 12px 16px;
+    }
+
+    .progress-bar {
+        height: 6px;
+        background: #e5e7eb;
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 4px;
+    }
+
+    .progress-bar-fill {
+        height: 100%;
+        background: #3b82f6;
+        transition: width 0.3s ease;
+    }
+</style>
+
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<div id="bulkTransactionPage" class="container mx-auto px-4 py-8">
+    <div class="bg-white rounded-lg shadow-sm border p-6">
+        <!-- Header -->
+        <div class="mb-6 flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900">Bulk Transaction</h1>
+                <p class="text-sm text-gray-500 mt-1">Create multiple transactions at once</p>
+            </div>
+            <div>
+                <span class="text-sm text-gray-500" id="batchReferenceDisplay"></span>
+                <span id="statusBadge" class="hidden ml-2 px-3 py-1 text-xs font-semibold rounded-full"></span>
+            </div>
+        </div>
+
+        <!-- Section 1: Bulk Header -->
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4 uppercase border-b pb-2">
+                <i class="fas fa-header mr-2"></i> Transaction Header
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        Organization <span class="text-red-500">*</span>
+                    </label>
+                    <select id="organization" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Select Organization</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        Project <span class="text-red-500">*</span>
+                    </label>
+                    <select id="project" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Select Project</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        Transaction Date <span class="text-red-500">*</span>
+                    </label>
+                    <input type="date" id="transactionDate" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <textarea id="description" rows="2" placeholder="Bulk transaction description"
+                              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Import from Excel -->
+        <div class="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+            <h2 class="text-lg font-semibold text-gray-800 mb-3">
+                <i class="fas fa-file-excel mr-2 text-green-600"></i> Import from Excel
+            </h2>
+            <div class="flex flex-wrap items-center gap-4">
+                <input type="file" id="excelFile" accept=".xlsx,.xls"
+                       class="border border-gray-300 rounded-md px-3 py-2 text-sm bg-white">
+                <button id="importExcelBtn" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 text-sm font-medium">
+                    <i class="fas fa-upload mr-1"></i> Import
+                </button>
+                <button id="downloadTemplateBtn" class="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 text-sm font-medium">
+                    <i class="fas fa-download mr-1"></i> Download Template
+                </button>
+                <span class="text-xs text-gray-500 ml-2">Supported: .xlsx, .xls</span>
+            </div>
+            <div id="importStatus" class="mt-2 text-sm hidden"></div>
+        </div>
+
+        <!-- Section 3: Bulk Data Entry -->
+        <div class="mb-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-semibold text-gray-800 uppercase border-b pb-2">
+                    <i class="fas fa-table mr-2"></i> Data Entry
+                </h2>
+                <div class="flex gap-2">
+                    <button id="addRowBtn" class="px-3 py-1.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm font-medium">
+                        <i class="fas fa-plus mr-1"></i> Add Row
+                    </button>
+                    <button id="addGroupBtn" class="px-3 py-1.5 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 text-sm font-medium">
+                        <i class="fas fa-layer-group mr-1"></i> Add Group
+                    </button>
+                    <button id="clearAllBtn" class="px-3 py-1.5 bg-red-500 text-white rounded-md hover:bg-red-600 text-sm font-medium">
+                        <i class="fas fa-trash mr-1"></i> Clear All
+                    </button>
+                </div>
+            </div>
+
+            <!-- Data Table -->
+            <div class="border border-gray-300 rounded-lg overflow-hidden">
+                <div class="table-responsive">
+                    <table class="min-w-full divide-y divide-gray-300" id="bulkDataTable">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700 w-16">#</th>
+                                <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700">Account</th>
+                                <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700 w-32">Debit</th>
+                                <th class="px-3 py-2 text-left text-sm font-semibold text-gray-700 w-32">Credit</th>
+                                <th class="px-3 py-2 text-center text-sm font-semibold text-gray-700 w-20">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bulkDataBody" class="bg-white divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Summary -->
+            <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="summary-card">
+                    <div class="text-sm text-gray-600">Total Rows</div>
+                    <div class="text-xl font-bold text-gray-900" id="totalRows">0</div>
+                </div>
+                <div class="summary-card">
+                    <div class="text-sm text-gray-600">Total Groups</div>
+                    <div class="text-xl font-bold text-gray-900" id="totalGroups">0</div>
+                </div>
+                <div class="summary-card">
+                    <div class="text-sm text-gray-600">Balance Status</div>
+                    <div id="balanceStatus" class="text-sm font-semibold mt-1">✓ Balanced</div>
+                </div>
+            </div>
+
+            <div class="mt-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="summary-card">
+                    <div class="text-sm text-gray-600">Total Debit</div>
+                    <div class="text-xl font-bold text-blue-600" id="totalDebit">0.00</div>
+                </div>
+                <div class="summary-card">
+                    <div class="text-sm text-gray-600">Total Credit</div>
+                    <div class="text-xl font-bold text-green-600" id="totalCredit">0.00</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap justify-start gap-3 pt-4 border-t">
+            <button id="cancelBtn" class="px-6 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 font-medium transition-colors duration-200">
+                <i class="fas fa-times mr-1"></i> Cancel
+            </button>
+            <button id="saveDraftBtn" class="px-6 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 font-medium transition-colors duration-200">
+                <i class="fas fa-save mr-1"></i> Save Draft
+            </button>
+            <button id="processBtn" class="px-6 py-2 bg-blue-600 text-white rounded-md cursor-pointer hover:bg-blue-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200">
+                <i class="fas fa-play mr-1"></i> Process Bulk
+            </button>
+            <button id="previewBtn" class="px-6 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 font-medium transition-colors duration-200">
+                <i class="fas fa-eye mr-1"></i> Preview
+            </button>
+        </div>
+
+        <!-- Progress Modal -->
+        <div id="progressModal" class="fixed inset-0 z-50 hidden items-center justify-center">
+            <div class="absolute inset-0 bg-black opacity-50"></div>
+            <div class="relative bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+                <h3 class="text-lg font-semibold mb-2">Processing Bulk Transaction</h3>
+                <div class="progress-bar">
+                    <div id="progressBarFill" class="progress-bar-fill" style="width: 0%"></div>
+                </div>
+                <p id="progressStatus" class="text-sm text-gray-600 mt-2">Initializing...</p>
+                <div id="progressDetails" class="mt-3 text-sm text-gray-500"></div>
+            </div>
+        </div>
+
+        <!-- Response Modal -->
+        <div id="responseModal" class="fixed inset-0 z-50 hidden items-center justify-center">
+            <div id="responseModalBackdrop" class="absolute inset-0 bg-black opacity-50"></div>
+            <div class="relative bg-white rounded-lg shadow-xl max-w-lg w-full mx-4">
+                <div class="px-6 py-4 border-b">
+                    <h3 id="responseModalTitle" class="text-lg font-semibold">Status</h3>
+                </div>
+                <div class="px-6 py-4">
+                    <p id="responseModalMessage" class="text-sm leading-relaxed"></p>
+                    <div id="responseModalExtra" class="mt-3 text-sm"></div>
+                </div>
+                <div class="px-6 py-3 flex justify-end gap-2 border-t">
+                    <button id="responseModalCancel" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300">Close</button>
+                    <button id="responseModalOk" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let currentBatchReference = null;
+        let rowCounter = 1;
+        let groupCounter = 1;
+        let accounts = [];
+        let isProcessing = false;
+        let isDraftSaved = false;
+
+        // Modal helper functions
+        function showResponseModal(isSuccess, message, extraHtml = '') {
+            const $modal = $('#responseModal');
+            const $title = $('#responseModalTitle');
+            const $message = $('#responseModalMessage');
+            const $extra = $('#responseModalExtra');
+
+            $title.text(isSuccess ? 'Success' : 'Error');
+            $title.css('color', isSuccess ? '#16a34a' : '#dc2626');
+            $message.text(message || (isSuccess ? 'Operation completed.' : 'An error occurred.'));
+            $extra.html(extraHtml || '');
+
+            $modal.removeClass('hidden').addClass('flex');
+            $('body').css('overflow', 'hidden');
+        }
+
+        function closeResponseModal() {
+            $('#responseModal').removeClass('flex').addClass('hidden');
+            $('body').css('overflow', '');
+        }
+
+        function showProgressModal() {
+            $('#progressModal').removeClass('hidden').addClass('flex');
+            $('#progressBarFill').css('width', '0%');
+            $('#progressStatus').text('Initializing...');
+            $('#progressDetails').text('');
+            $('body').css('overflow', 'hidden');
+        }
+
+        function updateProgress(percentage, status, details = '') {
+            $('#progressBarFill').css('width', percentage + '%');
+            $('#progressStatus').text(status);
+            if (details) $('#progressDetails').text(details);
+        }
+
+        function hideProgressModal() {
+            $('#progressModal').removeClass('flex').addClass('hidden');
+            $('body').css('overflow', '');
+        }
+
+        // Initialize
+        $(document).ready(async function () {
+            await loadOrganizations();
+            await loadAccounts();
+            await loadProjects();
+
+            // Set default date
+            $('#transactionDate').val(new Date().toISOString().split('T')[0]);
+
+            // Add initial rows
+            addGroup();
+
+            // Event handlers
+            $('#addRowBtn').on('click', addRow);
+            $('#addGroupBtn').on('click', addGroup);
+            $('#clearAllBtn').on('click', clearAll);
+            $('#cancelBtn').on('click', () => window.location.href = '/Transaction/Index');
+            $('#previewBtn').on('click', previewBulk);
+
+            $('#organization').on('change', function () {
+                const orgId = $(this).val();
+                loadProjects(orgId);
+            });
+
+            $('#importExcelBtn').on('click', importExcel);
+            $('#downloadTemplateBtn').on('click', downloadTemplate);
+            $('#saveDraftBtn').on('click', saveDraft);
+            $('#processBtn').on('click', processBulk);
+
+            // Auto-calculate totals on input change
+            $(document).on('input', '.debit-input, .credit-input', calculateTotals);
+            $(document).on('change', '.account-select', calculateTotals);
+        });
+
+        // Load organizations
+        async function loadOrganizations() {
+            try {
+                const response = await fetch('/Account/GetAllOrganizations');
+                const data = await response.json();
+                const orgs = data.data || data.Data || data || [];
+                const $select = $('#organization');
+                $select.find('option:not(:first)').remove();
+                orgs.forEach(org => {
+                    if (org.IsActive !== false && org.IsDeleted !== true) {
+                        $select.append(`<option value="${org.OrganizationID}">${org.Name}</option>`);
+                    }
+                });
+                $select.select2({ placeholder: 'Select Organization', allowClear: true });
+            } catch (error) {
+                console.error('Error loading organizations:', error);
+            }
+        }
+
+        // Load projects
+        async function loadProjects(orgId = null) {
+            const $select = $('#project');
+            $select.html('<option value="">Select Project</option>');
+
+            try {
+                const response = await fetch('/Account/GetAllProjects');
+                const data = await response.json();
+                const projects = data.data || data.Data || data || [];
+
+                let filtered = projects;
+                if (orgId) {
+                    filtered = projects.filter(p => p.OrganizationID == orgId && p.IsActive !== false && p.IsDeleted !== true);
+                } else {
+                    filtered = projects.filter(p => p.IsActive !== false && p.IsDeleted !== true);
+                }
+
+                filtered.forEach(proj => {
+                    $select.append(`<option value="${proj.ProjectID}">${proj.Name}</option>`);
+                });
+                $select.select2({ placeholder: 'Select Project', allowClear: true });
+            } catch (error) {
+                console.error('Error loading projects:', error);
+            }
+        }
+
+        // Load accounts
+        async function loadAccounts() {
+            try {
+                const response = await fetch('/Account/GetAllAccount');
+                const data = await response.json();
+                accounts = data.data || data.Data || data || [];
+            } catch (error) {
+                console.error('Error loading accounts:', error);
+            }
+        }
+
+        // Get account options HTML
+        function getAccountOptions(selectedId = null) {
+            let html = '<option value="">Select Account</option>';
+            accounts.forEach(acc => {
+                const selected = (selectedId && acc.AccountID == selectedId) ? 'selected' : '';
+                html += `<option value="${acc.AccountID}" ${selected}>${acc.AccountName}</option>`;
+            });
+            return html;
+        }
+
+        // Add single row
+        function addRow() {
+            const groupId = groupCounter;
+            const rowHtml = `
+                    <tr data-group="${groupId}" data-rowid="${rowCounter}">
+                        <td class="px-3 py-2 text-center text-sm">
+                            <span class="group-badge">${groupId}</span>
+                        </td>
+                        <td class="px-3 py-2">
+                            <select class="account-select w-full px-2 py-1 border border-gray-300 rounded text-sm">
+                                ${getAccountOptions()}
+                            </select>
+                        </td>
+                        <td class="px-3 py-2">
+                            <input type="number" class="debit-input w-full px-2 py-1 border border-gray-300 rounded text-right text-sm"
+                                   value="0" step="0.01" min="0">
+                        </td>
+                        <td class="px-3 py-2">
+                            <input type="number" class="credit-input w-full px-2 py-1 border border-gray-300 rounded text-right text-sm"
+                                   value="0" step="0.01" min="0">
+                        </td>
+                        <td class="px-3 py-2 text-center">
+                            <button class="delete-row-btn text-red-600 hover:text-red-800 transition-colors" data-rowid="${rowCounter}">
+                                <i class="fas fa-times-circle"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            $('#bulkDataBody').append(rowHtml);
+            rowCounter++;
+            calculateTotals();
+
+            // Delete handler
+            $(`tr[data-rowid="${rowCounter - 1}"] .delete-row-btn`).on('click', function () {
+                const rowId = $(this).data('rowid');
+                const $row = $(`tr[data-rowid="${rowId}"]`);
+                const groupId = $row.data('group');
+                const $rowsInGroup = $(`tr[data-group="${groupId}"]`);
+
+                if ($rowsInGroup.length === 1) {
+                    // If only one row in group, remove the group
+                    $rowsInGroup.remove();
+                } else {
+                    $row.remove();
+                }
+                calculateTotals();
+            });
+        }
+
+        // Add group (2 rows)
+        function addGroup() {
+            const currentGroup = groupCounter++;
+
+            // Row 1 - Debit
+            const rowHtml1 = `
+                    <tr data-group="${currentGroup}" data-rowid="${rowCounter}" class="group-start">
+                        <td class="px-3 py-2 text-center text-sm" rowspan="2">
+                            <span class="group-badge">${currentGroup}</span>
+                        </td>
+                        <td class="px-3 py-2">
+                            <select class="account-select w-full px-2 py-1 border border-gray-300 rounded text-sm">
+                                ${getAccountOptions()}
+                            </select>
+                        </td>
+                        <td class="px-3 py-2">
+                            <input type="number" class="debit-input w-full px-2 py-1 border border-gray-300 rounded text-right text-sm"
+                                   value="0" step="0.01" min="0">
+                        </td>
+                        <td class="px-3 py-2">
+                            <input type="number" class="credit-input w-full px-2 py-1 border border-gray-300 rounded text-right text-sm"
+                                   value="0" step="0.01" min="0">
+                        </td>
+                        <td class="px-3 py-2 text-center rowspan-2 align-middle">
+                            <button class="delete-group-btn text-red-600 hover:text-red-800 transition-colors" data-group="${currentGroup}">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            rowCounter++;
+
+            // Row 2 - Credit
+            const rowHtml2 = `
+                    <tr data-group="${currentGroup}" data-rowid="${rowCounter}" class="group-end">
+                        <td class="px-3 py-2">
+                            <select class="account-select w-full px-2 py-1 border border-gray-300 rounded text-sm">
+                                ${getAccountOptions()}
+                            </select>
+                        </td>
+                        <td class="px-3 py-2">
+                            <input type="number" class="debit-input w-full px-2 py-1 border border-gray-300 rounded text-right text-sm"
+                                   value="0" step="0.01" min="0">
+                        </td>
+                        <td class="px-3 py-2">
+                            <input type="number" class="credit-input w-full px-2 py-1 border border-gray-300 rounded text-right text-sm"
+                                   value="0" step="0.01" min="0">
+                        </td>
+                    </tr>
+                `;
+            $('#bulkDataBody').append(rowHtml1);
+            $('#bulkDataBody').append(rowHtml2);
+            rowCounter++;
+
+            // Delete group handler
+            $(`tr[data-group="${currentGroup}"] .delete-group-btn`).on('click', function () {
+                const group = $(this).data('group');
+                $(`tr[data-group="${group}"]`).remove();
+                calculateTotals();
+            });
+
+            calculateTotals();
+        }
+
+        // Clear all rows
+        function clearAll() {
+            if ($('#bulkDataBody tr').length === 0) return;
+            if (!confirm('Are you sure you want to clear all rows?')) return;
+            $('#bulkDataBody').empty();
+            rowCounter = 1;
+            groupCounter = 1;
+            calculateTotals();
+            isDraftSaved = false;
+            currentBatchReference = null;
+            $('#batchReferenceDisplay').text('');
+            $('#statusBadge').addClass('hidden');
+        }
+
+        // Calculate totals
+        function calculateTotals() {
+            let totalDebit = 0;
+            let totalCredit = 0;
+            const groups = {};
+            let validRows = 0;
+
+            $('#bulkDataBody tr').each(function () {
+                const $row = $(this);
+                const groupId = $row.data('group');
+                const accountId = $row.find('.account-select').val();
+                const debit = parseFloat($row.find('.debit-input').val()) || 0;
+                const credit = parseFloat($row.find('.credit-input').val()) || 0;
+
+                if (accountId && (debit > 0 || credit > 0)) {
+                    validRows++;
+                    if (!groups[groupId]) {
+                        groups[groupId] = { debit: 0, credit: 0, rows: 0 };
+                    }
+                    groups[groupId].debit += debit;
+                    groups[groupId].credit += credit;
+                    groups[groupId].rows++;
+                }
+
+                totalDebit += debit;
+                totalCredit += credit;
+            });
+
+            $('#totalDebit').text(totalDebit.toFixed(2));
+            $('#totalCredit').text(totalCredit.toFixed(2));
+            $('#totalRows').text(validRows);
+            $('#totalGroups').text(Object.keys(groups).length);
+
+            // Check balance per group
+            let isBalanced = true;
+            let statusHtml = '';
+            let hasData = false;
+
+            Object.keys(groups).forEach(groupId => {
+                const { debit, credit, rows } = groups[groupId];
+                if (debit === 0 && credit === 0) return;
+                hasData = true;
+                if (Math.abs(debit - credit) > 0.001) {
+                    isBalanced = false;
+                    statusHtml += `<span class="text-red-600">Group ${groupId}: ${debit.toFixed(2)} vs ${credit.toFixed(2)}</span><br>`;
+                }
+            });
+
+            if (!hasData) {
+                $('#balanceStatus').html('<span class="text-gray-500">No data entered</span>');
+                $('#processBtn').prop('disabled', true);
+                return;
+            }
+
+            if (statusHtml) {
+                $('#balanceStatus').html(`<span class="text-red-600 font-semibold">⚠️ Unbalanced groups:</span><br>${statusHtml}`);
+                $('#processBtn').prop('disabled', true);
+            } else {
+                $('#balanceStatus').html('<span class="text-green-600 font-semibold">✓ All groups are balanced</span>');
+                $('#processBtn').prop('disabled', false);
+            }
+        }
+
+        // Import Excel
+        function importExcel() {
+            const fileInput = document.getElementById('excelFile');
+            if (!fileInput.files || !fileInput.files[0]) {
+                showResponseModal(false, 'Please select an Excel file');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const json = XLSX.utils.sheet_to_json(sheet);
+
+                    if (!json || json.length === 0) {
+                        showResponseModal(false, 'No data found in the Excel file');
+                        return;
+                    }
+
+                    // Clear existing rows
+                    $('#bulkDataBody').empty();
+                    rowCounter = 1;
+                    groupCounter = 1;
+
+                    // Process each row
+                    let importedCount = 0;
+                    json.forEach((row, index) => {
+                        const accountName = row.Account || row.account || row.AccountName || row.accountName || '';
+                        const debit = parseFloat(row.Debit || row.debit || 0) || 0;
+                        const credit = parseFloat(row.Credit || row.credit || 0) || 0;
+
+                        if (!accountName && debit === 0 && credit === 0) return;
+
+                        // Find account by name (case insensitive)
+                        const account = accounts.find(a =>
+                            a.AccountName.toLowerCase() === accountName.toLowerCase()
+                        );
+
+                        const currentGroup = groupCounter++;
+                        const rowHtml = `
+                                <tr data-group="${currentGroup}" data-rowid="${rowCounter}">
+                                    <td class="px-3 py-2 text-center text-sm">
+                                        <span class="group-badge">${currentGroup}</span>
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <select class="account-select w-full px-2 py-1 border border-gray-300 rounded text-sm">
+                                            <option value="">Select Account</option>
+                                            ${accounts.map(a => `<option value="${a.AccountID}" ${account && a.AccountID === account.AccountID ? 'selected' : ''}>${a.AccountName}</option>`).join('')}
+                                        </select>
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <input type="number" class="debit-input w-full px-2 py-1 border border-gray-300 rounded text-right text-sm"
+                                               value="${debit}" step="0.01" min="0">
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <input type="number" class="credit-input w-full px-2 py-1 border border-gray-300 rounded text-right text-sm"
+                                               value="${credit}" step="0.01" min="0">
+                                    </td>
+                                    <td class="px-3 py-2 text-center">
+                                        <button class="delete-row-btn text-red-600 hover:text-red-800 transition-colors" data-rowid="${rowCounter}">
+                                            <i class="fas fa-times-circle"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            `;
+                        $('#bulkDataBody').append(rowHtml);
+                        rowCounter++;
+                        importedCount++;
+                    });
+
+                    calculateTotals();
+                    showResponseModal(true, `Successfully imported ${importedCount} rows`);
+
+                    // Clear file input
+                    fileInput.value = '';
+                    isDraftSaved = false;
+                    currentBatchReference = null;
+                    $('#batchReferenceDisplay').text('');
+                    $('#statusBadge').addClass('hidden');
+
+                } catch (error) {
+                    console.error('Import error:', error);
+                    showResponseModal(false, 'Error importing Excel file: ' + error.message);
+                }
+            };
+            reader.readAsArrayBuffer(fileInput.files[0]);
+        }
+
+        // Download template
+        function downloadTemplate() {
+            const data = [
+                ['Account', 'Debit', 'Credit'],
+                ['Cash', '1000', '0'],
+                ['Bank', '0', '1000'],
+                ['Accounts Receivable', '500', '0'],
+                ['Sales Revenue', '0', '500']
+            ];
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Bulk Transactions');
+            XLSX.writeFile(wb, 'bulk_transaction_template.xlsx');
+        }
+
+        // Collect bulk data
+        function collectBulkData() {
+            const details = [];
+            $('#bulkDataBody tr').each(function () {
+                const $row = $(this);
+                const groupId = parseInt($row.data('group'));
+                const accountId = parseInt($row.find('.account-select').val());
+                const accountName = $row.find('.account-select option:selected').text();
+                const debit = parseFloat($row.find('.debit-input').val()) || 0;
+                const credit = parseFloat($row.find('.credit-input').val()) || 0;
+
+                if (accountId && (debit > 0 || credit > 0)) {
+                    details.push({ groupId, accountId, accountName, debit, credit });
+                }
+            });
+            return { details };
+        }
+
+        // Validate form
+        function validateForm() {
+            const org = $('#organization').val();
+            const project = $('#project').val();
+            const date = $('#transactionDate').val();
+
+            if (!org) { showResponseModal(false, 'Please select an organization'); return false; }
+            if (!project) { showResponseModal(false, 'Please select a project'); return false; }
+            if (!date) { showResponseModal(false, 'Please select a transaction date'); return false; }
+
+            return true;
+        }
+
+        // Preview bulk data
+        function previewBulk() {
+            if (!validateForm()) return;
+
+            const data = collectBulkData();
+            if (!data.details || data.details.length === 0) {
+                showResponseModal(false, 'No data to preview');
+                return;
+            }
+
+            let previewHtml = `
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-sm border">
+                            <thead class="bg-gray-100">
+                                <tr>
+                                    <th class="px-2 py-1 border">Group</th>
+                                    <th class="px-2 py-1 border">Account</th>
+                                    <th class="px-2 py-1 border text-right">Debit</th>
+                                    <th class="px-2 py-1 border text-right">Credit</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+
+            data.details.forEach(d => {
+                previewHtml += `
+                        <tr>
+                            <td class="px-2 py-1 border text-center">${d.groupId}</td>
+                            <td class="px-2 py-1 border">${d.accountName}</td>
+                            <td class="px-2 py-1 border text-right">${d.debit.toFixed(2)}</td>
+                            <td class="px-2 py-1 border text-right">${d.credit.toFixed(2)}</td>
+                        </tr>
+                    `;
+            });
+
+            previewHtml += `
+                            </tbody>
+                            <tfoot class="bg-gray-50 font-semibold">
+                                <tr>
+                                    <td colspan="2" class="px-2 py-1 border text-right">Total:</td>
+                                    <td class="px-2 py-1 border text-right">${data.details.reduce((s, d) => s + d.debit, 0).toFixed(2)}</td>
+                                    <td class="px-2 py-1 border text-right">${data.details.reduce((s, d) => s + d.credit, 0).toFixed(2)}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <p class="mt-2 text-xs text-gray-500">Total Rows: ${data.details.length}</p>
+                `;
+
+            showResponseModal(true, 'Preview - Bulk Transaction Data', previewHtml);
+        }
+
+        // Save as draft
+        async function saveDraft() {
+            if (!validateForm()) return;
+
+            const data = collectBulkData();
+            if (!data.details || data.details.length === 0) {
+                showResponseModal(false, 'Please add at least one transaction detail');
+                return;
+            }
+
+            try {
+                // Create bulk transactions (multiple transactions)
+                const transactions = [];
+                const groups = {};
+
+                data.details.forEach(d => {
+                    if (!groups[d.groupId]) {
+                        groups[d.groupId] = [];
+                    }
+                    groups[d.groupId].push(d);
+                });
+
+                // Create one transaction per group
+                Object.keys(groups).forEach(groupId => {
+                    const groupDetails = groups[groupId];
+                    const transaction = {
+                        OrganizationID: parseInt($('#organization').val()),
+                        ProjectID: parseInt($('#project').val()),
+                        TransactionDate: $('#transactionDate').val(),
+                        Description: $('#description').val().trim() || 'Bulk Transaction',
+                        ReferenceNumber: `BLK-${DateTime.now().toISOString().slice(0, 10).replace(/-/g, '')}-${groupId}`,
+                        Status: 'Draft',
+                        Details: groupDetails.map(d => ({
+                            AccountID: d.accountId,
+                            GroupID: d.groupId,
+                            Debit: d.debit,
+                            Credit: d.credit
+                        }))
+                    };
+                    transactions.push(transaction);
+                });
+
+                const response = await fetch('/Transaction/BulkCreate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(transactions)
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    currentBatchReference = result.batchReference;
+                    $('#batchReferenceDisplay').text(`Batch: ${currentBatchReference}`);
+                    isDraftSaved = true;
+                    showResponseModal(true, `Successfully saved ${transactions.length} transactions as draft`);
+                } else {
+                    showResponseModal(false, result.message || 'Failed to save bulk transaction');
+                }
+            } catch (error) {
+                console.error('Save error:', error);
+                showResponseModal(false, 'Error saving: ' + error.message);
+            }
+        }
+
+        // Process bulk
+        async function processBulk() {
+            if (isProcessing) return;
+            if (!validateForm()) return;
+
+            const data = collectBulkData();
+            if (!data.details || data.details.length === 0) {
+                showResponseModal(false, 'Please add at least one transaction detail');
+                return;
+            }
+
+            // Check balance
+            let isBalanced = true;
+            const groups = {};
+            data.details.forEach(d => {
+                if (!groups[d.groupId]) groups[d.groupId] = { debit: 0, credit: 0 };
+                groups[d.groupId].debit += d.debit;
+                groups[d.groupId].credit += d.credit;
+            });
+
+            Object.keys(groups).forEach(gid => {
+                if (Math.abs(groups[gid].debit - groups[gid].credit) > 0.001) {
+                    isBalanced = false;
+                }
+            });
+
+            if (!isBalanced) {
+                showResponseModal(false, 'Please fix unbalanced groups before processing');
+                return;
+            }
+
+            isProcessing = true;
+            $('#processBtn').text('Processing...').prop('disabled', true);
+            showProgressModal();
+
+            try {
+                // First save if not already saved
+                if (!isDraftSaved) {
+                    await saveDraft();
+                    if (!currentBatchReference) {
+                        throw new Error('Failed to save draft');
+                    }
+                }
+
+                // Process each transaction
+                const transactions = [];
+                const groups2 = {};
+                data.details.forEach(d => {
+                    if (!groups2[d.groupId]) groups2[d.groupId] = [];
+                    groups2[d.groupId].push(d);
+                });
+
+                let processed = 0;
+                const total = Object.keys(groups2).length;
+
+                Object.keys(groups2).forEach(async (groupId) => {
+                    const groupDetails = groups2[groupId];
+                    const transaction = {
+                        OrganizationID: parseInt($('#organization').val()),
+                        ProjectID: parseInt($('#project').val()),
+                        TransactionDate: $('#transactionDate').val(),
+                        Description: $('#description').val().trim() || 'Bulk Transaction',
+                        ReferenceNumber: `BLK-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${groupId}`,
+                        Status: 'Posted',
+                        Details: groupDetails.map(d => ({
+                            AccountID: d.accountId,
+                            GroupID: d.groupId,
+                            Debit: d.debit,
+                            Credit: d.credit
+                        }))
+                    };
+                    transactions.push(transaction);
+                    processed++;
+                    updateProgress((processed / total) * 100, `Processing ${processed}/${total}...`);
+                });
+
+                // Create all transactions
+                const response = await fetch('/Transaction/BulkCreate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(transactions)
+                });
+                const result = await response.json();
+
+                hideProgressModal();
+
+                if (result.success) {
+                    const extraHtml = `
+                            <div class="mt-2 p-3 bg-green-50 rounded">
+                                <p class="text-green-700">✓ Successfully processed ${transactions.length} transactions</p>
+                                <p class="text-xs text-gray-500 mt-1">Batch Reference: ${result.batchReference}</p>
+                            </div>
+                        `;
+                    showResponseModal(true, 'Bulk transaction processed successfully!', extraHtml);
+
+                    // Clear form
+                    setTimeout(() => {
+                        if (confirm('Process completed. Would you like to clear the form and start a new batch?')) {
+                            clearAll();
+                            $('#batchReferenceDisplay').text('');
+                            $('#statusBadge').addClass('hidden');
+                            isDraftSaved = false;
+                            currentBatchReference = null;
+                        }
+                    }, 1000);
+                } else {
+                    showResponseModal(false, result.message || 'Failed to process bulk transaction');
+                }
+            } catch (error) {
+                hideProgressModal();
+                console.error('Process error:', error);
+                showResponseModal(false, 'Error processing: ' + error.message);
+            } finally {
+                isProcessing = false;
+                $('#processBtn').text('Process Bulk').prop('disabled', false);
+            }
+        }
+
+        // Response modal handlers
+        $('#responseModalOk, #responseModalCancel').on('click', closeResponseModal);
+        $('#responseModalBackdrop').on('click', closeResponseModal);
+
+        // Helper for current date/time
+        const DateTime = {
+            now: function () {
+                return new Date();
+            }
+        };
+    </script>
+}

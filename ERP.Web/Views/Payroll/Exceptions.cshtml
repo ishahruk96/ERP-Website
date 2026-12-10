@@ -1,0 +1,116 @@
+@model List<ERP.Common.Models.PayrollException>
+@{
+    ViewBag.Title = "Payroll Exception Report";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var period = ViewBag.Period as ERP.Common.Models.PayrollPeriod;
+}
+
+<style>
+    .btn-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        border: 1px solid;
+        background: transparent;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .btn-link {
+        border-color: #3b82f6;
+        color: #3b82f6;
+        background: #fff;
+    }
+
+        .btn-link:hover {
+            background: #eff6ff;
+        }
+
+    .btn-setup {
+        border-color: #f59e0b;
+        color: #d97706;
+        background: #fff;
+    }
+
+        .btn-setup:hover {
+            background: #fffbeb;
+        }
+</style>
+
+<div class="container mx-auto px-4 py-8">
+    <!-- HEADER -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4 flex flex-wrap justify-between items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">Exception Report - @period.Name</h1>
+            <p class="text-gray-500 text-sm mt-1">Errors block submission / approval. Warnings must be checked by the reviewer before approval.</p>
+        </div>
+        <a href="@Url.Action("PayrollList", new { periodId = period.PeriodId })" class="bg-white border border-gray-300 text-gray-700 font-medium py-2.5 px-4 rounded-md text-sm hover:bg-gray-50 transition-colors shadow-sm flex items-center gap-2">
+            &larr; BACK TO PAYROLL
+        </a>
+    </header>
+
+    <!-- MAIN TABLE -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="overflow-x-auto p-4">
+            <table class="min-w-full divide-y divide-gray-200 text-sm">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-32">SEVERITY</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">EMPLOYEE</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-40">CHECK</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">DETAILS</th>
+                        <th class="px-4 py-3 text-center font-semibold text-gray-700 w-64">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="px-4 py-8 text-center text-green-700">
+                                <div class="flex flex-col items-center">
+                                    <svg class="h-12 w-12 text-green-500 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                    <p class="font-medium">No exceptions found for this period.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    @foreach (var e in Model)
+                    {
+                        <tr class="hover:bg-gray-50 transition-colors @(e.Severity == "Error" ? "bg-red-50/50" : "")">
+                            <td class="px-4 py-3">
+                                <span class="px-2 py-1 text-xs font-medium rounded-full @(e.Severity == "Error" ? "bg-red-100 text-red-700" : "bg-yellow-100 text-yellow-700")">
+                                    @e.Severity
+                                </span>
+                            </td>
+                            <td class="px-4 py-3 font-semibold text-gray-900">@e.EmployeeName <div class="text-xs text-gray-400 font-normal mt-0.5">@e.EmployeeCode</div></td>
+                            <td class="px-4 py-3 text-gray-600">@e.Code</td>
+                            <td class="px-4 py-3 text-gray-600">@e.Message</td>
+                            <td class="px-4 py-3 text-center">
+                                <div class="flex justify-center gap-2">
+                                    @if (e.PayrollId.HasValue)
+                                    {
+                                        <a class="btn-action btn-link" href="@Url.Action("PayrollDetails", new { id = e.PayrollId })">Payroll</a>
+                                    }
+                                    @if (e.EmployeeId > 0)
+                                    {
+                                        <a class="btn-action btn-link" href="@Url.Action("EmployeeSalaryStructure", new { employeeId = e.EmployeeId })">Salary Structure</a>
+                                    }
+                                    @if (e.Code == "POSTING_SETUP")
+                                    {
+                                        <a class="btn-action btn-setup" href="/Account/PostingSetup">Posting Setup</a>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

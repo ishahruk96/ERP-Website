@@ -1,0 +1,48 @@
+@{
+    ViewBag.Title = "My Profile";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var activity = (System.Collections.Generic.List<ERP.Common.Models.AuditLog>)ViewBag.RecentActivity;
+}
+
+<link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+
+<div class="container mx-auto px-4 py-8 max-w-4xl">
+    <h1 class="text-3xl font-bold text-gray-900 mb-6">My Profile</h1>
+
+    <div class="bg-white rounded-lg shadow-sm border p-6 mb-6 grid md:grid-cols-2 gap-4 text-sm">
+        <div>
+            <div class="text-gray-500">User name</div>
+            <div class="text-lg font-medium">@ViewBag.UserName</div>
+        </div>
+        <div>
+            <div class="text-gray-500">Role</div>
+            <div class="text-lg font-medium">@ViewBag.RoleName</div>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-sm border">
+        <div class="px-6 py-3 border-b font-semibold">Recent sign-in activity</div>
+        <table class="min-w-full text-sm">
+            <thead class="bg-gray-50 text-gray-600 text-left">
+                <tr><th class="px-4 py-2">Time</th><th class="px-4 py-2">Event</th><th class="px-4 py-2">IP address</th></tr>
+            </thead>
+            <tbody>
+                @if (activity == null || activity.Count == 0)
+                {
+                    <tr><td colspan="3" class="px-4 py-4 text-center text-gray-500">No activity recorded yet.</td></tr>
+                }
+                else
+                {
+                    foreach (var a in activity)
+                    {
+                        <tr class="border-t">
+                            <td class="px-4 py-2">@a.EventTime.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="px-4 py-2">@a.Action @(a.IsSuccess ? "" : "(failed)")</td>
+                            <td class="px-4 py-2">@a.IPAddress</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

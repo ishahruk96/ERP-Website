@@ -1,0 +1,585 @@
+﻿@model IEnumerable<ERP.Common.Models.Payroll>
+@using ERP.Common.Models
+@using ERP.Common.Security
+@{
+    ViewBag.Title = "Payroll List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var period = ViewBag.Period as PayrollPeriod;
+    var role = (string)ViewBag.Role;
+    var accounts = (IEnumerable<AccountOption>)ViewBag.PaymentAccounts ?? new List<AccountOption>();
+    var list = (Model ?? Enumerable.Empty<Payroll>()).ToList();
+    int errorCount = ViewBag.ErrorCount ?? 0, warningCount = ViewBag.WarningCount ?? 0;
+    bool canPrepare = ErpRoles.IsInGroup(role, ErpRoles.PayrollPrepare);
+    bool canReview = ErpRoles.IsInGroup(role, ErpRoles.PayrollReview);
+    bool canApprove = ErpRoles.IsInGroup(role, ErpRoles.PayrollApprove);
+    bool canReject = ErpRoles.IsInGroup(role, ErpRoles.PayrollReject);
+    bool canPay = ErpRoles.IsInGroup(role, ErpRoles.PayrollPay);
+    Func<string, int> count = st => list.Count(p => p.Status == st);
+}
+
+<style>
+    .new-sheet-btn {
+        background-color: #16a34a;
+        transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+        .new-sheet-btn:hover {
+            background-color: #15803d;
+            box-shadow: 0 6px 14px rgba(22, 163, 74, 0.35);
+            transform: translateY(-1px);
+        }
+
+    .btn-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        border: 1px solid;
+        background: transparent;
+        cursor: pointer;
+        transition: all 0.2s;
+        white-space: nowrap;
+    }
+
+    .btn-view {
+        border-color: #3b82f6;
+        color: #3b82f6;
+        background: #fff;
+    }
+
+        .btn-view:hover {
+            background: #eff6ff;
+        }
+
+    .btn-payslip {
+        border-color: #16a34a;
+        color: #16a34a;
+        background: #fff;
+    }
+
+        .btn-payslip:hover {
+            background: #f0fdf4;
+        }
+
+    .btn-approve {
+        border-color: #3b82f6;
+        color: #3b82f6;
+        background: #fff;
+    }
+
+        .btn-approve:hover {
+            background: #eff6ff;
+        }
+
+    .btn-submit {
+        border-color: #f59e0b;
+        color: #d97706;
+        background: #fff;
+    }
+
+        .btn-submit:hover {
+            background: #fffbeb;
+        }
+
+    .btn-review {
+        border-color: #6366f1;
+        color: #4f46e5;
+        background: #fff;
+    }
+
+        .btn-review:hover {
+            background: #eef2ff;
+        }
+
+    .btn-reject {
+        border-color: #ef4444;
+        color: #ef4444;
+        background: #fff;
+    }
+
+        .btn-reject:hover {
+            background: #fef2f2;
+        }
+
+    .btn-pay {
+        border-color: #16a34a;
+        color: #16a34a;
+        background: #fff;
+    }
+
+        .btn-pay:hover {
+            background: #f0fdf4;
+        }
+
+    .err.show {
+        display: block !important;
+        color: #dc2626 !important;
+        font-size: 0.75rem !important;
+        margin-top: 0.25rem !important;
+    }
+
+    .inp.input-error {
+        border-color: #dc2626 !important;
+        box-shadow: 0 0 0 1px #dc2626 inset;
+    }
+    input, select, textarea {
+        max-width: 100%;
+    }
+</style>
+
+<div class="container mx-auto px-4 py-8">
+    <!-- HEADER -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4 flex flex-wrap justify-between items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">Payroll - @period.Name</h1>
+            <p class="text-gray-500 text-sm mt-1">@period.StartDate.ToString("dd MMM yyyy") to @period.EndDate.ToString("dd MMM yyyy") &middot; @list.Count employee(s)</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="@Url.Action("Exceptions", new { periodId = period.PeriodId })" class="px-4 py-2 rounded-md border @(errorCount > 0 ? "border-red-300 bg-red-50 text-red-700" : warningCount > 0 ? "border-yellow-300 bg-yellow-50 text-yellow-800" : "border-green-300 bg-green-50 text-green-700") text-sm font-medium shadow-sm transition hover:opacity-80">
+                Exceptions (@errorCount / @warningCount)
+            </a>
+            <a href="@Url.Action("SalarySheet", new { periodId = period.PeriodId })" class="new-sheet-btn text-white px-4 py-2 rounded-md font-medium shadow-sm text-sm">
+                SALARY SHEET
+            </a>
+            <a href="@Url.Action("PaymentStatus", new { periodId = period.PeriodId })" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md font-medium shadow-sm text-sm transition-colors">
+                PAYMENT STATUS
+            </a>
+            <a href="@Url.Action("Periods")" class="bg-white border border-gray-300 text-gray-700 font-medium py-2 px-4 rounded-md text-sm hover:bg-gray-50 transition-colors shadow-sm">
+                &larr; BACK
+            </a>
+        </div>
+    </header>
+
+    <!-- FILTER & SEARCH BAR -->
+    <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6 shadow-sm">
+        <div class="flex flex-wrap gap-4 items-end">
+            <div class="flex flex-col w-[260px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">Search Employee</label>
+                <input type="text" id="searchText" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" placeholder="Name, code..." />
+            </div>
+            <div class="flex flex-col w-[200px]">
+                <label class="text-xs font-medium text-gray-600 mb-1">Filter Department</label>
+                <select id="fDepartment" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white">
+                    <option value="">All Departments</option>
+                    @foreach (var dept in list.Select(x => x.DepartmentName).Distinct().OrderBy(x => x))
+                    {
+                        <option value="@dept">@dept</option>
+                    }
+                </select>
+            </div>
+            <div class="flex flex-col">
+                <label class="text-xs font-medium text-gray-600 mb-1 invisible">Action</label>
+                <button onclick="resetFilters()" class="h-10 bg-white border border-gray-300 text-gray-700 px-4 rounded-md hover:bg-gray-50 shadow-sm text-sm font-medium">Reset Filters</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- STATUS COUNTERS -->
+    <div class="grid grid-cols-2 md:grid-cols-7 gap-3 mb-6">
+        @foreach (var st in new[] { "Draft", "PendingReview", "PendingApproval", "Rejected", "Approved", "PartiallyPaid", "Paid" })
+        {
+            <button type="button" class="statusFilter bg-white border border-gray-200 shadow-sm rounded-lg p-3 text-center hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-300" data-status="@st">
+                <div class="text-2xl font-bold text-gray-900">@count(st)</div>
+                <div class="text-xs font-medium text-gray-500 uppercase tracking-wide mt-1">@PayrollStatuses.Label(st)</div>
+            </button>
+        }
+    </div>
+
+    <!-- BULK WORKFLOW BAR -->
+    <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6 shadow-sm flex flex-wrap gap-3 items-center">
+        <span class="font-bold text-gray-800 mr-2 text-sm uppercase tracking-wide">Whole Period:</span>
+        @if (canPrepare)
+        {
+            <button class="bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-md text-sm font-medium shadow-sm transition-colors" onclick="payrollAction('@Url.Action("RegeneratePayroll")', { periodId: @period.PeriodId }, 'Regenerate all unposted payrolls (Draft / Pending / Rejected) from the current salary data?')">Regenerate Unposted</button>
+            <button class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-md text-sm font-medium shadow-sm transition-colors" onclick="payrollAction('@Url.Action("BulkWorkflow")', { periodId: @period.PeriodId, op: 'submit' }, 'Submit all draft payrolls for review?')">Submit All Drafts (@count("Draft"))</button>
+        }
+        @if (canReview)
+        {
+            <button class="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-md text-sm font-medium shadow-sm transition-colors" onclick="payrollAction('@Url.Action("BulkWorkflow")', { periodId: @period.PeriodId, op: 'review' }, 'Mark all payrolls pending review as reviewed?')">Review All (@count("PendingReview"))</button>
+        }
+        @if (canApprove)
+        {
+            <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium shadow-sm transition-colors" onclick="payrollAction('@Url.Action("BulkWorkflow")', { periodId: @period.PeriodId, op: 'approve' }, 'Approve all payrolls pending approval? Their accounting entries will be posted.')">Approve All (@count("PendingApproval"))</button>
+        }
+        @if (canReject)
+        {
+            <button class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-md text-sm font-medium shadow-sm transition-colors" onclick="openBulkRejectModal()">Reject All Pending</button>
+        }
+        <span class="text-xs text-gray-400 ml-auto font-medium">Preparer, reviewer and approver must be different users.</span>
+    </div>
+
+    <!-- MAIN TABLE -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm" id="payrollTable" style="min-width: 1200px;">
+                <thead class="bg-gray-50 border-b border-gray-200">
+                    <tr>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-48">EMPLOYEE</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-40">DEPARTMENT</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-28">GROSS</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-28">DEDUCTIONS</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-28">NET</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-28">PAID</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-28">REMAINING</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-32">STATUS</th>
+                        <th class="px-4 py-3 text-center font-semibold text-gray-700 w-[280px]">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200" id="payrollTbody">
+                    @if (list.Any())
+                    {
+                        foreach (var p in list)
+                        {
+                            var payable = p.Status == "Approved" || p.Status == "PartiallyPaid";
+                            <tr class="hover:bg-gray-50 transition-colors payroll-row"
+                                data-status="@p.Status"
+                                data-emp="@p.EmployeeName @p.EmployeeCode"
+                                data-dept="@p.DepartmentName"
+                                data-payrollid="@p.PayrollId">
+                                <td class="px-4 py-3 font-semibold text-gray-900">@p.EmployeeName <div class="text-xs text-gray-400 font-normal mt-0.5">@p.EmployeeCode</div></td>
+                                <td class="px-4 py-3 text-gray-600">@p.DepartmentName</td>
+                                <td class="px-4 py-3 text-right text-gray-900 font-medium">@p.GrossSalary.ToString("N2")</td>
+                                <td class="px-4 py-3 text-right text-red-600">@p.TotalDeduction.ToString("N2")</td>
+                                <td class="px-4 py-3 text-right font-bold text-green-700">@p.NetSalary.ToString("N2")</td>
+                                <td class="px-4 py-3 text-right text-gray-600">@p.PaidAmount.ToString("N2")</td>
+                                <td class="px-4 py-3 text-right text-gray-900 font-medium">@p.RemainingAmount.ToString("N2")</td>
+                                <td class="px-4 py-3">
+                                    @Html.Partial("_StatusBadge", p.Status)
+                                    @if (p.Status == "Rejected" && !string.IsNullOrEmpty(p.RejectionReason))
+                                    {<div class="text-[10px] text-red-600 mt-1 font-medium">@p.RejectionReason</div>}
+                                </td>
+                                <td class="px-4 py-3 text-center">
+                                    <div class="flex justify-center gap-2 flex-wrap">
+                                        <a href="@Url.Action("PayrollDetails", new { id = p.PayrollId })" class="btn-action btn-view" title="Details"><i class="fa-solid fa-eye"></i> <span>Details</span></a>
+                                        <a href="@Url.Action("Payslip", new { payrollId = p.PayrollId })" class="btn-action btn-payslip" title="Payslip"><i class="fa-solid fa-file-invoice"></i> <span>Payslip</span></a>
+                                        @if (canPrepare && (p.Status == "Draft" || p.Status == "Rejected"))
+                                        {
+                                            <button class="btn-action btn-submit" title="Submit for review" onclick="payrollAction('@Url.Action("SubmitPayroll")', { payrollId: @p.PayrollId })"><i class="fa-solid fa-paper-plane"></i> <span>Submit</span></button>
+                                        }
+                                        @if (canReview && p.Status == "PendingReview")
+                                        {
+                                            <button class="btn-action btn-review" title="Review" onclick="payrollAction('@Url.Action("ReviewPayroll")', { payrollId: @p.PayrollId }, 'Mark this payroll as reviewed?')"><i class="fa-solid fa-check-double"></i> <span>Review</span></button>
+                                        }
+                                        @if (canApprove && p.Status == "PendingApproval")
+                                        {
+                                            <button class="btn-action btn-approve" title="Approve and post" onclick="payrollAction('@Url.Action("ApprovePayroll")', { payrollId: @p.PayrollId }, 'Approve this payroll? The salary journal will be posted.')"><i class="fa-solid fa-circle-check"></i> <span>Approve</span></button>
+                                        }
+                                        @if (canReject && (p.Status == "PendingReview" || p.Status == "PendingApproval"))
+                                        {
+                                            <button class="btn-action btn-reject" title="Reject" onclick="openRowRejectModal(@p.PayrollId)"><i class="fa-solid fa-xmark"></i> <span>Reject</span></button>
+                                        }
+                                        @if (canPay && payable)
+                                        {
+                                            <a href="@Url.Action("ProcessPayment", new { payrollId = p.PayrollId })" class="btn-action btn-pay" title="Record payment"><i class="fa-solid fa-money-bill"></i> <span>Pay</span></a>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr><td colspan="10" class="px-4 py-8 text-center text-gray-500">No payroll generated for this period yet.</td></tr>
+                    }
+                </tbody>
+                @if (list.Any())
+                {
+                    <tfoot class="bg-gray-50">
+                        <tr>
+                            <td colspan="2" class="px-4 py-4 text-right font-bold text-gray-900">TOTAL</td>
+                            <td class="px-4 py-4 text-right font-bold text-gray-900">@list.Sum(p => p.GrossSalary).ToString("N2")</td>
+                            <td class="px-4 py-4 text-right font-bold text-red-600">@list.Sum(p => p.TotalDeduction).ToString("N2")</td>
+                            <td class="px-4 py-4 text-right font-bold text-green-700">@list.Sum(p => p.NetSalary).ToString("N2")</td>
+                            <td class="px-4 py-4 text-right font-bold text-gray-900">@list.Sum(p => p.PaidAmount).ToString("N2")</td>
+                            <td class="px-4 py-4 text-right font-bold text-gray-900">@list.Sum(p => p.RemainingAmount).ToString("N2")</td>
+                            <td colspan="2"></td>
+                        </tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- REJECT PAYROLL MODAL -->
+<div id="rejectPayrollModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[100] transition-all duration-300">
+    <div class="bg-white rounded-lg shadow-lg w-full max-w-sm p-6 text-center">
+        <h2 class="text-lg font-semibold text-gray-900 mb-2">Reject Payroll</h2>
+        <p class="text-sm text-gray-600 mb-1">Are you sure you want to reject this payroll?</p>
+        <div class="text-left mt-3 mb-4">
+            <label class="block text-xs font-medium text-gray-700 mb-1">Rejection Reason *</label>
+            <input type="text" id="rejectRowReason" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm outline-none focus:border-gray-500 transition" placeholder="Enter reason..." />
+            <span id="err_rejectRowReason" class="text-red-500 text-xs hidden mt-1 block font-medium"></span>
+        </div>
+        <div class="flex justify-center gap-3">
+            <button onclick="closeRowRejectModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 text-sm font-medium transition duration-150">Cancel</button>
+            <button onclick="confirmRowReject()" id="confirmRowRejectBtn" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 text-sm font-medium transition duration-150">Reject</button>
+        </div>
+    </div>
+</div>
+
+<!-- BULK REJECT MODAL -->
+<div id="bulkRejectModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[100] transition-all duration-300">
+    <div class="bg-white rounded-lg shadow-lg w-full max-w-sm p-6 text-center">
+        <h2 class="text-lg font-semibold text-gray-900 mb-2">Bulk Reject Payrolls</h2>
+        <p class="text-sm text-gray-600 mb-1">Are you sure you want to reject all pending payrolls?</p>
+        <div class="text-left mt-3 mb-4">
+            <label class="block text-xs font-medium text-gray-700 mb-1">Reason *</label>
+            <input type="text" id="bulkRejectReason" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm outline-none focus:border-gray-500 transition" placeholder="Enter reason..." />
+            <span id="err_bulkRejectReason" class="text-red-500 text-xs hidden mt-1 block font-medium"></span>
+        </div>
+        <div class="flex justify-center gap-3">
+            <button onclick="closeBulkRejectModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 text-sm font-medium transition duration-150">Cancel</button>
+            <button onclick="confirmBulkReject()" id="confirmBulkRejectBtn" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 text-sm font-medium transition duration-150">Reject All</button>
+        </div>
+    </div>
+</div>
+
+<!-- UNIVERSAL MESSAGE MODAL -->
+<div id="msgModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[110] hidden transition-opacity duration-300">
+    <div class="bg-white rounded-lg shadow-lg w-full max-w-sm mx-4 transform scale-95 opacity-0 transition-all duration-300 relative" id="msgModalCard">
+        <div class="pt-8 pb-8 px-6 text-center flex flex-col items-center">
+            <div id="msgIconWrap" class="bg-green-500 rounded-full h-16 w-16 flex items-center justify-center mb-4">
+                <svg id="msgIcon" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+            </div>
+            <h2 id="msgTitle" class="text-xl font-bold text-gray-900 mb-2">Successfully</h2>
+            <p id="msgBody" class="text-gray-500 text-sm">Saved successfully!</p>
+        </div>
+    </div>
+</div>
+
+@Html.Partial("_PayrollActions")
+
+<script>
+    // ---- Universal Message Modal Logic ----
+    const MSG_ICONS = {
+        success: { bg: 'bg-green-500', title: 'Successfully', svg: '<path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />' },
+        error: { bg: 'bg-red-500', title: 'Error!', svg: '<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />' }
+    };
+
+    window.showMessage = function(type, message, title) {
+        const cfg = MSG_ICONS[type] || MSG_ICONS.success;
+        document.getElementById('msgIconWrap').className = `${cfg.bg} rounded-full h-16 w-16 flex items-center justify-center mb-4`;
+        document.getElementById('msgIcon').innerHTML = cfg.svg;
+        document.getElementById('msgTitle').textContent = title || cfg.title;
+        document.getElementById('msgBody').textContent = message || '';
+
+        const modal = document.getElementById('msgModal');
+        const card = document.getElementById('msgModalCard');
+
+        modal.classList.remove('hidden');
+        setTimeout(() => {
+            card.classList.remove('scale-95', 'opacity-0');
+            card.classList.add('scale-100', 'opacity-100');
+        }, 10);
+
+        clearTimeout(window.__msgTimer);
+        window.__msgTimer = setTimeout(closeMessage, 2500);
+    }
+
+    function closeMessage() {
+        const modal = document.getElementById('msgModal');
+        const card = document.getElementById('msgModalCard');
+        card.classList.remove('scale-100', 'opacity-100');
+        card.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => modal.classList.add('hidden'), 300);
+    }
+
+    // ---- Override payrollAction to use custom Modal ----
+    window.payrollAction = function(url, data, confirmMsg, requireReason) {
+        // Jodi confirmMsg na thake (jemon Submit e direct call), tobe direct post
+        if (!confirmMsg) {
+            executePost(url, data, null);
+            return;
+        }
+
+        // Jodi confirmMsg thake, tobe amader custom modal open koro
+        const isDanger = confirmMsg.toLowerCase().includes('reject') || confirmMsg.toLowerCase().includes('delete') || confirmMsg.toLowerCase().includes('cancel');
+
+        const title = isDanger ? 'Confirm Reject' : 'Please Confirm';
+        const btnText = isDanger ? 'Yes, Reject' : 'Confirm';
+        const btnClass = isDanger ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700';
+
+        // Reason input setup
+        let reasonHtml = '';
+        if (requireReason) {
+            reasonHtml = `
+                <div class="text-left mt-3 mb-4">
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Reason *</label>
+                    <input type="text" id="actionReason" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm outline-none focus:border-gray-500 transition" placeholder="Enter reason..." />
+                    <span id="err_actionReason" class="text-red-500 text-xs hidden mt-1 block font-medium"></span>
+                </div>
+            `;
+        }
+
+        // Modal HTML build
+        const modalHtml = `
+            <div class="bg-white rounded-lg shadow-lg w-full max-w-sm p-6 text-center">
+                <h2 class="text-lg font-semibold text-gray-900 mb-2">${title}</h2>
+                <p class="text-sm text-gray-600 mb-1">${confirmMsg}</p>
+                ${reasonHtml}
+                <div class="flex justify-center gap-3">
+                    <button type="button" id="cancelActionBtn" class="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 text-sm font-medium transition duration-150">Cancel</button>
+                    <button type="button" id="confirmActionBtn" class="${btnClass} text-white px-4 py-2 rounded text-sm font-medium transition duration-150">${btnText}</button>
+                </div>
+            </div>
+        `;
+
+        // Create wrapper
+        const wrapper = document.createElement('div');
+        wrapper.id = 'customActionModal';
+        wrapper.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[100] transition-all duration-300';
+        wrapper.innerHTML = modalHtml;
+        document.body.appendChild(wrapper);
+
+        // Bind Actions
+        document.getElementById('cancelActionBtn').onclick = function() {
+            wrapper.remove();
+        };
+
+        document.getElementById('confirmActionBtn').onclick = function() {
+            let reason = null;
+            if (requireReason) {
+                const input = document.getElementById('actionReason');
+                const err = document.getElementById('err_actionReason');
+                const val = input.value.trim();
+                if (!val) {
+                    input.classList.add('input-error');
+                    err.textContent = 'Reason is required.';
+                    err.classList.remove('hidden');
+                    return;
+                }
+                reason = val;
+            }
+            wrapper.remove();
+            executePost(url, data, reason);
+        };
+    };
+
+    function executePost(url, data, reason) {
+        if (reason) data.remarks = reason;
+
+        $.post(url, data, function(res) {
+            var ok = res && (res.success || res.Success);
+            var msg = res.message || res.Message || 'Action completed.';
+
+            if (ok) {
+                showMessage('success', msg);
+                setTimeout(function() { location.reload(); }, 1500);
+            } else {
+                showMessage('error', msg);
+            }
+        }).fail(function(x) {
+            showMessage('error', 'Request failed (' + x.status + ').');
+        });
+    }
+
+    // ---- Filter Logic ----
+    (function () {
+        let activeStatus = null;
+
+        function applyFilters() {
+            const searchText = $('#searchText').val().toLowerCase().trim();
+            const selectedDept = $('#fDepartment').val();
+
+            $('.payroll-row').each(function () {
+                const rowStatus = $(this).data('status');
+                const rowEmp = String($(this).data('emp')).toLowerCase();
+                const rowDept = $(this).data('dept');
+
+                const matchesStatus = !activeStatus || rowStatus === activeStatus;
+                const matchesSearch = !searchText || rowEmp.includes(searchText);
+                const matchesDept = !selectedDept || rowDept === selectedDept;
+
+                $(this).toggle(matchesStatus && matchesSearch && matchesDept);
+            });
+        }
+
+        // Event Listeners
+        $('.statusFilter').on('click', function () {
+            var st = $(this).data('status');
+            activeStatus = activeStatus === st ? null : st;
+            $('.statusFilter').removeClass('ring-2 ring-blue-400');
+            if (activeStatus) $(this).addClass('ring-2 ring-blue-400');
+            applyFilters();
+        });
+
+        $('#searchText').on('input', applyFilters);
+        $('#fDepartment').on('change', applyFilters);
+
+        window.resetFilters = function() {
+            activeStatus = null;
+            $('.statusFilter').removeClass('ring-2 ring-blue-400');
+            $('#searchText').val('');
+            $('#fDepartment').val('');
+            applyFilters();
+        };
+
+        // Row Reject Modal
+        let rejectRowId = null;
+        window.openRowRejectModal = function(id) {
+            rejectRowId = id;
+            document.getElementById('rejectRowReason').value = '';
+            document.getElementById('rejectRowReason').classList.remove('input-error');
+            document.getElementById('err_rejectRowReason').classList.add('hidden');
+            document.getElementById('rejectPayrollModal').classList.remove('hidden');
+        }
+        window.closeRowRejectModal = function() {
+            document.getElementById('rejectPayrollModal').classList.add('hidden');
+            rejectRowId = null;
+        }
+        window.confirmRowReject = function() {
+            if (!rejectRowId) return;
+            const input = document.getElementById('rejectRowReason');
+            const err = document.getElementById('err_rejectRowReason');
+            const val = input.value.trim();
+            if (!val) {
+                input.classList.add('input-error');
+                err.textContent = 'Reason is required.';
+                err.classList.remove('hidden');
+                return;
+            }
+            executePost('@Url.Action("RejectPayroll")', { payrollId: rejectRowId, remarks: val }, null);
+            closeRowRejectModal();
+        }
+
+        // Bulk Reject Modal
+        window.openBulkRejectModal = function() {
+            document.getElementById('bulkRejectReason').value = '';
+            document.getElementById('bulkRejectReason').classList.remove('input-error');
+            document.getElementById('err_bulkRejectReason').classList.add('hidden');
+            document.getElementById('bulkRejectModal').classList.remove('hidden');
+        }
+        window.closeBulkRejectModal = function() {
+            document.getElementById('bulkRejectModal').classList.add('hidden');
+        }
+        window.confirmBulkReject = function() {
+            const input = document.getElementById('bulkRejectReason');
+            const err = document.getElementById('err_bulkRejectReason');
+            const val = input.value.trim();
+            if (!val) {
+                input.classList.add('input-error');
+                err.textContent = 'Reason is required.';
+                err.classList.remove('hidden');
+                return;
+            }
+            executePost('@Url.Action("BulkWorkflow")', { periodId: @period.PeriodId, op: 'reject', remarks: val }, null);
+            closeBulkRejectModal();
+        }
+
+        // ESC key support
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                const r = document.getElementById('rejectPayrollModal');
+                if (r && !r.classList.contains('hidden')) closeRowRejectModal();
+                const b = document.getElementById('bulkRejectModal');
+                if (b && !b.classList.contains('hidden')) closeBulkRejectModal();
+            }
+        });
+    })();
+</script>

@@ -1,0 +1,12 @@
+@model string
+@* Phase 3: hides the usual create / edit / delete / save controls of a list page when the signed-in role is not in
+   the role group passed as the model (a comma list from ERP.Common.Security.ErpRoles, e.g. ErpRoles.HRManage).
+   Convenience only: the server refuses those requests anyway (WriteAuthorize / CustomAuthorize). *@
+@if (!ERP.Common.Security.ErpRoles.IsInGroup(Session["RoleName"] as string, Model))
+{
+    <style>
+        a[href*="Create"], a[href*="Edit"], #addEmployeeBtn,
+        [onclick^="edit"], [onclick^="openDeleteModal"], [onclick^="confirmDelete"], [onclick^="openForm"],
+        [onclick^="saveRequest"], [onclick^="act("], [onclick^="markAll"], [onclick^="saveSheet"] { display: none !important; }
+    </style>
+}

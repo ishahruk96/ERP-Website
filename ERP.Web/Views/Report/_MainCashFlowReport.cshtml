@@ -1,0 +1,117 @@
+﻿
+@model ERP.Common.Models.CashFlowReport
+
+<div class="card mt-4">
+    <div class="card-header">
+        <h4>Cash Flow Statement</h4>
+        <h6>Cash Movement Report</h6>
+    </div>
+    <div class="card-body">
+        <table class="table table-bordered">
+            <tr>
+                <th>Report</th>
+                <th>Filters</th>
+            </tr>
+            <tr>
+                <td>Operations</td>
+                <td>Project: @Model.Project</td>
+            </tr>
+        </table>
+
+        <hr />
+
+        <h5>Statement of Cash Flows</h5>
+
+        <!-- Operating Activities -->
+        <table class="table table-bordered">
+            <tr class="table-active">
+                <th>Cash Flows from Operating Activities</th>
+                <th>Amount</th>
+            </tr>
+            <tr>
+                <td>Net Income</td>
+                <td>@Model.OperatingActivities.NetIncome.ToString("C")</td>
+            </tr>
+            <tr>
+                <td>Depreciation Expense</td>
+                <td>@Model.OperatingActivities.DepreciationExpense.ToString("C")</td>
+            </tr>
+            <tr>
+                <td>Decrease in Accounts Receivable</td>
+                <td>@Model.OperatingActivities.DecreaseInAccountsReceivable.ToString("C")</td>
+            </tr>
+            <tr>
+                <td>Decrease in Inventory</td>
+                <td>@Model.OperatingActivities.DecreaseInInventory.ToString("C")</td>
+            </tr>
+            <tr>
+                <td>Increase in Accounts Payable</td>
+                <td>@Model.OperatingActivities.IncreaseInAccountsPayable.ToString("C")</td>
+            </tr>
+            <tr class="table-info">
+                <td><strong>Net Cash from Operating Activities</strong></td>
+                <td><strong>@Model.OperatingActivities.NetCashFromOperating.ToString("C")</strong></td>
+            </tr>
+        </table>
+
+        <!-- Investing Activities -->
+        <table class="table table-bordered">
+            <tr class="table-active">
+                <th>Cash Flows from Investing Activities</th>
+                <th>Amount</th>
+            </tr>
+            <tr>
+                <td>Purchase of Equipment</td>
+                <td>@Model.InvestingActivities.PurchaseOfEquipment.ToString("C")</td>
+            </tr>
+            <tr>
+                <td>Purchase of Fixed Assets</td>
+                <td>@Model.InvestingActivities.PurchaseOfFixedAssets.ToString("C")</td>
+            </tr>
+            <tr class="table-info">
+                <td><strong>Net Cash from Investing Activities</strong></td>
+                <td><strong>@Model.InvestingActivities.NetCashFromInvesting.ToString("C")</strong></td>
+            </tr>
+        </table>
+
+        <!-- Financing Activities -->
+        <table class="table table-bordered">
+            <tr class="table-active">
+                <th>Cash Flows from Financing Activities</th>
+                <th>Amount</th>
+            </tr>
+            <tr>
+                <td>Proceeds from Long-Term Debt</td>
+                <td>@Model.FinancingActivities.ProceedsFromLongTermDebt.ToString("C")</td>
+            </tr>
+            <tr>
+                <td>Loan Repayments</td>
+                <td>@Model.FinancingActivities.LoanRepayments.ToString("C")</td>
+            </tr>
+            <tr>
+                <td>Dividend Paid</td>
+                <td>@Model.FinancingActivities.DividendPaid.ToString("C")</td>
+            </tr>
+            <tr class="table-info">
+                <td><strong>Net Cash from Financing Activities</strong></td>
+                <td><strong>@Model.FinancingActivities.NetCashFromFinancing.ToString("C")</strong></td>
+            </tr>
+        </table>
+
+        <!-- Summary -->
+        <table class="table table-bordered">
+            <tr class="table-info">
+                <td><strong>Net Change in Cash</strong></td>
+                <td><strong>@Model.Summary.NetChangeInCash.ToString("C")</strong></td>
+            </tr>
+            <tr>
+                <td>Cash at Beginning of Year</td>
+                <td>@Model.Summary.CashAtBeginning.ToString("C")</td>
+            </tr>
+            <tr class="table-success">
+                <td><strong>Cash at End of Year</strong></td>
+                <td><strong>@Model.Summary.CashAtEnding.ToString("C")</strong></td>
+            </tr>
+        </table>
+    </div>
+</div>

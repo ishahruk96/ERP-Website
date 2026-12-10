@@ -1,0 +1,169 @@
+﻿@{
+    ViewBag.Title = "Create Leave Type";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="max-w-3xl mx-auto p-6">
+    <div class="mb-6">
+        <h2 class="text-3xl font-bold text-gray-800 mb-6">Create Leave Type</h2>
+        <p class="text-gray-600 mt-2">Add a new leave type to the system</p>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md p-6 [border:1px_solid_#0000001c]">
+        <form id="leaveTypeForm" class="space-y-6" novalidate="novalidate">
+
+            <div class="grid grid-cols-1 gap-6">
+                <!-- Leave Type Name -->
+                <div>
+                    <label for="leaveTypeName" class="block text-sm font-medium text-gray-700 mb-2">
+                        Leave Type Name <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text"
+                           id="leaveTypeName"
+                           placeholder="e.g. Sick Leave, Casual Leave, Annual Leave"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="LeaveTypeName"></p>
+                </div>
+
+                <!-- Max Days Per Year -->
+                <div>
+                    <label for="maxDaysPerYear" class="block text-sm font-medium text-gray-700 mb-2">
+                        Max Days Per Year <span class="text-red-500">*</span>
+                    </label>
+                    <input type="number"
+                           id="maxDaysPerYear"
+                           min="0"
+                           max="365"
+                           value="12"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                    <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="MaxDaysPerYear"></p>
+                </div>
+
+                <!-- Is Paid -->
+                <div class="flex items-center pt-2">
+                    <input type="checkbox"
+                           id="isPaid"
+                           checked
+                           class="w-4 h-4 text-green-600 border-gray-300 rounded focus:ring-2 focus:ring-green-500">
+                    <label for="isPaid" class="ml-3 text-sm font-medium text-gray-700 cursor-pointer">
+                        Paid Leave
+                    </label>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex gap-2 pt-4 border-t border-gray-200 mt-6">
+                <button type="submit"
+                        id="saveBtn"
+                        class="bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-2 rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    Save
+                </button>
+                <a href="~/HR/LeaveTypeList"
+                   class="bg-gray-500 hover:bg-gray-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // ====== Validation Helpers ======
+            function setError(fieldName, message) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text(message).removeClass('hidden');
+            }
+
+            function clearError(fieldName) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text('').addClass('hidden');
+            }
+
+            // Clear errors on input
+            $('#leaveTypeName, #maxDaysPerYear').on('input change', function () {
+                clearError($(this).attr('id').replace('leaveTypeName', 'LeaveTypeName').replace('maxDaysPerYear', 'MaxDaysPerYear'));
+            });
+
+            // ====== Form Submit ======
+            $('#leaveTypeForm').on('submit', async function (e) {
+                e.preventDefault();
+
+                let isValid = true;
+                ['LeaveTypeName', 'MaxDaysPerYear'].forEach(clearError);
+
+                // Custom Validation
+                const leaveTypeName = $('#leaveTypeName').val().trim();
+                const maxDays = $('#maxDaysPerYear').val();
+
+                if (!leaveTypeName) {
+                    setError('LeaveTypeName', 'Leave Type Name is required.');
+                    isValid = false;
+                }
+
+                if (maxDays === '' || parseInt(maxDays) < 0) {
+                    setError('MaxDaysPerYear', 'Max Days Per Year is required and must be 0 or greater.');
+                    isValid = false;
+                }
+
+                if (!isValid) {
+                    return false;
+                }
+
+                const saveBtn = $('#saveBtn');
+                const originalText = saveBtn.html();
+                saveBtn.html('Saving...').prop('disabled', true);
+
+                const payload = {
+                    LeaveTypeName: leaveTypeName,
+                    MaxDaysPerYear: parseInt(maxDays) || 0,
+                    IsPaid: $('#isPaid').is(':checked')
+                };
+
+                try {
+                    const response = await fetch('/HR/CreateLeaveType', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const data = await response.json();
+                    if (data.success) {
+                        showToast('Leave type created successfully!', 'success');
+                        setTimeout(() => window.location.href = '/HR/LeaveTypeList', 1500);
+                    } else {
+                        showToast(data.message || 'Failed to create leave type', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    showToast('An error occurred', 'error');
+                } finally {
+                    saveBtn.html(originalText).prop('disabled', false);
+                }
+            });
+        });
+
+        // Toast Notification Function
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `fixed top-4 right-4 px-6 py-3 rounded-md shadow-lg text-white font-medium z-50 transform transition-all duration-300 ${type === 'success' ? 'bg-green-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600'
+                }`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => toast.classList.add('translate-x-0'), 10);
+            setTimeout(() => {
+                toast.classList.remove('translate-x-0');
+                toast.classList.add('translate-x-full');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+}
+
+<style>
+    input, select, textarea {
+        max-width: 100% !important;
+    }
+</style>

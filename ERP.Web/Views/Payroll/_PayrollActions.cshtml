@@ -1,0 +1,31 @@
+@* Shared client helper for payroll actions: POST with anti-forgery-free AJAX, show the server message, reload on success. *@
+<script>
+    window.payrollAction = function (url, data, confirmText, onDone) {
+        if (confirmText && !confirm(confirmText)) return;
+        $.ajax({
+            url: url,
+            type: 'POST',
+            data: data,
+            traditional: true,
+            success: function (r) {
+                var ok = r && (r.Success === true || r.success === true);
+                var msg = (r && (r.Message || r.message)) || (ok ? 'Done.' : 'The action failed.');
+                if (r && r.Errors && r.Errors.length) msg += '\n' + r.Errors.join('\n');
+                if (typeof showNotification === 'function') showNotification(msg, ok ? 'success' : 'error'); else alert(msg);
+                if (r && r.Errors && r.Errors.length) alert(msg);
+                if (ok) { if (onDone) onDone(r); else setTimeout(function () { location.reload(); }, 700); }
+            },
+            error: function (xhr) {
+                var msg = xhr.status === 403 ? 'Access denied.' : 'Request failed (' + xhr.status + ').';
+                if (typeof showNotification === 'function') showNotification(msg, 'error'); else alert(msg);
+            }
+        });
+    };
+    window.askReason = function (text) {
+        var r = prompt(text);
+        if (r === null) return null;
+        r = r.trim();
+        if (!r) { alert('A reason is required.'); return null; }
+        return r;
+    };
+</script>

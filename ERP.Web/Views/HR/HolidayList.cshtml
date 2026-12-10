@@ -1,0 +1,290 @@
+﻿@{
+    ViewBag.Title = "Holiday List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+
+<div class="container mx-auto px-4 py-8">
+    <div class="mx-auto">
+        <!-- Header -->
+        <div class="flex justify-between items-start mb-6">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">Holidays</h1>
+                <p class="text-gray-500 mt-1">Manage company holidays</p>
+            </div>
+            <a class="inline-flex items-center gap-2 px-5 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition"
+               href="~/HR/HolidayCreate">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                </svg>
+                Create New
+            </a>
+        </div>
+
+        <!-- Loading -->
+        <div id="loadingState" class="bg-white rounded-lg shadow-sm border p-8 text-center">
+            <svg class="animate-spin h-8 w-8 text-blue-600 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="mt-4 text-gray-600">Loading holidays...</p>
+        </div>
+
+        <!-- Error -->
+        <div id="errorState" class="hidden bg-white rounded-lg shadow-sm border p-8 text-center">
+            <div class="flex justify-center text-red-500">
+                <svg class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            <h3 class="mt-4 text-lg font-medium text-gray-900">Failed to load holidays</h3>
+            <p id="errorMessage" class="mt-2 text-gray-600"></p>
+            <button id="retryButton" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md font-medium">Try Again</button>
+        </div>
+
+        <!-- Table -->
+        <div id="tableContainer" class="hidden bg-white rounded-lg shadow-sm border">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead>
+                        <tr class="bg-gray-50 border-b">
+                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase">ID</th>
+                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase">Holiday Name</th>
+                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase">Date</th>
+                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase">Description</th>
+                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100" id="holidaysTableBody"></tbody>
+                </table>
+            </div>
+
+            <div class="px-6 py-4 border-t flex justify-between items-center bg-gray-50">
+                <p id="paginationInfo" class="text-sm text-gray-600">Showing 0 to 0 of 0 results</p>
+                <div class="flex gap-1">
+                    <button id="prevPageBtn" class="px-3 py-1.5 border border-gray-300 rounded text-gray-600 hover:bg-gray-50">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                        </svg>
+                    </button>
+                    <button id="nextPageBtn" class="px-3 py-1.5 border border-gray-300 rounded text-gray-600 hover:bg-gray-50">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div id="deleteModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg shadow-2xl max-w-md w-full mx-4">
+        <div class="flex justify-between items-center px-6 py-4 border-b">
+            <h2 class="text-xl font-bold text-gray-900">Delete Holiday</h2>
+            <button onclick="closeDeleteModal()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+        <div class="px-6 py-5">
+            <p class="text-gray-700">Delete <strong id="deleteItemName" class="font-semibold"></strong>?</p>
+            <p class="text-sm text-gray-500 mt-2">This action cannot be undone.</p>
+        </div>
+        <div class="px-6 py-4 bg-gray-50 border-t flex justify-end gap-3">
+            <button onclick="closeDeleteModal()" class="px-5 py-2 bg-white text-gray-700 rounded border">Cancel</button>
+            <button onclick="confirmDelete()" id="confirmDeleteBtn" class="px-5 py-2 bg-red-600 text-white rounded hover:bg-red-700 font-medium">Delete</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let holidays = [];
+    let currentPage = 1;
+    const itemsPerPage = 10;
+    let deleteId = null;
+
+    const loadingState = document.getElementById('loadingState');
+    const errorState = document.getElementById('errorState');
+    const tableContainer = document.getElementById('tableContainer');
+    const tbody = document.getElementById('holidaysTableBody');
+    const paginationInfo = document.getElementById('paginationInfo');
+    const prevPageBtn = document.getElementById('prevPageBtn');
+    const nextPageBtn = document.getElementById('nextPageBtn');
+    const errorMessage = document.getElementById('errorMessage');
+    const retryButton = document.getElementById('retryButton');
+
+    function showLoading() {
+        loadingState.classList.remove('hidden');
+        errorState.classList.add('hidden');
+        tableContainer.classList.add('hidden');
+    }
+
+    function showError(msg) {
+        loadingState.classList.add('hidden');
+        errorState.classList.remove('hidden');
+        tableContainer.classList.add('hidden');
+        errorMessage.textContent = msg;
+    }
+
+    function showTable() {
+        loadingState.classList.add('hidden');
+        errorState.classList.add('hidden');
+        tableContainer.classList.remove('hidden');
+    }
+
+    // ✅ FIXED Date formatter
+    function formatDate(dateValue) {
+        if (!dateValue) return 'N/A';
+
+        if (typeof dateValue === 'string' && dateValue.indexOf('/Date(') === 0) {
+            const match = dateValue.match(/\/Date\((-?\d+)/);
+            if (match && match[1]) {
+                const timestamp = parseInt(match[1], 10);
+                if (isNaN(timestamp) || timestamp <= 0) return 'N/A';
+                const date = new Date(timestamp);
+                return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+            }
+            return 'N/A';
+        }
+
+        const date = new Date(dateValue);
+        if (isNaN(date.getTime())) return 'N/A';
+        return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
+    async function fetchHolidays() {
+        showLoading();
+        try {
+            const response = await fetch('/HR/Holidays');
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+            const data = await response.json();
+            holidays = Array.isArray(data) ? data : (data.data || []);
+            renderTable();
+            showTable();
+        } catch (error) {
+            console.error('Error fetching holidays:', error);
+            showError(`Failed to load holidays: ${error.message}`);
+        }
+    }
+
+    function renderTable() {
+        tbody.innerHTML = '';
+
+        if (holidays.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="5" class="px-6 py-8 text-center text-gray-500">
+                        <h3 class="mt-2 text-sm font-medium text-gray-900">No holidays found</h3>
+                        <p class="mt-1 text-sm text-gray-500">Get started by creating a new holiday.</p>
+                    </td>
+                </tr>
+            `;
+            paginationInfo.textContent = 'Showing 0 to 0 of 0 results';
+            return;
+        }
+
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        const endIndex = Math.min(startIndex + itemsPerPage, holidays.length);
+        const paginatedData = holidays.slice(startIndex, endIndex);
+
+        paginatedData.forEach((h) => {
+            const row = `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">H-${(h.HolidayID || 0).toString().padStart(3, '0')}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">${h.HolidayName || 'N/A'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${formatDate(h.HolidayDate)}</td>
+                    <td class="px-6 py-4 text-sm text-gray-900 max-w-xs truncate">${h.Description || '-'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex gap-2">
+                            <button onclick="editHoliday(${h.HolidayID})" class="inline-flex items-center px-3 py-1.5 border border-blue-500 text-blue-600 hover:bg-blue-50 text-xs font-medium rounded-md">Edit</button>
+                            <button onclick="openDeleteModal(${h.HolidayID}, '${(h.HolidayName || '').replace(/'/g, "\\'")}')" class="inline-flex items-center px-3 py-1.5 border border-red-500 text-red-600 hover:bg-red-50 text-xs font-medium rounded-md">Delete</button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+            tbody.innerHTML += row;
+        });
+
+        paginationInfo.textContent = `Showing ${startIndex + 1} to ${endIndex} of ${holidays.length} results`;
+        prevPageBtn.disabled = currentPage === 1;
+        nextPageBtn.disabled = endIndex >= holidays.length;
+        prevPageBtn.classList.toggle('opacity-50', prevPageBtn.disabled);
+        nextPageBtn.classList.toggle('opacity-50', nextPageBtn.disabled);
+    }
+
+    function goToPrevPage() { if (currentPage > 1) { currentPage--; renderTable(); } }
+    function goToNextPage() { if (currentPage * itemsPerPage < holidays.length) { currentPage++; renderTable(); } }
+
+    function editHoliday(id) {
+        window.location.href = `/HR/HolidayEdit?id=${id}`;
+    }
+
+    function openDeleteModal(id, name) {
+        deleteId = id;
+        document.getElementById('deleteModal').classList.remove('hidden');
+        document.getElementById('deleteItemName').textContent = name;
+    }
+
+    function closeDeleteModal() {
+        document.getElementById('deleteModal').classList.add('hidden');
+        deleteId = null;
+    }
+
+    async function confirmDelete() {
+        if (!deleteId) { closeDeleteModal(); return; }
+
+        const btn = document.getElementById('confirmDeleteBtn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = 'Deleting...';
+        btn.disabled = true;
+
+        try {
+            const response = await fetch(`/HR/DeleteHoliday?id=${deleteId}`, { method: 'POST' });
+            const data = await response.json();
+
+            if (data.success) {
+                holidays = holidays.filter(h => h.HolidayID !== deleteId);
+                if (holidays.length <= (currentPage - 1) * itemsPerPage && currentPage > 1) currentPage--;
+                renderTable();
+                showToast('Holiday deleted successfully', 'success');
+            } else {
+                showToast(data.message || 'Failed to delete', 'error');
+            }
+        } catch (error) {
+            showToast('Failed to delete holiday', 'error');
+        } finally {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+        closeDeleteModal();
+    }
+
+    function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `fixed top-4 right-4 px-6 py-3 rounded-md shadow-lg text-white font-medium z-[60] ${type === 'success' ? 'bg-green-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600'}`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        fetchHolidays();
+        prevPageBtn.addEventListener('click', goToPrevPage);
+        nextPageBtn.addEventListener('click', goToNextPage);
+        retryButton.addEventListener('click', fetchHolidays);
+    });
+
+    document.getElementById('deleteModal').addEventListener('click', function (e) {
+        if (e.target === this) closeDeleteModal();
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeDeleteModal();
+    });
+</script>
+
+@Html.Partial("_WriteControls", ERP.Common.Security.ErpRoles.HRManage)

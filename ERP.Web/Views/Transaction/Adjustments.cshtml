@@ -1,0 +1,559 @@
+﻿<!-- Views/Transaction/Adjustments.cshtml -->
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .adjustment-card {
+        transition: all 0.2s ease;
+        border-left: 4px solid #6b7280;
+    }
+
+        .adjustment-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        .adjustment-card.reversal {
+            border-left-color: #ef4444;
+        }
+
+        .adjustment-card.correction {
+            border-left-color: #f59e0b;
+        }
+
+        .adjustment-card.adjustment {
+            border-left-color: #3b82f6;
+        }
+
+        .adjustment-card.reclassification {
+            border-left-color: #8b5cf6;
+        }
+
+    .status-draft {
+        background: #e5e7eb;
+        color: #374151;
+    }
+
+    .status-submitted {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .status-approved {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .status-posted {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .status-rejected {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .badge-status {
+        display: inline-block;
+        padding: 3px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .badge-type {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        background: #e5e7eb;
+        color: #374151;
+    }
+
+        .badge-type.reversal {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .badge-type.correction {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-type.adjustment {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .badge-type.reclassification {
+            background: #ede9fe;
+            color: #5b21b6;
+        }
+</style>
+
+<div id="adjustmentPage" class="container mx-auto px-4 py-8">
+    <!-- Header -->
+    <div class="mb-6 flex justify-between items-center">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Adjustments & Reversals</h1>
+            <p class="text-sm text-gray-500 mt-1">Manage transaction adjustments, reversals, and corrections</p>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="window.location.href='/Transaction/Index'"
+                    class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 text-sm font-medium">
+                <i class="fas fa-undo mr-1"></i> New Reversal
+            </button>
+            <button onclick="window.location.href='/Transaction/Index'"
+                    class="px-4 py-2 bg-yellow-600 text-white rounded-md hover:bg-yellow-700 text-sm font-medium">
+                <i class="fas fa-pencil-alt mr-1"></i> New Correction
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-sm border p-4">
+            <div class="text-sm text-gray-500">Total</div>
+            <div class="text-2xl font-bold text-gray-900" id="totalAdjustments">0</div>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border p-4">
+            <div class="text-sm text-gray-500">Draft</div>
+            <div class="text-2xl font-bold text-gray-600" id="draftCount">0</div>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border p-4">
+            <div class="text-sm text-gray-500">Posted</div>
+            <div class="text-2xl font-bold text-blue-600" id="postedCount">0</div>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border p-4">
+            <div class="text-sm text-gray-500">Approved</div>
+            <div class="text-2xl font-bold text-green-600" id="approvedCount">0</div>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border p-4">
+            <div class="text-sm text-gray-500">Rejected</div>
+            <div class="text-2xl font-bold text-red-600" id="rejectedCount">0</div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-lg shadow-sm border p-4 mb-6">
+        <div class="flex flex-wrap gap-3 items-center">
+            <select id="typeFilter" class="px-3 py-2 border border-gray-300 rounded-md text-sm">
+                <option value="">All Types</option>
+                <option value="Reversal">Reversal</option>
+                <option value="Correction">Correction</option>
+                <option value="Adjustment">Adjustment</option>
+                <option value="Reclassification">Reclassification</option>
+            </select>
+            <select id="statusFilter" class="px-3 py-2 border border-gray-300 rounded-md text-sm">
+                <option value="">All Status</option>
+                <option value="Draft">Draft</option>
+                <option value="Submitted">Submitted</option>
+                <option value="Approved">Approved</option>
+                <option value="Posted">Posted</option>
+                <option value="Rejected">Rejected</option>
+            </select>
+            <input type="text" id="searchFilter" placeholder="Search by reason/description..."
+                   class="px-3 py-2 border border-gray-300 rounded-md text-sm flex-1 min-w-[200px]">
+            <button id="refreshBtn" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm">
+                <i class="fas fa-sync mr-1"></i> Refresh
+            </button>
+        </div>
+    </div>
+
+    <!-- Adjustment List -->
+    <div class="bg-white rounded-lg shadow-sm border">
+        <div class="p-4 border-b flex justify-between items-center">
+            <h2 class="text-lg font-semibold text-gray-900">Adjustment History</h2>
+            <span class="text-sm text-gray-500" id="resultCount">0 records</span>
+        </div>
+
+        <div id="adjustmentList" class="divide-y divide-gray-200 p-4">
+            <!-- Items will be loaded here -->
+        </div>
+
+        <!-- Pagination -->
+        <div class="px-4 py-4 border-t flex flex-col md:flex-row md:justify-between md:items-center gap-3">
+            <div class="text-sm text-gray-600">
+                Showing <span id="showingStart">0</span> to <span id="showingEnd">0</span> of
+                <span id="totalRecords">0</span> entries
+            </div>
+            <div class="flex items-center gap-3">
+                <select id="itemsPerPage" class="border rounded-md text-sm px-2 py-1">
+                    <option value="5">5</option>
+                    <option value="10" selected>10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                </select>
+                <div id="pagination" class="flex items-center gap-1"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Adjustment Detail Modal -->
+<div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center">
+    <div class="absolute inset-0 bg-black opacity-50"></div>
+    <div class="relative bg-white rounded-lg shadow-xl max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div class="px-6 py-4 border-b sticky top-0 bg-white">
+            <h3 id="detailModalTitle" class="text-lg font-semibold">Adjustment Details</h3>
+        </div>
+        <div class="px-6 py-4" id="detailModalContent">
+            <!-- Dynamic content -->
+        </div>
+        <div class="px-6 py-3 flex justify-end gap-2 border-t sticky bottom-0 bg-white">
+            <button id="detailModalClose" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300">Close</button>
+            <button id="detailModalProcess" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 hidden">Process</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let currentPage = 1;
+        let itemsPerPage = 10;
+        let totalRecords = 0;
+        let adjustmentsData = [];
+
+        // Load adjustments
+        async function loadAdjustments(page = 1) {
+            const type = $('#typeFilter').val();
+            const status = $('#statusFilter').val();
+            const search = $('#searchFilter').val().trim();
+
+            const params = new URLSearchParams({
+                pageNumber: page,
+                pageSize: itemsPerPage
+            });
+            if (type) params.append('type', type);
+            if (status) params.append('status', status);
+            if (search) params.append('search', search);
+
+            try {
+                const response = await fetch(`/Transaction/GetAdjustments?${params.toString()}`);
+                const result = await response.json();
+
+                if (result.success) {
+                    adjustmentsData = result.data || [];
+                    totalRecords = result.totalCount || 0;
+                    renderAdjustments(adjustmentsData);
+                    renderPagination(totalRecords);
+                    updateStats(adjustmentsData);
+                } else {
+                    $('#adjustmentList').html(`<div class="text-center py-8 text-red-500">${result.message || 'Error loading adjustments'}</div>`);
+                }
+            } catch (error) {
+                console.error('Error loading adjustments:', error);
+                $('#adjustmentList').html('<div class="text-center py-8 text-red-500">Error loading adjustments</div>');
+            }
+        }
+
+        // Render adjustments
+        function renderAdjustments(adjustments) {
+            if (!adjustments || adjustments.length === 0) {
+                $('#adjustmentList').html(`
+                        <div class="text-center py-12">
+                            <i class="fas fa-adjust text-4xl text-gray-300 mb-3"></i>
+                            <p class="text-gray-500">No adjustments found</p>
+                            <p class="text-sm text-gray-400">Create a new reversal or correction to get started</p>
+                        </div>
+                    `);
+                return;
+            }
+
+            let html = '';
+            adjustments.forEach((adj, index) => {
+                const typeClass = (adj.AdjustmentType || '').toLowerCase();
+                const statusClass = (adj.Status || '').toLowerCase();
+                const amount = adj.Amount || 0;
+
+                html += `
+                        <div class="adjustment-card ${typeClass} bg-white p-4 rounded-lg mb-3 shadow-sm border">
+                            <div class="flex flex-wrap justify-between items-start gap-2">
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="badge-type ${typeClass}">${adj.AdjustmentType || 'N/A'}</span>
+                                        <span class="badge-status status-${statusClass}">${adj.Status || 'Draft'}</span>
+                                        <span class="text-xs text-gray-500">#${adj.AdjustmentID || 'N/A'}</span>
+                                    </div>
+                                    <div class="mt-1 text-sm font-medium text-gray-800">
+                                        ${adj.Reason || 'No reason provided'}
+                                    </div>
+                                    <div class="mt-1 text-sm text-gray-600">
+                                        ${adj.Description || ''}
+                                    </div>
+                                    <div class="mt-1 flex flex-wrap gap-3 text-xs text-gray-500">
+                                        <span>Original: #${adj.OriginalTransactionID || 'N/A'}</span>
+                                        ${adj.AdjustmentTransactionID ? `<span>New: #${adj.AdjustmentTransactionID}</span>` : ''}
+                                        <span>Amount: ${amount.toFixed(2)}</span>
+                                        <span>Created: ${adj.CreatedDate ? new Date(adj.CreatedDate).toLocaleDateString() : 'N/A'}</span>
+                                    </div>
+                                </div>
+                                <div class="flex gap-2 flex-shrink-0">
+                                    <button onclick="viewAdjustment(${adj.AdjustmentID})"
+                                            class="px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 text-sm">
+                                        <i class="fas fa-eye"></i> View
+                                    </button>
+                                    ${adj.Status === 'Posted' ? `
+                                        <button onclick="processAdjustment(${adj.AdjustmentID})"
+                                                class="px-3 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200 text-sm">
+                                            <i class="fas fa-play"></i> Process
+                                        </button>
+                                        <button onclick="deleteAdjustment(${adj.AdjustmentID})"
+                                                class="px-3 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-sm">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+            });
+
+            $('#adjustmentList').html(html);
+            updatePaginationInfo(adjustments.length);
+        }
+
+        // Update stats
+        function updateStats(adjustments) {
+            const total = adjustments.length;
+            const draft = adjustments.filter(a => a.Status === 'Draft').length;
+            const posted = adjustments.filter(a => a.Status === 'Posted').length;
+            const approved = adjustments.filter(a => a.Status === 'Approved').length;
+            const rejected = adjustments.filter(a => a.Status === 'Rejected').length;
+
+            $('#totalAdjustments').text(total);
+            $('#draftCount').text(draft);
+            $('#postedCount').text(posted);
+            $('#approvedCount').text(approved);
+            $('#rejectedCount').text(rejected);
+        }
+
+        // Update pagination info
+        function updatePaginationInfo(count) {
+            const start = (currentPage - 1) * itemsPerPage + 1;
+            const end = Math.min(start + count - 1, totalRecords);
+            $('#showingStart').text(totalRecords === 0 ? 0 : start);
+            $('#showingEnd').text(end);
+            $('#totalRecords').text(totalRecords);
+            $('#resultCount').text(`${totalRecords} records`);
+        }
+
+        // Render pagination
+        function renderPagination(total) {
+            const totalPages = Math.max(1, Math.ceil(total / itemsPerPage));
+            let html = '';
+
+            const createButton = (page, label, disabled = false, active = false) => {
+                const base = "px-3 py-1.5 border text-sm font-medium rounded-md transition-colors duration-200";
+                if (active) return `<button class="${base} bg-black text-white border-black">${label}</button>`;
+                if (disabled) return `<button class="${base} bg-gray-100 text-gray-400 border-gray-200" disabled>${label}</button>`;
+                return `<button onclick="changePage(${page})" class="${base} bg-white text-gray-700 border-gray-300 hover:bg-gray-50">${label}</button>`;
+            };
+
+            html += createButton(currentPage - 1, '← Prev', currentPage === 1);
+
+            const totalPagesVisible = 5;
+            let start = Math.max(1, currentPage - 2);
+            let end = Math.min(totalPages, start + totalPagesVisible - 1);
+
+            if (start > 1) html += createButton(1, '1') + '<span class="px-2 text-gray-400">...</span>';
+            for (let i = start; i <= end; i++) {
+                html += createButton(i, i, false, i === currentPage);
+            }
+            if (end < totalPages) {
+                html += '<span class="px-2 text-gray-400">...</span>' + createButton(totalPages, totalPages);
+            }
+
+            html += createButton(currentPage + 1, 'Next →', currentPage === totalPages);
+            $('#pagination').html(html);
+        }
+
+        // Change page
+        function changePage(page) {
+            currentPage = page;
+            loadAdjustments(page);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // View adjustment details
+        async function viewAdjustment(adjustmentId) {
+            try {
+                const response = await fetch(`/Transaction/GetAdjustmentDetails?adjustmentId=${adjustmentId}`);
+                const result = await response.json();
+
+                if (result.success) {
+                    const details = result.data || [];
+                    let detailsHtml = '';
+
+                    if (details && details.length > 0) {
+                        detailsHtml = `
+                                <table class="min-w-full text-sm border">
+                                    <thead class="bg-gray-100">
+                                        <tr>
+                                            <th class="px-3 py-2 border text-left">Account</th>
+                                            <th class="px-3 py-2 border text-right">Original Dr</th>
+                                            <th class="px-3 py-2 border text-right">Original Cr</th>
+                                            <th class="px-3 py-2 border text-right">Adjusted Dr</th>
+                                            <th class="px-3 py-2 border text-right">Adjusted Cr</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                            `;
+                        details.forEach(d => {
+                            detailsHtml += `
+                                    <tr>
+                                        <td class="px-3 py-2 border">${d.AccountID || 'N/A'}</td>
+                                        <td class="px-3 py-2 border text-right">${(d.OriginalDebit || 0).toFixed(2)}</td>
+                                        <td class="px-3 py-2 border text-right">${(d.OriginalCredit || 0).toFixed(2)}</td>
+                                        <td class="px-3 py-2 border text-right">${(d.AdjustedDebit || 0).toFixed(2)}</td>
+                                        <td class="px-3 py-2 border text-right">${(d.AdjustedCredit || 0).toFixed(2)}</td>
+                                    </tr>
+                                `;
+                        });
+                        detailsHtml += `
+                                    </tbody>
+                                </table>
+                            `;
+                    } else {
+                        detailsHtml = '<p class="text-gray-500">No adjustment details found</p>';
+                    }
+
+                    // Get adjustment header info
+                    const adjResponse = await fetch(`/Transaction/GetAdjustmentById?adjustmentId=${adjustmentId}`);
+                    const adjResult = await adjResponse.json();
+                    const adj = adjResult.success ? adjResult.data : {};
+
+                    const contentHtml = `
+                            <div class="space-y-4">
+                                <div class="grid grid-cols-2 gap-3 text-sm">
+                                    <div><span class="font-medium">Adjustment ID:</span> ${adj.AdjustmentID || 'N/A'}</div>
+                                    <div><span class="font-medium">Type:</span> ${adj.AdjustmentType || 'N/A'}</div>
+                                    <div><span class="font-medium">Status:</span> <span class="badge-status status-${(adj.Status || 'draft').toLowerCase()}">${adj.Status || 'Draft'}</span></div>
+                                    <div><span class="font-medium">Amount:</span> ${(adj.Amount || 0).toFixed(2)}</div>
+                                    <div class="col-span-2"><span class="font-medium">Reason:</span> ${adj.Reason || 'N/A'}</div>
+                                    <div class="col-span-2"><span class="font-medium">Original Transaction:</span> #${adj.OriginalTransactionID || 'N/A'}</div>
+                                    ${adj.AdjustmentTransactionID ? `<div class="col-span-2"><span class="font-medium">Adjustment Transaction:</span> #${adj.AdjustmentTransactionID}</div>` : ''}
+                                </div>
+                                <div>
+                                    <h4 class="font-medium text-sm text-gray-700 mb-2">Adjustment Details</h4>
+                                    ${detailsHtml}
+                                </div>
+                            </div>
+                        `;
+
+                    $('#detailModalContent').html(contentHtml);
+                    $('#detailModalTitle').text('Adjustment Details');
+                    $('#detailModalProcess').addClass('hidden');
+                    $('#detailModal').removeClass('hidden').addClass('flex');
+                    $('body').css('overflow', 'hidden');
+                }
+            } catch (error) {
+                console.error('Error viewing adjustment:', error);
+                alert('Error loading adjustment details');
+            }
+        }
+
+        // Process adjustment
+        async function processAdjustment(adjustmentId) {
+            if (!confirm('Are you sure you want to process this adjustment?')) return;
+
+            try {
+                const response = await fetch(`/Transaction/ProcessAdjustment`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ adjustmentId })
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    alert('Adjustment processed successfully!');
+                    loadAdjustments(currentPage);
+                } else {
+                    alert(result.message || 'Failed to process adjustment');
+                }
+            } catch (error) {
+                console.error('Error processing adjustment:', error);
+                alert('Error processing adjustment');
+            }
+        }
+
+        // Delete adjustment
+        async function deleteAdjustment(adjustmentId) {
+            if (!confirm('Are you sure you want to delete this adjustment?')) return;
+
+            try {
+                const response = await fetch(`/Transaction/DeleteAdjustment`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ adjustmentId })
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    alert('Adjustment deleted successfully!');
+                    loadAdjustments(currentPage);
+                } else {
+                    alert(result.message || 'Failed to delete adjustment');
+                }
+            } catch (error) {
+                console.error('Error deleting adjustment:', error);
+                alert('Error deleting adjustment');
+            }
+        }
+
+        // Event handlers
+        $(document).ready(function () {
+            loadAdjustments();
+
+            // Refresh
+            $('#refreshBtn').on('click', () => loadAdjustments(currentPage));
+
+            // Type filter
+            $('#typeFilter').on('change', () => {
+                currentPage = 1;
+                loadAdjustments(currentPage);
+            });
+
+            // Status filter
+            $('#statusFilter').on('change', () => {
+                currentPage = 1;
+                loadAdjustments(currentPage);
+            });
+
+            // Search filter with debounce
+            let searchTimer;
+            $('#searchFilter').on('input', function () {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(() => {
+                    currentPage = 1;
+                    loadAdjustments(currentPage);
+                }, 500);
+            });
+
+            // Items per page
+            $('#itemsPerPage').on('change', function () {
+                itemsPerPage = parseInt(this.value);
+                currentPage = 1;
+                loadAdjustments(currentPage);
+            });
+
+            // Modal close
+            $('#detailModalClose').on('click', function () {
+                $('#detailModal').addClass('hidden').removeClass('flex');
+                $('body').css('overflow', '');
+            });
+            $('#detailModal .absolute').on('click', function () {
+                $('#detailModal').addClass('hidden').removeClass('flex');
+                $('body').css('overflow', '');
+            });
+        });
+
+        // Make functions global
+        window.changePage = changePage;
+        window.viewAdjustment = viewAdjustment;
+        window.processAdjustment = processAdjustment;
+        window.deleteAdjustment = deleteAdjustment;
+    </script>
+}

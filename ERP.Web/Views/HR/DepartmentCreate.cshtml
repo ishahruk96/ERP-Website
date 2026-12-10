@@ -1,0 +1,169 @@
+﻿@{
+    ViewBag.Title = "DepartmentCreate";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="max-w-3xl mx-auto p-6">
+    <div class="mb-6">
+        <h2 class="text-3xl font-bold text-gray-800 mb-6">Create Department</h2>
+        <p class="text-gray-600 mt-2">Add a new Department to the system</p>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md p-6 [border:1px_solid_#0000001c]">
+        <form id="departmentForm" class="space-y-6" novalidate="novalidate">
+
+            <!-- Department Name -->
+            <div>
+                <label for="departmentName" class="block text-sm font-medium text-gray-700 mb-2">
+                    Department Name <span class="text-red-500">*</span>
+                </label>
+                <input type="text"
+                       id="departmentName"
+                       name="DepartmentName"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150"
+                       placeholder="Enter department name" />
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="DepartmentName"></p>
+            </div>
+
+            <!-- Description -->
+            <div>
+                <label for="description" class="block text-sm font-medium text-gray-700 mb-2">
+                    Description
+                </label>
+                <textarea rows="4"
+                          id="description"
+                          name="Description"
+                          class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition duration-150 resize-vertical"
+                          placeholder="Enter description (optional)"></textarea>
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="Description"></p>
+            </div>
+
+            <!-- Is Active -->
+            <div class="flex items-center pt-2">
+                <input type="checkbox"
+                       id="isActive"
+                       name="IsActive"
+                       checked
+                       class="w-4 h-4 text-green-600 border-gray-300 rounded focus:ring-2 focus:ring-green-500">
+                <label for="isActive" class="ml-3 text-sm font-medium text-gray-700 cursor-pointer">
+                    Active Department
+                </label>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex gap-2 pt-4 border-t border-gray-200 mt-6">
+                <button type="submit"
+                        id="saveBtn"
+                        class="bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-2 rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    Save
+                </button>
+                <a href="~/HR/DepartmentList"
+                   class="bg-gray-500 hover:bg-gray-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // ====== Validation Helpers ======
+            function setError(fieldName, message) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text(message).removeClass('hidden');
+            }
+
+            function clearError(fieldName) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text('').addClass('hidden');
+            }
+
+            function validateForm() {
+                let isValid = true;
+                ['DepartmentName'].forEach(clearError);
+
+                const deptName = $('#departmentName').val();
+                if (!deptName || !deptName.trim()) {
+                    setError('DepartmentName', 'Department Name is required.');
+                    isValid = false;
+                }
+
+                return isValid;
+            }
+
+            // Clear error on input/change
+            $('#departmentName').on('input change', function () {
+                clearError('DepartmentName');
+            });
+
+            // ====== Form Submit Logic ======
+            $('#departmentForm').on('submit', async function (e) {
+                e.preventDefault();
+
+                if (!validateForm()) {
+                    return false;
+                }
+
+                const saveBtn = $('#saveBtn');
+                const originalText = saveBtn.html();
+                saveBtn.html('Saving...').prop('disabled', true);
+
+                const departmentData = {
+                    DepartmentName: $('#departmentName').val().trim(),
+                    Description: $('#description').val().trim(),
+                    IsActive: $('#isActive').is(':checked')
+                };
+
+                try {
+                    const response = await fetch('/HR/CreateDepartment', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(departmentData)
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        showToast('Department created successfully!', 'success');
+                        setTimeout(() => {
+                            window.location.href = '/HR/DepartmentList';
+                        }, 1500);
+                    } else {
+                        showToast(data.message || 'Failed to create department', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    showToast('An error occurred while creating department', 'error');
+                } finally {
+                    saveBtn.html(originalText).prop('disabled', false);
+                }
+            });
+        });
+
+        // Toast Notification Function
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `fixed top-4 right-4 px-6 py-3 rounded-md shadow-lg text-white font-medium z-50 transform transition-all duration-300 ${type === 'success' ? 'bg-green-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600'
+                }`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => toast.classList.add('translate-x-0'), 10);
+            setTimeout(() => {
+                toast.classList.remove('translate-x-0');
+                toast.classList.add('translate-x-full');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+}
+
+<style>
+    input, select, textarea {
+        max-width: 100% !important;
+    }
+</style>

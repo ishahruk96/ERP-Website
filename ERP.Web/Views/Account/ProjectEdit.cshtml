@@ -1,0 +1,186 @@
+﻿@model ERP.Common.Models.Project
+
+@{
+    ViewData["Title"] = "Edit Project";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var orgs = ViewBag.Organizations as IEnumerable<ERP.Common.Models.Organization>;
+}
+
+<div class="max-w-3xl mx-auto p-6">
+    <div class="mb-6">
+        <h2 class="text-3xl font-bold text-gray-800 mb-6">@ViewData["Title"]</h2>
+        <p class="text-gray-600 mt-2">Update the project information below.</p>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md p-6 [border:1px_solid_#0000001c]">
+        <!-- Original Form Action and Method Kept Intact -->
+        <form action="/Account/ProjectEdit" method="post" id="projectEditForm" class="space-y-6" novalidate="novalidate">
+            @Html.AntiForgeryToken()
+
+            <input type="hidden" name="ProjectID" value="@Model.ProjectID" />
+
+            <div>
+                <h3 class="text-lg font-semibold text-gray-800 mb-4 border-b pb-2">Project Information</h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                    <!-- Organization -->
+                    <div class="md:col-span-2">
+                        <label for="OrganizationID" class="block text-sm font-medium text-gray-700 mb-2">
+                            Organization <span class="text-red-500">*</span>
+                        </label>
+                        <select name="OrganizationID"
+                                id="OrganizationID"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150">
+                            <option value="">-- Select Organization --</option>
+                            @if (orgs != null)
+                            {
+                                foreach (var o in orgs)
+                                {
+                                    <option value="@o.OrganizationID" selected="@(o.OrganizationID == Model.OrganizationID)">
+                                        @o.Name
+                                    </option>
+                                }
+                            }
+                        </select>
+                        <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="OrganizationID"></p>
+                    </div>
+
+                    <!-- Project Name -->
+                    <div class="md:col-span-2">
+                        <label for="Name" class="block text-sm font-medium text-gray-700 mb-2">
+                            Project Name <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text"
+                               name="Name"
+                               id="Name"
+                               value="@Model.Name"
+                               maxlength="200"
+                               placeholder="Enter project name"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                        <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="Name"></p>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="md:col-span-2">
+                        <label for="Description" class="block text-sm font-medium text-gray-700 mb-2">
+                            Description
+                        </label>
+                        <textarea name="Description"
+                                  id="Description"
+                                  rows="4"
+                                  placeholder="Write a short description about this project..."
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition duration-150 resize-vertical">@Model.Description</textarea>
+                        <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="Description"></p>
+                    </div>
+
+                    <!-- Start Date -->
+                    <div>
+                        <label for="StartDate" class="block text-sm font-medium text-gray-700 mb-2">
+                            Start Date
+                        </label>
+                        <input type="date"
+                               name="StartDate"
+                               id="StartDate"
+                               value="@(Model.StartDate.HasValue ? Model.StartDate.Value.ToString("yyyy-MM-dd") : "")"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                        <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="StartDate"></p>
+                    </div>
+
+                    <!-- End Date -->
+                    <div>
+                        <label for="EndDate" class="block text-sm font-medium text-gray-700 mb-2">
+                            End Date
+                        </label>
+                        <input type="date"
+                               name="EndDate"
+                               id="EndDate"
+                               value="@(Model.EndDate.HasValue ? Model.EndDate.Value.ToString("yyyy-MM-dd") : "")"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150" />
+                        <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="EndDate"></p>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="flex gap-2 pt-4 border-t border-gray-200 mt-6">
+                <button type="submit"
+                        class="bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Update
+                </button>
+                <a href="/Account/ProjectList"
+                   class="bg-gray-500 hover:bg-gray-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // ====== Validation Helpers ======
+            function setError(fieldName, message) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text(message).removeClass('hidden');
+            }
+
+            function clearError(fieldName) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text('').addClass('hidden');
+            }
+
+            function validateForm() {
+                let isValid = true;
+
+                // Clear all first
+                ['OrganizationID', 'Name', 'EndDate'].forEach(clearError);
+
+                // Validate Organization
+                const orgID = $('#OrganizationID').val();
+                if (!orgID) {
+                    setError('OrganizationID', 'Organization is required.');
+                    isValid = false;
+                }
+
+                // Validate Project Name
+                const projectName = $('#Name').val();
+                if (!projectName || !projectName.trim()) {
+                    setError('Name', 'Project Name is required.');
+                    isValid = false;
+                }
+
+                // Validate End Date is not before Start Date
+                const startDate = $('#StartDate').val();
+                const endDate = $('#EndDate').val();
+                if (startDate && endDate && new Date(endDate) < new Date(startDate)) {
+                    setError('EndDate', 'End Date cannot be before Start Date.');
+                    isValid = false;
+                }
+
+                return isValid;
+            }
+
+            // Clear error on input/change
+            $('#OrganizationID, #Name, #Description, #StartDate, #EndDate').on('input change', function () {
+                clearError($(this).attr('name'));
+            });
+
+            // Form submit validation
+            $('#projectEditForm').on('submit', function (e) {
+                if (!validateForm()) {
+                    e.preventDefault();
+                    return false;
+                }
+            });
+        });
+    </script>
+}
+
+<style>
+    input, select, textarea {
+        max-width: 100% !important;
+    }
+</style>

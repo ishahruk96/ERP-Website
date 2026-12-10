@@ -1,0 +1,97 @@
+@* Shared styles / helpers for the Sales screens (same Tailwind CDN as the HR screens). *@
+<link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+<style>
+    .inp { border: 1px solid #d1d5db; border-radius: .375rem; padding: .45rem .7rem; font-size: .875rem; width: 100%; background: #fff; }
+    .inp:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,.15); }
+    .lbl { display: block; font-size: .8rem; font-weight: 600; color: #374151; margin-bottom: .2rem; }
+    .btn { display: inline-flex; align-items: center; gap: .35rem; padding: .45rem .9rem; border-radius: .375rem; font-size: .85rem; font-weight: 500; }
+    .btn-primary { background: #2563eb; color: #fff; } .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: #16a34a; color: #fff; } .btn-success:hover { background: #15803d; }
+    .btn-danger { background: #dc2626; color: #fff; } .btn-danger:hover { background: #b91c1c; }
+    .btn-light { background: #fff; color: #374151; border: 1px solid #d1d5db; } .btn-light:hover { background: #f9fafb; }
+    .btn-sm { padding: .25rem .55rem; font-size: .75rem; }
+    .th { padding: .65rem 1rem; text-align: left; font-size: .7rem; font-weight: 700; color: #4b5563; text-transform: uppercase; background: #f9fafb; }
+    .td { padding: .6rem 1rem; font-size: .85rem; color: #111827; border-top: 1px solid #f3f4f6; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: .5rem; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: flex-start; justify-content: center; z-index: 50; overflow-y: auto; padding: 2rem 1rem; }
+    .badge { display: inline-block; padding: .1rem .5rem; border-radius: 9999px; font-size: .7rem; font-weight: 600; }
+    @@media print { .no-print { display: none !important; } body { background: #fff; } .card { border: none; box-shadow: none; } }
+</style>
+<script>
+    const S = {
+        esc: v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+        date: v => { if (!v) return null; const m = /\/Date\((-?\d+)\)\//.exec(v); return m ? new Date(parseInt(m[1])) : new Date(v); },
+        fmtDate: v => { const d = S.date(v); return d ? d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: '2-digit' }) : ''; },
+        iso: v => { const d = S.date(v) || new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().substring(0, 10); },
+        today: () => S.iso(new Date()),
+        money: v => (Number(v) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        qty: v => (Number(v) || 0).toLocaleString(undefined, { maximumFractionDigits: 3 }),
+        num: v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; },
+        round2: v => Math.round((Number(v) + Number.EPSILON) * 100) / 100,
+        qs: obj => { const p = new URLSearchParams(); Object.keys(obj || {}).forEach(k => { if (obj[k] !== null && obj[k] !== undefined && obj[k] !== '') p.append(k, obj[k]); }); return p.toString(); },
+        get: async (url, params) => {
+            const r = await fetch(url + (params ? '?' + S.qs(params) : ''), { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const j = await r.json();
+            if (j.success === false) throw new Error(j.message || 'Request failed');
+            return j;
+        },
+        post: async (url, body) => {
+            const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, body: JSON.stringify(body || {}) });
+            return await r.json();
+        },
+        toast: (message, type) => {
+            const t = document.createElement('div');
+            t.className = `no-print fixed top-4 right-4 px-5 py-3 rounded-md shadow-lg text-white text-sm z-50 ${type === 'success' ? 'bg-green-600' : type === 'info' ? 'bg-blue-600' : 'bg-red-600'}`;
+            t.style.maxWidth = '420px'; t.textContent = message; document.body.appendChild(t);
+            setTimeout(() => t.remove(), type === 'success' ? 3000 : 6000);
+        },
+        result: (res, okMsg) => { S.toast(res.message || (res.success ? okMsg || 'Saved' : 'Failed'), res.success ? 'success' : 'error'); return res.success; },
+        badge: s => {
+            const c = {
+                Draft: 'bg-gray-100 text-gray-700', Sent: 'bg-blue-100 text-blue-800', Accepted: 'bg-indigo-100 text-indigo-800', Converted: 'bg-purple-100 text-purple-800',
+                Rejected: 'bg-red-100 text-red-700', Cancelled: 'bg-red-50 text-red-500', Confirmed: 'bg-blue-100 text-blue-800', Closed: 'bg-green-100 text-green-800',
+                Posted: 'bg-blue-100 text-blue-800', PartiallyPaid: 'bg-yellow-100 text-yellow-800', Paid: 'bg-green-100 text-green-800', Delivered: 'bg-green-100 text-green-800',
+                Pending: 'bg-yellow-100 text-yellow-800', Approved: 'bg-indigo-100 text-indigo-800', Transferred: 'bg-green-100 text-green-800',
+                Partial: 'bg-yellow-100 text-yellow-800', NotDelivered: 'bg-gray-100 text-gray-600', NotInvoiced: 'bg-gray-100 text-gray-600', Invoiced: 'bg-green-100 text-green-800',
+                Overdue: 'bg-red-100 text-red-700', Active: 'bg-green-100 text-green-800', Inactive: 'bg-gray-100 text-gray-600'
+            }[s] || 'bg-gray-100 text-gray-700';
+            return `<span class="badge ${c}">${S.esc(s)}</span>`;
+        },
+        options: (list, valueKey, textFn, selected, emptyText) =>
+            (emptyText !== undefined ? `<option value="">${S.esc(emptyText)}</option>` : '') +
+            (list || []).map(x => `<option value="${x[valueKey]}" ${String(x[valueKey]) === String(selected ?? '') ? 'selected' : ''}>${S.esc(textFn(x))}</option>`).join(''),
+        show: id => document.getElementById(id).classList.remove('hidden'),
+        hide: id => document.getElementById(id).classList.add('hidden'),
+        val: id => document.getElementById(id).value,
+        set: (id, v) => { document.getElementById(id).value = v ?? ''; },
+        docLabels: {
+            quotation: { title: 'Quotations', one: 'Quotation', number: 'QuotationNumber', date: 'QuotationDate', id: 'QuotationID' },
+            order: { title: 'Sales Orders', one: 'Sales Order', number: 'OrderNumber', date: 'OrderDate', id: 'SalesOrderID' },
+            invoice: { title: 'Invoices', one: 'Invoice', number: 'InvoiceNumber', date: 'InvoiceDate', id: 'InvoiceID' },
+            return: { title: 'Credit Notes / Returns', one: 'Credit Note', number: 'ReturnNumber', date: 'ReturnDate', id: 'SalesReturnID' },
+            delivery: { title: 'Deliveries', one: 'Delivery', number: 'DeliveryNumber', date: 'DeliveryDate', id: 'DeliveryID' }
+        }
+    };
+</script>
+@* Phase 3 (decision D1): buttons follow the same role rules as the server (SalesEntry / SalesManage, see
+   ERP.Common.Security.SalesActionRules). Hidden buttons are convenience only - every action is checked on the server. *@
+@{
+    var salesRole = Session["RoleName"] as string;
+    bool salesEntry = ERP.Common.Security.ErpRoles.IsInGroup(salesRole, ERP.Common.Security.ErpRoles.SalesEntry);
+    bool salesManage = ERP.Common.Security.ErpRoles.IsInGroup(salesRole, ERP.Common.Security.ErpRoles.SalesManage);
+    var salesPage = ViewContext.RouteData.Values["action"] as string ?? "";
+    bool salesMasterPage = new[] { "CustomerGroups", "Products", "PriceRules", "Salespersons" }.Contains(salesPage, StringComparer.OrdinalIgnoreCase);
+}
+@if (!salesManage)
+{
+    <style>.btn-delete, [onclick^="del("], [onclick^="openReceive"], [onclick^="openAllocate"], [onclick^="approve("], [onclick^="transfer("] { display: none !important; }</style>
+}
+@if (!salesEntry || (salesMasterPage && !salesManage))
+{
+    <style>[onclick^="openForm"], .btn-edit, #btnEditFromDetails, #btnSave, #newBtn, #addLineBtn, [onclick="save()"] { display: none !important; }</style>
+}
+<script>
+    S.can = { entry: @(salesEntry ? "true" : "false"), manage: @(salesManage ? "true" : "false") };
+    S.canDo = (type, action) => S.can.manage || (S.can.entry && ['quotation:send', 'quotation:convert', 'order:confirm'].includes(type + ':' + action));
+</script>

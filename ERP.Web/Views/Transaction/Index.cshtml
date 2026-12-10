@@ -1,0 +1,548 @@
+﻿@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    // Phase 3: buttons follow the server rules (TransactionEntry = data entry, AccountingManage = reverse / correct)
+    var journalRole = Session["RoleName"] as string;
+    bool canEnterJournals = ERP.Common.Security.ErpRoles.IsInGroup(journalRole, ERP.Common.Security.ErpRoles.TransactionEntry);
+    bool canAdjustJournals = ERP.Common.Security.ErpRoles.IsInGroup(journalRole, ERP.Common.Security.ErpRoles.AccountingManage);
+}
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<!-- jQuery already included -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<style>
+    /* Container styling */
+    .select2-container--default .select2-selection--single {
+        height: 40px !important;
+        border-radius: 0.75rem !important; /* rounded-xl */
+        border: 1px solid #d1d5db !important; /* border-gray-300 */
+        display: flex !important;
+        align-items: center !important;
+        padding-left: 0.75rem !important;
+        font-size: 0.875rem !important; /* text-sm */
+        background-color: #fff !important;
+        box-shadow: none !important;
+        transition: all 0.2s ease;
+    }
+
+        .select2-container--default .select2-selection--single:hover {
+            border-color: #9ca3af !important; /* hover:border-gray-400 */
+        }
+
+    /* Text inside selection */
+    .select2-container--default .select2-selection__rendered {
+        color: #111827 !important; /* text-gray-900 */
+    }
+
+    /* Arrow styling */
+    .select2-container--default .select2-selection__arrow {
+        height: 100% !important;
+        right: 10px !important;
+    }
+
+    /* Dropdown panel */
+    .select2-container--default .select2-dropdown {
+        border-radius: 0.75rem !important;
+        border: 1px solid #e5e7eb !important; /* border-gray-200 */
+        box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+        overflow: hidden;
+    }
+
+    /* Search input inside dropdown */
+    .select2-container--default .select2-search--dropdown .select2-search__field {
+        border: 1px solid #d1d5db !important;
+        border-radius: 0.5rem !important;
+        padding: 6px 10px !important;
+        font-size: 0.875rem !important;
+    }
+
+    /* Options styling */
+    .select2-container--default .select2-results__option {
+        padding: 8px 12px !important;
+        font-size: 0.875rem !important;
+        color: #374151 !important; /* text-gray-700 */
+        transition: all 0.15s ease;
+    }
+
+    /* Hover effect */
+    .select2-container--default .select2-results__option--highlighted {
+        background-color: #111827 !important; /* bg-gray-900 */
+        color: white !important;
+    }
+
+    /* Selected option */
+    .select2-container--default .select2-results__option[aria-selected="true"] {
+        background-color: #f3f4f6 !important; /* bg-gray-100 */
+        color: #111827 !important;
+    }
+</style>
+
+
+<div id="Transaction_List">
+    <div class="container mx-auto px-4 py-8">
+
+        <!-- TRANSACTION LIST PAGE -->
+        <div id="listPage" class="page active">
+            <!-- Header -->
+            <div class="mb-6">
+                <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">Transactions</h1>
+            </div>
+
+            <!-- Search & Filters -->
+            <div class="bg-white rounded-lg shadow-sm border p-4 mb-6">
+                <div class="flex flex-wrap flex-row md:flex-row gap-4 p-4">
+
+                    <!-- Reference Number -->
+                    <div class="relative">
+                        <input type="text" id="referenceNumber" placeholder="Search"
+                               class="pl-3 pr-3 py-2 border border-gray-300 rounded-xl text-sm">
+                    </div>
+
+                    <!-- Search Ref. or Description -->
+                    <div class="relative">
+                        <input type="text" id="searchRefDesc" placeholder="Search Ref. No"
+                               class="pl-3 pr-3 py-2 border border-gray-300 rounded-xl text-sm">
+                    </div>
+
+                    <!-- Organization -->
+                    <select id="filterOrganizationName"
+                            class="pl-2 pr-3 py-2 border border-gray-300 rounded-xl text-sm min-w-[160px]">
+                        <option value="">Organization</option>
+                    </select>
+
+                    <!-- Project -->
+                    <select id="filterProjectName"
+                            class="pl-2 pr-3 py-2 border border-gray-300 rounded-xl text-sm min-w-[160px]">
+                        <option value="">Project</option>
+                    </select>
+
+                    <!-- Account -->
+                    <select id="filterAccountName"
+                            class="pl-2 pr-3 py-2 border border-gray-300 rounded-xl text-sm min-w-[160px]">
+                        <option value="">Account</option>
+                    </select>
+
+                    <!-- Account Type -->
+                    <select id="filterAccountTypeId"
+                            class="pl-2 pr-3 py-2 border border-gray-300 rounded-xl text-sm min-w-[160px]">
+                        <option value="">Account Type</option>
+                    </select>
+
+                    <!-- Head Type -->
+                    <select id="filterHeadId"
+                            class="pl-2 pr-3 py-2 border border-gray-300 rounded-xl text-sm min-w-[160px]">
+                        <option value="">Head Type</option>
+                    </select>
+
+                    <!-- Start Date -->
+                    <div class="relative">
+                        <input type="date" id="startDate" placeholder="Start Date"
+                               class="pl-2 pr-3 py-2 border border-gray-300 rounded-xl text-sm">
+                    </div>
+
+                    <!-- End Date -->
+                    <div class="relative">
+                        <input type="date" id="endDate" placeholder="End Date"
+                               class="pl-2 pr-3 py-2 border border-gray-300 rounded-xl text-sm">
+                    </div>
+
+                    <!-- Add Transaction -->
+                    <button id="addTransactionBtn"
+                            class="bg-black text-white px-4 py-2 rounded-md hover:bg-gray-800 flex items-center justify-center gap-2 text-sm font-medium">
+                        <span>+</span> NEW TRANSACTION
+                    </button>
+                </div>
+            </div>
+
+            <!-- Transaction History -->
+            <div class="bg-white rounded-lg shadow-sm border">
+                <div class="p-4 border-b">
+                    <h2 class="text-xl font-bold text-gray-900 uppercase">Transaction History</h2>
+                </div>
+
+                <div class="overflow-x-auto p-4">
+                    <table class="min-w-full divide-y divide-gray-200 text-sm border">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">DATE</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">REF. NO.</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">DESCRIPTION</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">ORG.</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">PROJECT</th>
+                                <th class="px-4 py-3 text-center font-semibold text-gray-700">ACTIONS</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionTableBody" class="bg-white divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="px-4 py-4 border-t flex flex-col md:flex-row md:justify-between md:items-center gap-3">
+                    <div class="text-sm text-gray-600">
+                        Showing <span id="showingStart">0</span> to <span id="showingEnd">0</span> of
+                        <span id="totalRecords">0</span> entries
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <select id="itemsPerPage" class="border rounded-md text-sm px-2 py-1">
+                            <option value="5">5 / page</option>
+                            <option value="10" selected>10 / page</option>
+                            <option value="20">20 / page</option>
+                            <option value="50">50 / page</option>
+                        </select>
+                        <div id="pagination" class="flex items-center gap-1"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Delete Confirmation Modal -->
+        <div id="deleteModal"
+             class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 transition-all duration-300">
+            <div class="bg-white rounded-lg shadow-lg w-full max-w-sm p-6 text-center">
+                <h2 class="text-lg font-semibold text-gray-900 mb-2">Delete Transaction</h2>
+                <p class="text-sm text-gray-600 mb-4">Are you sure you want to delete this transaction?</p>
+
+                <div id="deleteError" class="hidden text-red-500 text-sm mb-3"></div>
+
+                <div class="flex justify-center gap-3">
+                    <button id="confirmDeleteBtn"
+                            class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 text-sm font-medium">
+                        Delete
+                    </button>
+                    <button id="cancelDeleteBtn"
+                            class="bg-gray-200 px-4 py-2 rounded hover:bg-gray-300 text-sm font-medium">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let currentPage = 1;
+        let itemsPerPage = 10;
+        let totalRecords = 0;
+        const apiBase = "/Transaction/FilterList";
+        let filtersInitialized = false;
+        let debounceTimer;
+
+        let allOrganizations = [];
+        let allProjects = [];
+
+        function debounce(fn, delay = 400) {
+            return function (...args) {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => fn.apply(this, args), delay);
+            };
+        }
+
+        function parseDotNetDate(dotNetDate) {
+            const timestamp = parseInt(dotNetDate.replace(/\/Date\((.*?)\)\//, '$1'));
+            const date = new Date(timestamp);
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        }
+
+        async function fetchTransactions(page = 1) {
+            if (!filtersInitialized) return;
+
+            const params = new URLSearchParams({
+                pageNumber: page,
+                pageSize: itemsPerPage,
+            });
+
+            const search = $('#searchRefDesc').val()?.trim();
+            const refNo = $('#referenceNumber').val()?.trim();
+            const orgId = $('#filterOrganizationName').val();
+            const projId = $('#filterProjectName').val();
+            const accountName = $('#filterAccountName').val();
+            const accountTypeId = $('#filterAccountTypeId').val();
+            const headId = $('#filterHeadId').val();
+            const startDate = $('#startDate').val();
+            const endDate = $('#endDate').val();
+            const orgName = $('#filterOrganizationName option:selected').text().trim();
+            const projectName = $('#filterProjectName option:selected').text().trim();
+
+            if (search) params.append("searchText", search);
+            if (refNo) params.append("referenceNumber", refNo);
+            if (orgId) params.append("OrganizationName", orgName);
+            if (projId) params.append("ProjectName", projectName);
+            if (accountName) params.append("accountName", accountName);
+            if (accountTypeId) params.append("accountTypeId", accountTypeId);
+            if (headId) params.append("headId", headId);
+            if (startDate) params.append("startDate", startDate);
+            if (endDate) params.append("endDate", endDate);
+
+            try {
+                const response = await fetch(`${apiBase}?${params.toString()}`);
+                if (!response.ok) throw new Error("Failed to load transactions");
+                const result = await response.json();
+                const transactions = result.data || [];
+                totalRecords = result.totalCount || transactions.length;
+                renderTable(transactions);
+                renderPagination(totalRecords);
+            } catch (error) {
+                console.error(error);
+                $('#transactionTableBody').html(`<tr><td colspan="7" class="px-6 py-4 text-center text-red-500">Error loading data</td></tr>`);
+            }
+        }
+
+        function renderTable(data) {
+            if (!data || data.length === 0) {
+                $('#transactionTableBody').html('<tr><td colspan="7" class="px-6 py-4 text-center text-gray-500">No transactions found.</td></tr>');
+                $('#showingStart').text(0);
+                $('#showingEnd').text(0);
+                $('#totalRecords').text(0);
+                return;
+            }
+
+            let html = '';
+            data.forEach(t => {
+                html += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-3">${parseDotNetDate(t.TransactionDate)}</td>
+                        <td class="px-4 py-3 font-medium">${t.ReferenceNumber || '-'}
+                            <div class="text-xs font-normal text-gray-500">${statusLabel(t.Status)}</div></td>
+                        <td class="px-4 py-3">${t.Description || '-'}</td>
+                        <td class="px-4 py-3">${t.OrganizationName || '-'}</td>
+                        <td class="px-4 py-3">${t.ProjectName || '-'}</td>
+                        <td class="px-4 py-3 text-center">
+                            <div class="flex justify-center gap-2">${rowActions(t)}</div>
+                        </td>
+                    </tr>`;
+            });
+
+            $('#transactionTableBody').html(html);
+
+            const showingStart = (currentPage - 1) * itemsPerPage + 1;
+            const showingEnd = Math.min(showingStart + data.length - 1, totalRecords);
+            $('#showingStart').text(showingStart);
+            $('#showingEnd').text(showingEnd);
+            $('#totalRecords').text(totalRecords);
+        }
+
+        function renderPagination(total) {
+            const totalPages = Math.max(1, Math.ceil(total / itemsPerPage));
+            let html = '';
+            const createButton = (page, label, disabled = false, active = false) => {
+                const base = "px-3 py-1.5 border text-sm font-medium rounded-md transition-colors duration-200";
+                if (active) return `<button class="${base} bg-black text-white border-black">${label}</button>`;
+                if (disabled) return `<button class="${base} bg-gray-100 text-gray-400 border-gray-200" disabled>${label}</button>`;
+                return `<button onclick="changePage(${page})" class="${base} bg-white text-gray-700 border-gray-300 hover:bg-gray-50">${label}</button>`;
+            };
+            html += createButton(currentPage - 1, '← Previous', currentPage === 1);
+            const totalPagesVisible = 5;
+            let start = Math.max(1, currentPage - 2);
+            let end = Math.min(totalPages, start + totalPagesVisible - 1);
+            if (start > 1) html += createButton(1, '1') + '<span class="px-2 text-gray-400">...</span>';
+            for (let i = start; i <= end; i++) html += createButton(i, i, false, i === currentPage);
+            if (end < totalPages) html += '<span class="px-2 text-gray-400">...</span>' + createButton(totalPages, totalPages);
+            html += createButton(currentPage + 1, 'Next →', currentPage === totalPages);
+            $('#pagination').html(html);
+        }
+
+        function changePage(page) {
+            currentPage = page;
+            fetchTransactions(page);
+            $('#Transaction_List').get(0)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // 🧩 Populate filters (including org-project dependency)
+        async function populateFilters() {
+            try {
+                const [orgRes, projRes, accRes, typeRes, headRes] = await Promise.all([
+                    fetch('/Account/GetAllOrganizations'),
+                    fetch('/Account/GetAllProjects'),
+                    fetch('/Account/GetAllAccount'),
+                    fetch('/Account/GetAllType'),
+                    fetch('/Account/GetHeads')
+                ]);
+
+                allOrganizations = await orgRes.json();
+                allProjects = await projRes.json();
+                const accData = await accRes.json();
+                const typeData = await typeRes.json();
+                const headData = await headRes.json();
+
+                populateOrganizations();
+                populateProjects(allProjects);
+
+                $('#filterAccountName').append((accData.Data || []).map(a => `<option value="${a.AccountName}">${a.AccountName}</option>`));
+                $('#filterAccountTypeId').append((typeData.Data || []).map(t => `<option value="${t.AccountTypeID}">${t.TypeName}</option>`));
+                $('#filterHeadId').append((Array.isArray(headData) ? headData : (headData.Data || headData.data || [])).map(h => `<option value="${h.HeadID}">${h.HeadName}</option>`));
+
+                // select2 is optional (CDN may be blocked); the list must load either way
+                try { if ($.fn.select2) initializeSelect2(); } catch (e) { console.warn('select2 init failed', e); }
+
+                // 🔹 Bind auto-sync events
+                $('#filterOrganizationName').on('change', function () {
+                    const selectedOrgId = parseInt($(this).val());
+                    filterAndSelectProjects(selectedOrgId);
+                });
+
+                $('#filterProjectName').on('change', function () {
+                    const selectedProjectId = parseInt($(this).val());
+                    autoSelectOrganizationByProject(selectedProjectId);
+                });
+
+            } catch (err) {
+                console.error("Filter load error:", err);
+            } finally {
+                // Previously a failure in any filter request left filtersInitialized = false, so the
+                // transaction list never loaded and showed zero transactions.
+                filtersInitialized = true;
+                fetchTransactions(currentPage);
+            }
+        }
+
+        // 🏢 Populate organizations
+        function populateOrganizations() {
+            const $orgSelect = $('#filterOrganizationName');
+            $orgSelect.empty().append('<option value="">Organization</option>');
+            if (!Array.isArray(allOrganizations)) return;
+            $.each(allOrganizations, (_, org) => {
+                const id = org.OrganizationID || org.ID;
+                const name = org.Name || org.OrganizationName;
+                if (id && name) $orgSelect.append(`<option value="${id}">${name}</option>`);
+            });
+        }
+
+        // 🏗 Populate projects
+        function populateProjects(projects) {
+            const $projSelect = $('#filterProjectName');
+            $projSelect.empty().append('<option value="">Project</option>');
+            if (!Array.isArray(projects)) return;
+            $.each(projects, (_, proj) => {
+                const id = proj.ProjectID || proj.ID;
+                const name = proj.Name || proj.ProjectName;
+                const orgId = proj.OrganizationID;
+                if (id && name) $projSelect.append(`<option value="${id}" data-org="${orgId}">${name}</option>`);
+            });
+        }
+
+        // 🔄 Filter projects under selected org
+        function filterAndSelectProjects(orgId) {
+            if (!orgId) {
+                populateProjects(allProjects);
+                $('#filterProjectName').val('').trigger('change.select2');
+                return;
+            }
+            const filtered = allProjects.filter(p => p.OrganizationID == orgId);
+            populateProjects(filtered);
+            if (filtered.length === 1) {
+                const pid = filtered[0].ProjectID || filtered[0].ID;
+                setTimeout(() => $('#filterProjectName').val(pid).trigger('change.select2'), 0);
+            } else {
+                $('#filterProjectName').val('').trigger('change.select2');
+            }
+        }
+
+        // 🔄 Auto-select org when project chosen
+        function autoSelectOrganizationByProject(projectId) {
+            if (!projectId) {
+                $('#filterOrganizationName').val('').trigger('change.select2');
+                return;
+            }
+            const project = allProjects.find(p => p.ProjectID == projectId);
+            if (project) {
+                $('#filterOrganizationName').val(project.OrganizationID).trigger('change.select2');
+            }
+        }
+
+        function initializeSelect2() {
+            $('#filterOrganizationName, #filterProjectName, #filterAccountName, #filterAccountTypeId, #filterHeadId').select2({
+                placeholder: "Select...",
+                allowClear: true,
+                width: '200px'
+            });
+        }
+
+        $('#itemsPerPage').on('change', function () {
+            itemsPerPage = parseInt(this.value);
+            currentPage = 1;
+            fetchTransactions(currentPage);
+        });
+
+        const handleFilterChange = debounce(() => {
+            currentPage = 1;
+            fetchTransactions(currentPage);
+        }, 400);
+
+        $('#searchRefDesc, #referenceNumber, #filterOrganizationName, #filterProjectName, #filterAccountName, #filterAccountTypeId, #filterHeadId, #startDate, #endDate')
+            .on('input change', handleFilterChange);
+
+        window.editTransaction = id => window.location.href = `/Transaction/Edit/${id}`;
+
+        // Status-aware actions: only Draft / Rejected journals can be edited, submitted or deleted;
+        // approved / posted journals are changed through a reversal or correction (server enforces the same rules).
+        function statusLabel(s) {
+            s = s || 'Draft';
+            return s === 'PendingApproval' ? 'Pending approval' : s;
+        }
+        const CAN_ENTER = @(canEnterJournals ? "true" : "false"), CAN_ADJUST = @(canAdjustJournals ? "true" : "false");
+        function rowActions(t) {
+            const s = t.Status || 'Draft', id = t.TransactionID, btn = 'px-3 py-1 rounded-md text-sm';
+            if ((s === 'Draft' || s === 'Rejected') && !CAN_ENTER) return '<span class="text-xs text-gray-400">view only</span>';
+            if (s === 'Draft' || s === 'Rejected') {
+                return `<button onclick="editTransaction(${id})" class="bg-white border hover:bg-gray-50 ${btn}" title="Edit"><i class="fas fa-pencil-alt"></i></button>
+                        <button onclick="submitTransaction(${id})" class="bg-blue-600 hover:bg-blue-700 text-white ${btn}" title="Submit for approval"><i class="fas fa-paper-plane"></i></button>
+                        <button onclick="deleteTransaction(${id})" class="bg-red-500 hover:bg-red-600 text-white ${btn}" title="Delete"><i class="fas fa-trash"></i></button>`;
+            }
+            if (s === 'PendingApproval') {
+                return `<a href="/Transaction/Approvals" class="bg-white border hover:bg-gray-50 ${btn}" title="Open approvals"><i class="fas fa-clock"></i></a>`;
+            }
+            if (s === 'Reversed') return '<span class="text-xs text-gray-400">reversed</span>';
+            if (!CAN_ADJUST) return '';
+            return `<a href="/Transaction/CreateReversal?transactionId=${id}" class="bg-white border hover:bg-gray-50 ${btn}" title="Reverse"><i class="fas fa-undo"></i></a>
+                    <a href="/Transaction/CreateCorrection?transactionId=${id}" class="bg-white border hover:bg-gray-50 ${btn}" title="Correct"><i class="fas fa-edit"></i></a>`;
+        }
+        window.submitTransaction = async id => {
+            if (!confirm('Submit this transaction for approval?')) return;
+            const res = await fetch('/Transaction/SubmitForApproval', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ transactionId: id }) });
+            const result = await res.json();
+            alert(result.message || (result.success ? 'Submitted for approval' : 'Failed to submit'));
+            if (result.success) fetchTransactions(currentPage);
+        };
+        if (!CAN_ENTER) document.getElementById("addTransactionBtn").classList.add("hidden");
+        document.getElementById("addTransactionBtn").addEventListener("click", () => window.location.href = "/Transaction/Create");
+
+        let deleteId = null;
+        window.deleteTransaction = id => { deleteId = id; $('#deleteModal').removeClass('hidden').addClass('flex'); };
+        $('#cancelDeleteBtn').on('click', () => { $('#deleteError').addClass('hidden').text(''); $('#deleteModal').addClass('hidden').removeClass('flex'); deleteId = null; });
+
+        $('#confirmDeleteBtn').on('click', async function () {
+            if (!deleteId) return;
+            const $btn = $(this), $error = $('#deleteError');
+            $error.addClass('hidden').text('');
+            $btn.text('Deleting...').prop('disabled', true);
+            try {
+                const res = await fetch(`/Transaction/Delete/${deleteId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+                const result = await res.json();
+                if (res.ok && result.Success) {
+                    $('#deleteModal').addClass('hidden').removeClass('flex');
+                    $error.removeClass('hidden').text(result.Message || 'Delete Successful');
+                    const remaining = totalRecords - 1;
+                    const maxPage = Math.ceil(remaining / itemsPerPage);
+                    if (currentPage > maxPage && currentPage > 1) currentPage = maxPage;
+                    fetchTransactions(currentPage);
+                    $error.addClass('hidden').text('');
+                } else {
+                    $error.removeClass('hidden').text(result.Message || 'Failed to delete.');
+                }
+            } catch (error) {
+                $error.removeClass('hidden').text('Error: ' + (error.message || 'Failed to delete transaction.'));
+            } finally {
+                $btn.text('Delete').prop('disabled', false);
+            }
+        });
+
+        $(document).ready(() => {
+            populateFilters();
+        });
+    </script>
+}

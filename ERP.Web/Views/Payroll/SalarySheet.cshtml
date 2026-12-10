@@ -1,0 +1,125 @@
+﻿@model IEnumerable<ERP.Common.Models.Payroll>
+@using ERP.Common.Models
+@{
+    ViewBag.Title = "Salary Sheet";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var period = ViewBag.Period as PayrollPeriod;
+    var list = (Model ?? Enumerable.Empty<Payroll>()).ToList();
+}
+
+<style>
+    .new-sheet-btn {
+        background-color: #16a34a;
+        transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+        .new-sheet-btn:hover {
+            background-color: #15803d;
+            box-shadow: 0 6px 14px rgba(22, 163, 74, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .new-sheet-btn:active {
+            background-color: #166534;
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+        }
+    input, select, textarea {
+        max-width: 100%;
+    }
+</style>
+
+<div class="container mx-auto px-4 py-8">
+    <!-- HEADER -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4 flex flex-wrap justify-between items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">Salary Sheet</h1>
+            <p class="text-gray-500 text-sm mt-1">@period.Name</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="@Url.Action("DownloadSalarySheet", new { periodId = period?.PeriodId })" class="new-sheet-btn text-white px-5 py-2.5 rounded-md font-medium flex items-center gap-2 shadow-sm">
+                <i class="fa-solid fa-download"></i> DOWNLOAD PDF
+            </a>
+            <a href="@Url.Action("PayrollList", new { periodId = period?.PeriodId })" class="bg-white border border-gray-300 text-gray-700 font-medium py-2.5 px-4 rounded-md text-sm hover:bg-gray-50 transition-colors shadow-sm flex items-center gap-2">
+                &larr; BACK TO LIST
+            </a>
+        </div>
+    </header>
+
+    <!-- MAIN TABLE -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="overflow-x-auto p-4">
+            <table class="min-w-full divide-y divide-gray-200 text-sm table-fixed">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-12">#</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-48">EMPLOYEE</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-40">DEPARTMENT</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-40">DESIGNATION</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-32">BASIC</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-32">ALLOWANCES</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-32">GROSS</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-32">DEDUCTIONS</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-32">NET</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    @if (list.Any())
+                    {
+                        int count = 0;
+                        decimal totalBasic = 0, totalAllowances = 0, totalGross = 0, totalDeductions = 0, totalNet = 0;
+
+                        foreach (var payroll in list.OrderBy(p => p.DepartmentName).ThenBy(p => p.EmployeeName))
+                        {
+                            count++;
+                            var basic = payroll.GrossSalary * 0.4m;
+                            var allowances = payroll.GrossSalary * 0.6m;
+
+                            totalBasic += basic;
+                            totalAllowances += allowances;
+                            totalGross += payroll.GrossSalary;
+                            totalDeductions += payroll.TotalDeduction;
+                            totalNet += payroll.NetSalary;
+
+                            <tr class="hover:bg-gray-50 transition-colors">
+                                <td class="px-4 py-3 text-gray-500">@count</td>
+                                <td class="px-4 py-3 font-semibold text-gray-900">@payroll.EmployeeName <div class="text-xs text-gray-400 font-normal mt-0.5">@payroll.EmployeeCode</div></td>
+                                <td class="px-4 py-3 text-gray-600">@payroll.DepartmentName</td>
+                                <td class="px-4 py-3 text-gray-600">@payroll.DesignationName</td>
+                                <td class="px-4 py-3 text-right text-gray-600">@basic.ToString("N2")</td>
+                                <td class="px-4 py-3 text-right text-gray-600">@allowances.ToString("N2")</td>
+                                <td class="px-4 py-3 text-right font-medium text-gray-900">@payroll.GrossSalary.ToString("N2")</td>
+                                <td class="px-4 py-3 text-right text-red-600 font-medium">@payroll.TotalDeduction.ToString("N2")</td>
+                                <td class="px-4 py-3 text-right font-bold text-green-700">@payroll.NetSalary.ToString("N2")</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="9" class="px-4 py-8 text-center text-gray-500">
+                                <svg class="mx-auto h-12 w-12 text-gray-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                <p>No payroll data found for this period.</p>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                @if (list.Any())
+                {
+                    <tfoot class="bg-gray-50">
+                        <tr>
+                            <td colspan="4" class="px-4 py-4 text-right font-bold text-gray-900">TOTAL</td>
+                            <td class="px-4 py-4 text-right font-bold text-gray-900">@list.Sum(p => p.GrossSalary * 0.4m).ToString("N2")</td>
+                            <td class="px-4 py-4 text-right font-bold text-gray-900">@list.Sum(p => p.GrossSalary * 0.6m).ToString("N2")</td>
+                            <td class="px-4 py-4 text-right font-bold text-gray-900">@list.Sum(p => p.GrossSalary).ToString("N2")</td>
+                            <td class="px-4 py-4 text-right font-bold text-red-600">@list.Sum(p => p.TotalDeduction).ToString("N2")</td>
+                            <td class="px-4 py-4 text-right font-bold text-green-700">@list.Sum(p => p.NetSalary).ToString("N2")</td>
+                        </tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,349 @@
+@{
+    ViewBag.Title = "Attendance";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<!-- Select2 CSS & JS for Searchable Dropdown -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<style>
+    .tab-btn {
+        padding: 0.5rem 1rem;
+        border-radius: 0.375rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+        border: 1px solid #e5e7eb;
+        background-color: white;
+        color: #374151;
+    }
+
+        .tab-btn.active {
+            background-color: #111827;
+            color: white;
+            border-color: #111827;
+        }
+
+        .tab-btn:hover:not(.active) {
+            background-color: #f3f4f6;
+            border-color: #d1d5db;
+        }
+
+    .save-btn {
+        background-color: #16a34a;
+        transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+        .save-btn:hover {
+            background-color: #15803d;
+            box-shadow: 0 6px 14px rgba(22, 163, 74, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .save-btn:active {
+            background-color: #166534;
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+        }
+
+    /* Select2 Custom Styling */
+    .select2-container--default .select2-selection--single {
+        height: 40px !important;
+        border-radius: 0.5rem !important;
+        border: 1px solid #d1d5db !important;
+        display: flex !important;
+        align-items: center !important;
+        padding-left: 0.75rem !important;
+        font-size: 0.875rem !important;
+        background-color: #fff !important;
+    }
+
+    .select2-container--default .select2-selection__arrow {
+        height: 100% !important;
+        right: 10px !important;
+    }
+
+    .select2-container--default .select2-dropdown {
+        border-radius: 0.5rem !important;
+        border: 1px solid #e5e7eb !important;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+    }
+
+    .select2-container--default .select2-results__option--highlighted {
+        background-color: #111827 !important;
+        color: white !important;
+    }
+</style>
+
+<div class="container mx-auto px-4 py-8">
+    <!-- Header -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">Attendance</h1>
+            </div>
+            <div class="flex gap-2">
+                <button id="tabSheet" onclick="showTab('sheet')" class="tab-btn active">Daily Sheet</button>
+                <button id="tabSummary" onclick="showTab('summary')" class="tab-btn">Summary</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Daily Sheet Panel -->
+    <div id="sheetPanel">
+        <!-- Filter Bar -->
+        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6 shadow-sm">
+            <div class="flex flex-wrap gap-4 items-end">
+                <div class="flex flex-col w-[180px]">
+                    <label class="text-xs font-medium text-gray-600 mb-1">Select Date</label>
+                    <input id="sheetDate" type="date" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="loadSheet()" />
+                </div>
+
+                <div class="flex flex-col w-[220px]">
+                    <label class="text-xs font-medium text-gray-600 mb-1">Employee</label>
+                    <select id="filterEmployee" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none bg-white w-full">
+                        <option value="">All Employees</option>
+                    </select>
+                </div>
+
+                <div class="flex flex-col w-[200px]">
+                    <label class="text-xs font-medium text-gray-600 mb-1">Department</label>
+                    <select id="filterDepartment" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none bg-white w-full" onchange="loadSheet()">
+                        <option value="">All Departments</option>
+                    </select>
+                </div>
+
+                <div class="flex flex-col">
+                    <label class="text-xs font-medium text-gray-600 mb-1 invisible">Action</label>
+                    <button onclick="markAll('Present')" class="h-10 bg-white border border-gray-300 text-gray-700 px-4 rounded-md hover:bg-gray-50 shadow-sm text-sm font-medium">
+                        Mark unmarked as Present
+                    </button>
+                </div>
+                <div class="flex-1"></div>
+                <div class="flex flex-col">
+                    <label class="text-xs font-medium text-gray-600 mb-1 invisible">Save</label>
+                    <button onclick="saveSheet()" class="inline-flex items-center gap-2 px-5 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition">
+                        Save Attendance
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table Card -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+            <div class="overflow-x-auto p-4">
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">EMPLOYEE</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">DEPARTMENT</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">STATUS</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">CHECK IN</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">CHECK OUT</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">HOURS</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">REMARKS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sheetBody" class="bg-white divide-y divide-gray-200"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Panel -->
+    <div id="summaryPanel" class="hidden">
+        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6 shadow-sm">
+            <div class="flex flex-wrap gap-4 items-end">
+                <div class="flex flex-col w-[160px]">
+                    <label class="text-xs font-medium text-gray-600 mb-1">From Date</label>
+                    <input id="sumFrom" type="date" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="loadSummary()" />
+                </div>
+                <div class="flex flex-col w-[160px]">
+                    <label class="text-xs font-medium text-gray-600 mb-1">To Date</label>
+                    <input id="sumTo" type="date" class="h-10 border border-gray-300 rounded-lg px-3 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="loadSummary()" />
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+            <div class="overflow-x-auto p-4">
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">EMPLOYEE</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">PRESENT</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">LATE</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">HALF DAY</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">ABSENT</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">LEAVE</th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-700">WORK HOURS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summaryBody" class="bg-white divide-y divide-gray-200"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const STATUSES = ['', 'Present', 'Late', 'HalfDay', 'Absent', 'Leave', 'Holiday'];
+    let sheet = [];
+    let allDepartments = [];
+    let allEmployees = [];
+
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function parseDate(v) { if (!v) return null; const m = /\/Date\((-?\d+)\)\//.exec(v); return m ? new Date(parseInt(m[1])) : new Date(v); }
+    function hhmm(v) { const d = parseDate(v); return d ? d.toTimeString().substring(0, 5) : ''; }
+    function today() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().substring(0, 10); }
+
+    function toast(m, t) {
+        const e = document.createElement('div');
+        e.className = `fixed top-4 right-4 px-6 py-3 rounded-md shadow-lg text-white z-[100] font-medium ${t === 'success' ? 'bg-green-600' : 'bg-red-600'}`;
+        e.textContent = m;
+        document.body.appendChild(e);
+        setTimeout(() => e.remove(), 3500);
+    }
+
+    function showTab(t) {
+        document.getElementById('sheetPanel').classList.toggle('hidden', t !== 'sheet');
+        document.getElementById('summaryPanel').classList.toggle('hidden', t !== 'summary');
+
+        document.getElementById('tabSheet').className = `tab-btn ${t === 'sheet' ? 'active' : ''}`;
+        document.getElementById('tabSummary').className = `tab-btn ${t === 'summary' ? 'active' : ''}`;
+
+        if (t === 'summary') loadSummary();
+    }
+
+    // Load Dropdowns
+    async function loadFilters() {
+        try {
+            const [deptRes, empRes] = await Promise.all([
+                fetch('/HR/GetDepartments').then(r => r.json()),
+                fetch('/HR/GetEmployees').then(r => r.json())
+            ]);
+
+            allDepartments = Array.isArray(deptRes) ? deptRes : (deptRes.data || []);
+            allEmployees = (empRes.data || []).filter(e => e.IsActive !== false);
+
+            const deptSelect = document.getElementById('filterDepartment');
+            deptSelect.innerHTML = '<option value="">All Departments</option>' +
+                allDepartments.map(d => `<option value="${d.DepartmentID}">${esc(d.DepartmentName)}</option>`).join('');
+
+            const empSelect = document.getElementById('filterEmployee');
+            empSelect.innerHTML = '<option value="">All Employees</option>' +
+                allEmployees.map(e => `<option value="${e.EmployeeID}">${esc(e.FirstName)} ${esc(e.LastName || '')} (${esc(e.EmployeeCode)})</option>`).join('');
+
+            // Initialize Select2 for Employee Search
+            if ($.fn.select2) {
+                $('#filterEmployee').select2({
+                    width: '100%',
+                    placeholder: 'Search Employee...',
+                    allowClear: true
+                });
+                // Trigger loadSheet when employee changes
+                $('#filterEmployee').on('change', function () {
+                    loadSheet();
+                });
+            }
+        } catch (err) {
+            console.error('Error loading filters:', err);
+        }
+    }
+
+    async function loadSheet() {
+        const date = document.getElementById('sheetDate').value;
+        const empId = $('#filterEmployee').val() || '';
+        const deptId = document.getElementById('filterDepartment').value || '';
+
+        document.getElementById('sheetBody').innerHTML = '<tr><td colspan="7" class="text-center text-gray-500 py-8">Loading...</td></tr>';
+
+        let url = `/HR/GetAttendanceSheet?date=${date}`;
+        if (empId) url += `&employeeId=${empId}`;
+        if (deptId) url += `&departmentId=${deptId}`;
+
+        const res = await fetch(url).then(r => r.json());
+        if (!res.success) { toast(res.message, 'error'); return; }
+        sheet = res.data || [];
+        renderSheet();
+    }
+
+    function renderSheet() {
+        document.getElementById('sheetBody').innerHTML = sheet.map((r, i) => `
+            <tr class="hover:bg-gray-50">
+                <td class="px-4 py-3 font-semibold text-gray-900">${esc(r.EmployeeName)}<div class="text-xs text-gray-400 font-normal">${esc(r.EmployeeCode)}</div></td>
+                <td class="px-4 py-3 text-gray-600">${esc(r.DepartmentName)}</td>
+                <td class="px-4 py-3">
+                    <select data-i="${i}" data-f="Status" class="border border-gray-300 rounded-md px-2 py-1.5 text-sm outline-none focus:border-gray-500 w-full bg-white transition">
+                        ${STATUSES.map(s => `<option value="${s}" ${s === (r.Status || '') ? 'selected' : ''}>${s || '--'}</option>`).join('')}
+                    </select>
+                </td>
+                <td class="px-4 py-3">
+                    <input type="time" data-i="${i}" data-f="CheckInTime" value="${hhmm(r.CheckInTime)}" class="border border-gray-300 rounded-md px-2 py-1.5 text-sm outline-none focus:border-gray-500 w-full transition" />
+                </td>
+                <td class="px-4 py-3">
+                    <input type="time" data-i="${i}" data-f="CheckOutTime" value="${hhmm(r.CheckOutTime)}" class="border border-gray-300 rounded-md px-2 py-1.5 text-sm outline-none focus:border-gray-500 w-full transition" />
+                </td>
+                <td class="px-4 py-3 text-gray-900 text-right font-medium">${r.WorkHours ?? ''}</td>
+                <td class="px-4 py-3">
+                    <input type="text" data-i="${i}" data-f="Remarks" value="${esc(r.Remarks)}" class="border border-gray-300 rounded-md px-2 py-1.5 text-sm outline-none focus:border-gray-500 w-full transition" placeholder="Optional" />
+                </td>
+            </tr>`).join('') || '<tr><td colspan="7" class="text-center text-gray-500 py-8">No records found matching your filters.</td></tr>';
+
+        document.querySelectorAll('#sheetBody [data-i]').forEach(el => el.addEventListener('change', e => {
+            const i = +e.target.dataset.i, f = e.target.dataset.f;
+            sheet[i][f] = e.target.value;
+            sheet[i]._dirty = true;
+        }));
+    }
+
+    function markAll(status) {
+        sheet.forEach(r => { if (!r.Status) { r.Status = status; r._dirty = true; } });
+        renderSheet();
+    }
+
+    async function saveSheet() {
+        const date = document.getElementById('sheetDate').value;
+        const toTime = v => { if (!v) return null; if (/^\d{2}:\d{2}$/.test(v)) return `${date}T${v}:00`; const d = parseDate(v); return d ? `${date}T${d.toTimeString().substring(0, 8)}` : null; };
+        const rows = sheet.filter(r => r.Status && (r._dirty || !r.AttendanceID)).map(r => ({
+            EmployeeID: r.EmployeeID, EmployeeName: r.EmployeeName, AttendanceDate: date, Status: r.Status,
+            CheckInTime: toTime(r.CheckInTime), CheckOutTime: toTime(r.CheckOutTime), Remarks: r.Remarks || null
+        }));
+        if (!rows.length) { toast('No changes to save.', 'error'); return; }
+        const res = await fetch('/HR/SaveAttendance', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rows }) }).then(r => r.json());
+        toast(res.message, res.success ? 'success' : 'error');
+        if (res.success) loadSheet();
+    }
+
+    async function loadSummary() {
+        const from = document.getElementById('sumFrom').value, to = document.getElementById('sumTo').value;
+        document.getElementById('summaryBody').innerHTML = '<tr><td colspan="7" class="text-center text-gray-500 py-8">Loading...</td></tr>';
+
+        const res = await fetch(`/HR/GetAttendanceSummary?fromDate=${from}&toDate=${to}`).then(r => r.json());
+        document.getElementById('summaryBody').innerHTML = (res.data || []).map(s => `
+            <tr class="hover:bg-gray-50">
+                <td class="px-4 py-3 font-semibold text-gray-900">${esc(s.EmployeeName)} <span class="text-xs text-gray-400 font-normal">${esc(s.EmployeeCode)}</span></td>
+                <td class="px-4 py-3 text-gray-900 text-right font-medium">${s.PresentDays}</td>
+                <td class="px-4 py-3 text-gray-600 text-right">${s.LateDays}</td>
+                <td class="px-4 py-3 text-gray-600 text-right">${s.HalfDays}</td>
+                <td class="px-4 py-3 text-red-600 text-right font-medium">${s.AbsentDays}</td>
+                <td class="px-4 py-3 text-gray-600 text-right">${s.LeaveDays}</td>
+                <td class="px-4 py-3 text-gray-900 text-right font-medium">${s.TotalWorkHours}</td>
+            </tr>`).join('')
+            || '<tr><td colspan="7" class="text-center text-gray-500 py-8">No data found for this period.</td></tr>';
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const t = today();
+        document.getElementById('sheetDate').value = t;
+        document.getElementById('sumFrom').value = t.substring(0, 8) + '01';
+        document.getElementById('sumTo').value = t;
+
+        loadFilters(); // Load employee & department dropdowns first
+        loadSheet();
+    });
+</script>
+
+@Html.Partial("_WriteControls", ERP.Common.Security.ErpRoles.HRManage)

@@ -1,0 +1,348 @@
+﻿@* ERP.Web/Views/Dashboard/Index.cshtml - main dashboard (Accounting, Sales, HR, Payroll) *@
+@model ERP.Common.Models.ViewModels.DashboardViewModel
+@{
+    ViewBag.Title = "Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+<style>
+    /* Chart roles (reference data-viz palette, light mode) */
+    .viz-root {
+        --surface-1: #fcfcfb;
+        --text-primary: #0b0b0b;
+        --text-secondary: #52514e;
+        --text-muted: #8a8984;
+        --grid: #ecebe8;
+        --series-1: #2a78d6; /* blue   */
+        --series-2: #eb6834; /* orange */
+        --series-3: #1baf7a; /* aqua   */
+    }
+    .kpi { background: #fff; border: 1px solid #e5e7eb; border-radius: .6rem; padding: 1rem 1.1rem; transition: box-shadow .15s; display: block; }
+    .kpi:hover { box-shadow: 0 4px 14px rgba(0,0,0,.06); }
+    .kpi-label { font-size: .75rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: .03em; }
+    .kpi-value { font-size: 1.55rem; font-weight: 700; color: #111827; margin-top: .25rem; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: .75rem; color: #6b7280; margin-top: .2rem; }
+    .panel { background: #fff; border: 1px solid #e5e7eb; border-radius: .6rem; }
+    .panel-h { padding: .8rem 1.1rem; border-bottom: 1px solid #f3f4f6; display: flex; justify-content: space-between; align-items: center; }
+    .panel-t { font-weight: 600; color: #111827; }
+    .chart-box { position: relative; height: 260px; padding: .75rem 1rem 1rem; }
+    .tbl th { font-size: .7rem; text-transform: uppercase; color: #6b7280; font-weight: 700; text-align: left; padding: .5rem .9rem; background: #f9fafb; }
+    .tbl td { font-size: .84rem; padding: .5rem .9rem; border-top: 1px solid #f3f4f6; color: #111827; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge { display: inline-block; padding: .05rem .5rem; border-radius: 9999px; font-size: .7rem; font-weight: 600; }
+    .up { color: #15803d; } .down { color: #b91c1c; }
+    .skeleton { background: linear-gradient(90deg,#f3f4f6 25%,#e5e7eb 37%,#f3f4f6 63%); background-size: 400% 100%; animation: sk 1.4s ease infinite; border-radius: .25rem; }
+    @@keyframes sk { 0% { background-position: 100% 50% } 100% { background-position: 0 50% } }
+    .linkbtn { font-size: .75rem; color: #2563eb; } .linkbtn:hover { text-decoration: underline; }
+</style>
+
+<div class="container mx-auto px-4 py-6 viz-root">
+    <!-- Header -->
+    <div class="flex flex-wrap justify-between items-end gap-3 mb-5">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">Welcome, @(string.IsNullOrEmpty(Model.UserName) ? "User" : Model.UserName)</h1>
+            <p class="text-gray-500 mt-1">@Model.CurrentDate.ToString("dddd, dd MMMM yyyy") <span id="roleTag" class="ml-1">@(string.IsNullOrEmpty(Model.RoleName) ? "" : "· " + Model.RoleName)</span></p>
+        </div>
+        <div class="flex items-center gap-2">
+            <label class="text-sm text-gray-600">Trend</label>
+            <select id="months" class="border border-gray-300 rounded-md px-2 py-1.5 text-sm" onchange="load()">
+                <option value="6">6 months</option><option value="12" selected>12 months</option><option value="24">24 months</option>
+            </select>
+            <button onclick="load()" class="border border-gray-300 bg-white hover:bg-gray-50 rounded-md px-3 py-1.5 text-sm"><i class="fa-solid fa-rotate"></i> Refresh</button>
+            <span id="updated" class="text-xs text-gray-400"></span>
+        </div>
+    </div>
+
+    <div id="errorBox" class="hidden bg-red-50 border border-red-200 text-red-800 rounded-md p-4 mb-4"></div>
+
+    <!-- Alerts -->
+    <div id="alerts" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mb-5"></div>
+
+    <!-- KPI rows -->
+    <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 mb-4 finance-only" id="kpiFinance"></div>
+    <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 mb-5" id="kpiOps"></div>
+
+    <!-- Charts row 1 -->
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
+        <div class="panel xl:col-span-2 finance-only">
+            <div class="panel-h"><span class="panel-t">Revenue vs expenses</span>
+                <button class="linkbtn" onclick="toggleTable('financeTable')">Table view</button></div>
+            <div class="chart-box"><canvas id="financeChart" aria-label="Monthly revenue, expenses and net income" role="img"></canvas></div>
+            <div id="financeTable" class="hidden overflow-x-auto"></div>
+        </div>
+        <div class="panel finance-only">
+            <div class="panel-h"><span class="panel-t">Balance snapshot</span><a class="linkbtn" href="/Report/BalanceSheet">Balance sheet</a></div>
+            <div class="p-5 space-y-4" id="balance"></div>
+        </div>
+    </div>
+
+    <!-- Charts row 2 -->
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
+        <div class="panel finance-only">
+            <div class="panel-h"><span class="panel-t">Expenses this month by head</span><a class="linkbtn" href="/Report/IncomeStatement">Income statement</a></div>
+            <div class="chart-box"><canvas id="expenseChart" aria-label="Expenses this month by account head" role="img"></canvas></div>
+        </div>
+        <div class="panel sales-only">
+            <div class="panel-h"><span class="panel-t">Sales vs receipts</span>
+                <button class="linkbtn" onclick="toggleTable('salesTable')">Table view</button></div>
+            <div class="chart-box"><canvas id="salesChart" aria-label="Monthly net sales and customer receipts" role="img"></canvas></div>
+            <div id="salesTable" class="hidden overflow-x-auto"></div>
+        </div>
+        <div class="panel sales-only">
+            <div class="panel-h"><span class="panel-t">Receivables aging</span><a class="linkbtn" href="/Sales/Reports?tab=aging">Aging report</a></div>
+            <div class="chart-box"><canvas id="agingChart" aria-label="Outstanding receivables by days overdue" role="img"></canvas></div>
+        </div>
+        <div class="panel xl:col-span-2 hidden" id="salesDisabled">
+            <div class="p-8 text-center text-gray-500">
+                <i class="fa-solid fa-cart-shopping text-3xl mb-2"></i>
+                <p>The Sales module is not installed in the database yet. Run <code>03_Step2_Sales_Module.sql</code> to enable sales figures.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Activity -->
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
+        <div class="panel xl:col-span-2 finance-only">
+            <div class="panel-h"><span class="panel-t">Recent journals</span><a class="linkbtn" href="/Transaction/Index">All transactions</a></div>
+            <div class="overflow-x-auto"><table class="tbl min-w-full" id="journals"></table></div>
+        </div>
+        <div class="panel">
+            <div class="panel-h"><span class="panel-t">Workflow</span></div>
+            <div class="p-4 grid grid-cols-2 gap-3" id="workflow"></div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4 sales-only">
+        <div class="panel xl:col-span-2">
+            <div class="panel-h"><span class="panel-t">Recent invoices</span><a class="linkbtn" href="/Sales/Invoices">All invoices</a></div>
+            <div class="overflow-x-auto"><table class="tbl min-w-full" id="invoices"></table></div>
+        </div>
+        <div class="panel">
+            <div class="panel-h"><span class="panel-t">Top customers (this year)</span><a class="linkbtn" href="/Sales/Reports?tab=summary">Sales analysis</a></div>
+            <table class="tbl min-w-full" id="topCustomers"></table>
+        </div>
+    </div>
+
+    <!-- Quick actions -->
+    <div class="panel mb-6">
+        <div class="panel-h"><span class="panel-t">Quick actions</span></div>
+        <div class="p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3" id="quickActions"></div>
+    </div>
+</div>
+
+<script>
+    const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const money = v => (Number(v) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const compact = v => { const n = Number(v) || 0, a = Math.abs(n); return a >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : a >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : n.toFixed(0); };
+    const parseDate = v => { if (!v) return null; const m = /\/Date\((-?\d+)\)\//.exec(v); return m ? new Date(parseInt(m[1])) : new Date(v); };
+    const fmtDate = v => { const d = parseDate(v); return d ? d.toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : ''; };
+    const monthLabel = ym => { const [y, m] = ym.split('-'); return new Date(+y, +m - 1, 1).toLocaleDateString(undefined, { month: 'short', year: '2-digit' }); };
+    const charts = {};
+
+    const STATUS = {
+        Draft: 'bg-gray-100 text-gray-700', PendingApproval: 'bg-yellow-100 text-yellow-800', Approved: 'bg-indigo-100 text-indigo-800', Posted: 'bg-blue-100 text-blue-800',
+        Rejected: 'bg-red-100 text-red-700', Reversed: 'bg-gray-200 text-gray-700', Adjusted: 'bg-purple-100 text-purple-800',
+        PartiallyPaid: 'bg-yellow-100 text-yellow-800', Paid: 'bg-green-100 text-green-800', Cancelled: 'bg-red-50 text-red-500'
+    };
+    const badge = s => `<span class="badge ${STATUS[s] || 'bg-gray-100 text-gray-700'}">${esc(s === 'PendingApproval' ? 'Pending' : s)}</span>`;
+
+    function delta(cur, prev) {
+        if (!prev) return '';
+        const pct = Math.round((cur - prev) / Math.abs(prev) * 100);
+        return `<span class="${pct >= 0 ? 'up' : 'down'}"><i class="fa-solid fa-arrow-${pct >= 0 ? 'up' : 'down'}"></i> ${Math.abs(pct)}%</span> vs last month`;
+    }
+    const kpi = (label, value, sub, href, valueCls) =>
+        `<a class="kpi" href="${href || '#'}"><div class="kpi-label">${label}</div><div class="kpi-value ${valueCls || ''}">${value}</div><div class="kpi-sub">${sub || '&nbsp;'}</div></a>`;
+
+    function skeleton() {
+        const sk = '<div class="kpi"><div class="skeleton h-3 w-24"></div><div class="skeleton h-7 w-32 mt-3"></div><div class="skeleton h-3 w-20 mt-3"></div></div>';
+        document.getElementById('kpiFinance').innerHTML = sk.repeat(5);
+        document.getElementById('kpiOps').innerHTML = sk.repeat(5);
+    }
+
+    async function load() {
+        document.getElementById('errorBox').classList.add('hidden');
+        if (!document.getElementById('kpiFinance').innerHTML) skeleton();
+        try {
+            const res = await fetch('/Dashboard/GetSummary?months=' + document.getElementById('months').value, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const j = await res.json();
+            if (!j.success) throw new Error(j.message || 'Failed to load dashboard');
+            render(j.data);
+            document.getElementById('updated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+        } catch (e) {
+            const box = document.getElementById('errorBox');
+            box.textContent = 'Could not load the dashboard: ' + e.message;
+            box.classList.remove('hidden');
+        }
+    }
+
+    function render(d) {
+        const f = d.Finance, s = d.Sales, h = d.HR, p = d.Payroll, jn = d.Journals;
+        // sections the server did not send for this role (Phase 3 role-based visibility)
+        document.querySelectorAll('.finance-only').forEach(el => el.classList.toggle('hidden', !d.ShowFinance));
+        document.querySelectorAll('.sales-only').forEach(el => el.classList.toggle('hidden', !d.SalesEnabled));
+        document.getElementById('salesDisabled').classList.toggle('hidden', d.SalesEnabled || !d.ShowSales);
+
+        // Alerts
+        const ALERT = { danger: 'bg-red-50 border-red-200 text-red-800', warning: 'bg-yellow-50 border-yellow-200 text-yellow-800', info: 'bg-blue-50 border-blue-200 text-blue-800' };
+        document.getElementById('alerts').innerHTML = d.Alerts.map(a => `
+            <a href="${esc(a.Url)}" class="border rounded-md p-3 flex gap-3 items-start hover:shadow-sm ${ALERT[a.Type] || ALERT.info}">
+                <i class="fa-solid ${esc(a.Icon)} mt-0.5"></i>
+                <div><div class="font-semibold text-sm">${esc(a.Title)}</div><div class="text-xs mt-0.5">${esc(a.Message)}</div></div>
+            </a>`).join('');
+
+        // KPIs
+        if (d.ShowFinance) document.getElementById('kpiFinance').innerHTML =
+            kpi('Revenue this month', money(f.RevenueThisMonth), delta(f.RevenueThisMonth, f.RevenueLastMonth), '/Report/IncomeStatement') +
+            kpi('Expenses this month', money(f.ExpenseThisMonth), delta(f.ExpenseThisMonth, f.ExpenseLastMonth), '/Report/IncomeStatement') +
+            kpi('Net income this month', money(f.NetIncomeThisMonth), `Last month ${money(f.NetIncomeLastMonth)}`, '/Report/IncomeStatement', f.NetIncomeThisMonth < 0 ? 'down' : '') +
+            kpi('Net income YTD', money(f.NetIncomeYtd), `Revenue ${compact(f.RevenueYtd)} · Expense ${compact(f.ExpenseYtd)}`, '/Report/IncomeStatement', f.NetIncomeYtd < 0 ? 'down' : '') +
+            kpi('Cash &amp; bank', money(f.CashAndBank), 'all cash / bank accounts', '/Report/TrialBalance', f.CashAndBank < 0 ? 'down' : '');
+
+        let ops = '';
+        if (d.SalesEnabled) {
+            ops += kpi('Receivables', money(s.TotalReceivable), s.OverdueReceivable > 0 ? `<span class="down">${money(s.OverdueReceivable)} overdue</span>` : 'nothing overdue', '/Sales/Reports?tab=aging');
+            ops += kpi('Sales this month', money(s.SalesThisMonth), delta(s.SalesThisMonth, s.SalesLastMonth), '/Sales/Invoices');
+            ops += kpi('Receipts this month', money(s.ReceiptsThisMonth), `${s.ActiveCustomers} active customers`, '/Sales/Payments');
+        }
+        if (h) ops += kpi('Employees', h.ActiveEmployees, `${h.PresentToday} present · ${h.OnLeaveToday} on leave today`, '/hr/Attendance');
+        if (p) ops += kpi('Payroll ' + esc(p.LatestPeriodName || ''), money(p.LatestPeriodNet), p.LatestPeriodName ? `${p.LatestPeriodEmployees} employees · ${esc(p.LatestPeriodStatus)}` : 'no payroll period yet', '/Payroll/Periods');
+        if (!d.SalesEnabled) {
+            if (h) ops += kpi('Departments', h.Departments, `${h.NewHiresThisMonth} new hire(s) this month`, '/hr/DepartmentList');
+            if (jn) ops += kpi('Journals this month', jn.PostedThisMonth, `${jn.Drafts} draft · ${jn.PendingApproval} pending`, '/Transaction/Index');
+            if (h) ops += kpi('Leave requests', h.PendingLeaveRequests, 'awaiting decision', '/hr/LeaveRequestList');
+        }
+        document.getElementById('kpiOps').innerHTML = ops;
+
+        // Balance snapshot (Assets = Liabilities + Equity incl. retained earnings)
+        if (d.ShowFinance) {
+        const total = Math.max(Math.abs(f.TotalAssets), Math.abs(f.TotalLiabilities) + Math.abs(f.TotalEquity), 1);
+        const bar = (label, v, color) => `<div><div class="flex justify-between text-sm"><span class="text-gray-600">${label}</span><span class="font-semibold">${money(v)}</span></div>
+            <div class="h-2 rounded bg-gray-100 mt-1"><div class="h-2 rounded" style="width:${Math.min(100, Math.abs(v) / total * 100)}%;background:${color}"></div></div></div>`;
+        const diff = Math.round((f.TotalAssets - f.TotalLiabilities - f.TotalEquity) * 100) / 100;
+        document.getElementById('balance').innerHTML = bar('Assets', f.TotalAssets, css('--series-1')) + bar('Liabilities', f.TotalLiabilities, css('--series-2')) + bar('Equity (incl. retained earnings)', f.TotalEquity, css('--series-3'))
+            + `<div class="text-xs pt-2 border-t ${diff === 0 ? 'text-green-700' : 'text-red-700'}"><i class="fa-solid ${diff === 0 ? 'fa-circle-check' : 'fa-triangle-exclamation'}"></i>
+               ${diff === 0 ? 'Books balance: assets = liabilities + equity' : 'Out of balance by ' + money(diff) + ' - check unbalanced journals'}</div>`;
+
+        renderFinanceChart(d.FinanceTrend);
+        renderExpenseChart(d.ExpenseBreakdown);
+        }
+        if (d.SalesEnabled) { renderSalesChart(d.SalesTrend); renderAgingChart(d.ReceivableAging); }
+
+        // Recent journals
+        if (d.ShowFinance) document.getElementById('journals').innerHTML = '<thead><tr><th>Date</th><th>Reference</th><th>Description</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody>' +
+            (d.RecentJournals.map(r => `<tr class="hover:bg-gray-50 cursor-pointer" onclick="location.href='/Transaction/Edit/${r.TransactionID}'">
+                <td>${fmtDate(r.TransactionDate)}</td><td class="font-semibold">${esc(r.ReferenceNumber)}</td><td class="text-gray-600">${esc((r.Description || '').substring(0, 60))}</td>
+                <td class="num">${money(r.Amount)}</td><td>${badge(r.Status)}</td></tr>`).join('') || '<tr><td colspan="5" class="text-center text-gray-500">No journals yet.</td></tr>') + '</tbody>';
+
+        // Workflow counters
+        const wf = (label, n, href, warn) => `<a href="${href}" class="border rounded-md p-3 hover:bg-gray-50"><div class="text-2xl font-bold ${warn && n > 0 ? 'text-yellow-700' : 'text-gray-900'}">${n}</div><div class="text-xs text-gray-600">${label}</div></a>`;
+        document.getElementById('workflow').innerHTML =
+            (jn ? wf('Journals pending approval', jn.PendingApproval, '/Transaction/Approvals', true) + wf('Draft journals', jn.Drafts, '/Transaction/Index') : '') +
+            (p ? wf('Payrolls to review / approve', p.AwaitingApproval, '/Payroll/PaymentStatus', true) +
+                 wf('Approved salaries unpaid (' + money(p.ApprovedUnpaidAmount) + ')', p.ApprovedUnpaid, '/Payroll/PaymentStatus?status=Unpaid', true) : '') +
+            (h ? wf('Leave requests', h.PendingLeaveRequests, '/hr/LeaveRequestList', true) : '') +
+            (d.SalesEnabled ? wf('Orders to fulfil', s.OpenOrders, '/Sales/Orders?status=Confirmed') + wf('Open quotations', s.OpenQuotations, '/Sales/Quotations') : '');
+
+        if (d.SalesEnabled) {
+            document.getElementById('invoices').innerHTML = '<thead><tr><th>Invoice</th><th>Customer</th><th>Due</th><th class="num">Total</th><th class="num">Balance</th><th>Status</th></tr></thead><tbody>' +
+                (d.RecentInvoices.map(r => `<tr class="hover:bg-gray-50 cursor-pointer" onclick="location.href='/Sales/DocumentView?type=invoice&id=${r.InvoiceID}'">
+                    <td class="font-semibold">${esc(r.InvoiceNumber)}</td><td>${esc(r.CustomerName)}</td><td>${fmtDate(r.DueDate)}</td>
+                    <td class="num">${money(r.TotalAmount)}</td><td class="num">${money(r.BalanceDue)}</td><td>${badge(r.Status)}</td></tr>`).join('') || '<tr><td colspan="6" class="text-center text-gray-500">No invoices yet.</td></tr>') + '</tbody>';
+            const top = d.TopCustomers, max = Math.max(1, ...top.map(t => t.Value));
+            document.getElementById('topCustomers').innerHTML = '<tbody>' + (top.map(t => `<tr><td>${esc(t.Name)}
+                <div class="h-1.5 rounded bg-gray-100 mt-1"><div class="h-1.5 rounded" style="width:${t.Value / max * 100}%;background:${css('--series-1')}"></div></div></td>
+                <td class="num font-semibold">${money(t.Value)}</td></tr>`).join('') || '<tr><td class="text-center text-gray-500">No sales this year.</td></tr>') + '</tbody>';
+        }
+
+        // Quick actions
+        document.getElementById('quickActions').innerHTML = d.QuickActions.map(q => `
+            <a href="${esc(q.Url)}" class="border rounded-md p-3 flex flex-col items-center gap-2 text-center hover:bg-gray-50 hover:shadow-sm">
+                <i class="fa-solid ${esc(q.Icon)} text-xl text-${esc(q.Color)}-600"></i><span class="text-sm text-gray-800">${esc(q.Title)}</span></a>`).join('');
+    }
+
+    // ---------- Charts (Chart.js is loaded by _Layout) ----------
+    function baseOptions(extra) {
+        return Object.assign({
+            responsive: true, maintainAspectRatio: false, animation: { duration: 300 },
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { position: 'top', align: 'end', labels: { color: css('--text-secondary'), boxWidth: 10, boxHeight: 10, usePointStyle: true } },
+                tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${money(c.parsed.y ?? c.parsed.x)}` } }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { color: css('--text-secondary') } },
+                y: { beginAtZero: true, grid: { color: css('--grid') }, border: { display: false }, ticks: { color: css('--text-muted'), callback: v => compact(v) } }
+            }
+        }, extra || {});
+    }
+    function draw(id, config) {
+        if (typeof Chart === 'undefined') return;
+        if (charts[id]) charts[id].destroy();
+        charts[id] = new Chart(document.getElementById(id), config);
+    }
+    const barStyle = color => ({ backgroundColor: color, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 22, categoryPercentage: .7, barPercentage: .85, borderColor: css('--surface-1'), borderWidth: 0 });
+
+    function renderFinanceChart(rows) {
+        const labels = rows.map(r => monthLabel(r.Month));
+        draw('financeChart', {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [
+                    Object.assign({ label: 'Revenue', data: rows.map(r => r.Revenue), order: 2 }, barStyle(css('--series-1'))),
+                    Object.assign({ label: 'Expenses', data: rows.map(r => r.Expense), order: 2 }, barStyle(css('--series-2'))),
+                    { type: 'line', label: 'Net income', data: rows.map(r => r.Revenue - r.Expense), borderColor: css('--series-3'), backgroundColor: css('--series-3'),
+                      borderWidth: 2, pointRadius: 4, pointHoverRadius: 6, pointBorderColor: css('--surface-1'), pointBorderWidth: 2, tension: .25, order: 1 }
+                ]
+            },
+            options: baseOptions({ scales: Object.assign(baseOptions().scales, { y: Object.assign(baseOptions().scales.y, { beginAtZero: false, grace: '5%' }) }) })
+        });
+        document.getElementById('financeTable').innerHTML = `<table class="tbl min-w-full"><thead><tr><th>Month</th><th class="num">Revenue</th><th class="num">Expenses</th><th class="num">Net income</th></tr></thead><tbody>
+            ${rows.map(r => `<tr><td>${monthLabel(r.Month)}</td><td class="num">${money(r.Revenue)}</td><td class="num">${money(r.Expense)}</td><td class="num">${money(r.Revenue - r.Expense)}</td></tr>`).join('')}</tbody></table>`;
+    }
+
+    function renderExpenseChart(rows) {
+        const box = document.getElementById('expenseChart').parentElement;
+        if (!rows.length) { if (charts.expenseChart) { charts.expenseChart.destroy(); delete charts.expenseChart; } box.querySelector('.empty')?.remove(); box.insertAdjacentHTML('beforeend', '<p class="empty absolute inset-0 flex items-center justify-center text-sm text-gray-500">No expenses this month.</p>'); return; }
+        box.querySelector('.empty')?.remove();
+        draw('expenseChart', {
+            type: 'bar',
+            data: { labels: rows.map(r => r.Name), datasets: [Object.assign({ label: 'Expense', data: rows.map(r => r.Value) }, barStyle(css('--series-2')))] },
+            options: baseOptions({
+                indexAxis: 'y',
+                plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + money(c.parsed.x) } } },
+                scales: {
+                    x: { beginAtZero: true, grid: { color: css('--grid') }, border: { display: false }, ticks: { color: css('--text-muted'), callback: v => compact(v) } },
+                    y: { grid: { display: false }, ticks: { color: css('--text-secondary'), callback: function (v) { const l = this.getLabelForValue(v); return l.length > 18 ? l.substring(0, 17) + '…' : l; } } }
+                }
+            })
+        });
+    }
+
+    function renderSalesChart(rows) {
+        const labels = rows.map(r => monthLabel(r.Month));
+        const line = (label, data, color) => ({ label, data, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 4, pointHoverRadius: 6,
+            pointBorderColor: css('--surface-1'), pointBorderWidth: 2, tension: .25, fill: false });
+        draw('salesChart', {
+            type: 'line',
+            data: { labels, datasets: [line('Net sales', rows.map(r => r.Sales), css('--series-1')), line('Receipts', rows.map(r => r.Receipts), css('--series-3'))] },
+            options: baseOptions()
+        });
+        document.getElementById('salesTable').innerHTML = `<table class="tbl min-w-full"><thead><tr><th>Month</th><th class="num">Net sales</th><th class="num">Receipts</th></tr></thead><tbody>
+            ${rows.map(r => `<tr><td>${monthLabel(r.Month)}</td><td class="num">${money(r.Sales)}</td><td class="num">${money(r.Receipts)}</td></tr>`).join('')}</tbody></table>`;
+    }
+
+    function renderAgingChart(rows) {
+        draw('agingChart', {
+            type: 'bar',
+            data: { labels: rows.map(r => r.Name === 'Current' ? 'Not due' : r.Name + ' days'), datasets: [Object.assign({ label: 'Outstanding', data: rows.map(r => r.Value) }, barStyle(css('--series-1')))] },
+            options: baseOptions({ plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + money(c.parsed.y) } } } })
+        });
+    }
+
+    function toggleTable(id) { document.getElementById(id).classList.toggle('hidden'); }
+
+    document.addEventListener('DOMContentLoaded', load);
+</script>

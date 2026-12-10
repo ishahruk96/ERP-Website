@@ -1,0 +1,152 @@
+﻿@model ERP.Common.Models.AccountType
+@{
+    ViewData["Title"] = "Edit Account Type";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="max-w-3xl mx-auto p-6">
+    <div class="mb-6">
+        <h2 class="text-3xl font-bold text-gray-800 mb-6">@ViewData["Title"]</h2>
+        <p class="text-gray-600 mt-2">Update account type information</p>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md p-6 [border:1px_solid_#0000001c]">
+        @using (Html.BeginForm("TypeEdit", "Account", FormMethod.Post, new { id = "accountTypeEditForm", @class = "space-y-6", novalidate = "novalidate" }))
+        {
+            @Html.AntiForgeryToken()
+            @Html.HiddenFor(m => m.AccountTypeID)
+
+            <!-- Type Name -->
+            <div>
+                <label for="TypeName" class="block text-sm font-medium text-gray-700 mb-2">
+                    Type Name <span class="text-red-500">*</span>
+                </label>
+                @Html.TextBoxFor(m => m.TypeName, new
+                {
+                    @class = "w-full px-4 py-2 border border-gray-300 rounded-lg bg-white placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150",
+                    placeholder = "e.g., Assets, Liabilities, Equity",
+                    id = "TypeName"
+                })
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="TypeName"></p>
+            </div>
+
+            <!-- Normal Balance -->
+            <div>
+                <label for="NormalBalance" class="block text-sm font-medium text-gray-700 mb-2">
+                    Normal Balance <span class="text-red-500">*</span>
+                </label>
+                @Html.DropDownListFor(m => m.NormalBalance,
+                    new List<SelectListItem>
+                    {
+                        new SelectListItem { Text = "-- Select Balance Type --", Value = "" },
+                        new SelectListItem { Text = "Debit", Value = "D", Selected = Model.NormalBalance == "D" },
+                        new SelectListItem { Text = "Credit", Value = "C", Selected = Model.NormalBalance == "C" }
+                    },
+                    new
+                    {
+                        @class = "w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition duration-150",
+                        id = "NormalBalance"
+                    })
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="NormalBalance"></p>
+
+                <p class="text-sm text-gray-500 mt-2">
+                    <span class="font-medium">Debit:</span> Assets, Expenses |
+                    <span class="font-medium">Credit:</span> Liabilities, Equity, Revenue
+                </p>
+            </div>
+
+            <!-- Description -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                    Description
+                </label>
+                @Html.TextAreaFor(m => m.Description,
+                    new
+                    {
+                        rows = "4",
+                        @class = "w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition duration-150 resize-vertical",
+                        placeholder = "Enter a brief description",
+                        id = "Description"
+                    })
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="Description"></p>
+            </div>
+
+            <!-- Buttons -->
+            <div class="md:col-span-2 flex gap-2 pt-4">
+                <button type="submit"
+                        class="bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Update
+                </button>
+                <a href="@Url.Action("TypeList", "Account")"
+                   class="bg-gray-500 hover:bg-gray-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Cancel
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // ====== Validation Helpers ======
+            function setError(fieldName, message) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text(message).removeClass('hidden');
+            }
+
+            function clearError(fieldName) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text('').addClass('hidden');
+            }
+
+            function validateForm() {
+                let isValid = true;
+
+                // Clear all first
+                ['TypeName', 'NormalBalance'].forEach(clearError);
+
+                const typeName = $('#TypeName').val();
+                if (!typeName || !typeName.trim()) {
+                    setError('TypeName', 'Type Name is required.');
+                    isValid = false;
+                }
+
+                const normalBalance = $('#NormalBalance').val();
+                if (!normalBalance) {
+                    setError('NormalBalance', 'Normal Balance is required.');
+                    isValid = false;
+                }
+
+                return isValid;
+            }
+
+            // Clear error on input/change
+            $('#TypeName').on('input change', function () {
+                clearError('TypeName');
+            });
+
+            $('#NormalBalance').on('change', function () {
+                clearError('NormalBalance');
+            });
+
+            $('#Description').on('input change', function () {
+                clearError('Description');
+            });
+
+            // Form submit validation
+            $('#accountTypeEditForm').on('submit', function (e) {
+                if (!validateForm()) {
+                    e.preventDefault();
+                    return false;
+                }
+            });
+        });
+    </script>
+}
+
+<style>
+    input, select, textarea {
+        max-width: 100% !important;
+    }
+</style>

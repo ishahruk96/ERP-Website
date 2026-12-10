@@ -1,0 +1,178 @@
+@{
+    ViewBag.Title = "Audit Logs";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var modules = (string[])ViewBag.Modules;
+    var actions = (System.Collections.Generic.List<string>)ViewBag.Actions;
+}
+
+<link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+
+<div class="container mx-auto px-4 py-8">
+    <div class="mb-6">
+        <h1 class="text-3xl font-bold text-gray-900">Audit Logs</h1>
+        <p class="text-gray-500 mt-1">Read-only record of sign-ins, user / role changes, employee and salary changes, payroll workflow, payments, posting setup and journals.</p>
+    </div>
+
+    <form id="filterForm" class="bg-white rounded-lg shadow-sm border p-4 mb-4 grid grid-cols-1 md:grid-cols-4 lg:grid-cols-8 gap-3 text-sm">
+        <div>
+            <label class="block text-gray-600 mb-1">From</label>
+            <input type="date" name="FromDate" class="w-full border rounded px-2 py-1" />
+        </div>
+        <div>
+            <label class="block text-gray-600 mb-1">To</label>
+            <input type="date" name="ToDate" class="w-full border rounded px-2 py-1" />
+        </div>
+        <div>
+            <label class="block text-gray-600 mb-1">Module</label>
+            <select name="Module" class="w-full border rounded px-2 py-1">
+                <option value="">All</option>
+                @foreach (var m in modules)
+                {
+                    <option value="@m">@m</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="block text-gray-600 mb-1">Action</label>
+            <select name="Action" class="w-full border rounded px-2 py-1">
+                <option value="">All</option>
+                @foreach (var a in actions)
+                {
+                    <option value="@a">@a</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="block text-gray-600 mb-1">User</label>
+            <input type="text" name="UserName" class="w-full border rounded px-2 py-1" placeholder="user name" />
+        </div>
+        <div>
+            <label class="block text-gray-600 mb-1">Record</label>
+            <input type="text" name="RecordId" class="w-full border rounded px-2 py-1" placeholder="record id" />
+        </div>
+        <div>
+            <label class="block text-gray-600 mb-1">Result</label>
+            <select name="IsSuccess" class="w-full border rounded px-2 py-1">
+                <option value="">All</option>
+                <option value="true">Success</option>
+                <option value="false">Failed</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-gray-600 mb-1">Text</label>
+            <input type="text" name="Search" class="w-full border rounded px-2 py-1" placeholder="search" />
+        </div>
+        <div class="md:col-span-4 lg:col-span-8 flex gap-2">
+            <button type="submit" class="bg-blue-600 text-white px-4 py-1 rounded">Apply</button>
+            <button type="button" id="resetBtn" class="border px-4 py-1 rounded">Reset</button>
+            <span id="summary" class="ml-auto text-gray-500 self-center"></span>
+        </div>
+    </form>
+
+    <div class="bg-white rounded-lg shadow-sm border overflow-x-auto">
+        <table class="min-w-full text-sm">
+            <thead class="bg-gray-50 text-gray-600 text-left">
+                <tr>
+                    <th class="px-3 py-2">Time</th>
+                    <th class="px-3 py-2">User</th>
+                    <th class="px-3 py-2">Module</th>
+                    <th class="px-3 py-2">Action</th>
+                    <th class="px-3 py-2">Record</th>
+                    <th class="px-3 py-2">Description</th>
+                    <th class="px-3 py-2">IP</th>
+                    <th class="px-3 py-2"></th>
+                </tr>
+            </thead>
+            <tbody id="rows">
+                <tr><td colspan="8" class="px-3 py-6 text-center text-gray-500">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="flex justify-between items-center mt-3 text-sm">
+        <button id="prevBtn" class="border px-3 py-1 rounded disabled:opacity-50">Previous</button>
+        <span id="pageInfo" class="text-gray-600"></span>
+        <button id="nextBtn" class="border px-3 py-1 rounded disabled:opacity-50">Next</button>
+    </div>
+</div>
+
+<div id="detailModal" class="fixed inset-0 bg-black bg-opacity-40 hidden items-center justify-center z-50">
+    <div class="bg-white rounded-lg shadow-lg w-11/12 md:w-3/4 max-h-screen overflow-y-auto p-6">
+        <div class="flex justify-between mb-3">
+            <h2 class="text-xl font-semibold" id="detailTitle">Details</h2>
+            <button id="closeDetail" class="text-gray-500 text-2xl leading-none">&times;</button>
+        </div>
+        <div id="detailBody" class="text-sm"></div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        let page = 1, pageSize = 50, total = 0, current = [];
+
+        function esc(v) {
+            return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+        function pretty(json) {
+            if (!json) return '<span class="text-gray-400">-</span>';
+            try { return '<pre class="bg-gray-50 border rounded p-2 whitespace-pre-wrap break-all">' + esc(JSON.stringify(JSON.parse(json), null, 2)) + '</pre>'; }
+            catch (e) { return '<pre class="bg-gray-50 border rounded p-2 whitespace-pre-wrap break-all">' + esc(json) + '</pre>'; }
+        }
+
+        function load() {
+            const params = new URLSearchParams(new FormData(document.getElementById('filterForm')));
+            for (const [k, v] of Array.from(params.entries())) if (!v) params.delete(k);
+            params.set('PageNumber', page);
+            params.set('PageSize', pageSize);
+            document.getElementById('rows').innerHTML = '<tr><td colspan="8" class="px-3 py-6 text-center text-gray-500">Loading...</td></tr>';
+            fetch('/Security/GetAuditLogs?' + params.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(r => r.json())
+                .then(res => {
+                    if (!res.success) {
+                        document.getElementById('rows').innerHTML = '<tr><td colspan="8" class="px-3 py-6 text-center text-red-600">' + esc(res.message) + '</td></tr>';
+                        return;
+                    }
+                    total = res.total; current = res.data;
+                    const html = res.data.map((r, i) => `
+                        <tr class="border-t ${r.IsSuccess ? '' : 'bg-red-50'}">
+                            <td class="px-3 py-2 whitespace-nowrap">${esc(r.EventTime)}</td>
+                            <td class="px-3 py-2">${esc(r.UserName || '-')}<div class="text-xs text-gray-500">${esc(r.RoleName || '')}</div></td>
+                            <td class="px-3 py-2">${esc(r.Module)}</td>
+                            <td class="px-3 py-2 whitespace-nowrap">${esc(r.Action)}${r.IsSuccess ? '' : ' <span class="text-red-600 text-xs">(failed)</span>'}</td>
+                            <td class="px-3 py-2">${esc(r.EntityName || '')} ${esc(r.RecordId || '')}</td>
+                            <td class="px-3 py-2">${esc(r.Description)}</td>
+                            <td class="px-3 py-2 text-xs">${esc(r.IPAddress || '')}</td>
+                            <td class="px-3 py-2">${(r.OldValues || r.NewValues) ? `<button class="text-blue-600 underline detailBtn" data-i="${i}">Changes</button>` : ''}</td>
+                        </tr>`).join('');
+                    document.getElementById('rows').innerHTML = html || '<tr><td colspan="8" class="px-3 py-6 text-center text-gray-500">No audit records match the filter.</td></tr>';
+                    const pages = Math.max(1, Math.ceil(total / pageSize));
+                    document.getElementById('pageInfo').textContent = `Page ${page} of ${pages}`;
+                    document.getElementById('summary').textContent = `${total} record(s)`;
+                    document.getElementById('prevBtn').disabled = page <= 1;
+                    document.getElementById('nextBtn').disabled = page >= pages;
+                })
+                .catch(() => {
+                    document.getElementById('rows').innerHTML = '<tr><td colspan="8" class="px-3 py-6 text-center text-red-600">Audit logs could not be loaded.</td></tr>';
+                });
+        }
+
+        document.getElementById('filterForm').addEventListener('submit', e => { e.preventDefault(); page = 1; load(); });
+        document.getElementById('resetBtn').addEventListener('click', () => { document.getElementById('filterForm').reset(); page = 1; load(); });
+        document.getElementById('prevBtn').addEventListener('click', () => { if (page > 1) { page--; load(); } });
+        document.getElementById('nextBtn').addEventListener('click', () => { page++; load(); });
+        document.getElementById('rows').addEventListener('click', e => {
+            const btn = e.target.closest('.detailBtn');
+            if (!btn) return;
+            const r = current[+btn.dataset.i];
+            document.getElementById('detailTitle').textContent = `${r.Action} - ${r.EventTime}`;
+            document.getElementById('detailBody').innerHTML =
+                `<p class="mb-3">${esc(r.Description)}</p>
+                 <div class="grid md:grid-cols-2 gap-4"><div><h3 class="font-semibold mb-1">Before</h3>${pretty(r.OldValues)}</div>
+                 <div><h3 class="font-semibold mb-1">After</h3>${pretty(r.NewValues)}</div></div>`;
+            const m = document.getElementById('detailModal'); m.classList.remove('hidden'); m.classList.add('flex');
+        });
+        document.getElementById('closeDetail').addEventListener('click', () => {
+            const m = document.getElementById('detailModal'); m.classList.add('hidden'); m.classList.remove('flex');
+        });
+        load();
+    })();
+</script>

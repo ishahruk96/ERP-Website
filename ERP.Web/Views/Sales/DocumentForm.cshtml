@@ -1,0 +1,456 @@
+@{
+    ViewBag.Title = "Sales Document";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@Html.Partial("_SalesCommon")
+
+<style>
+    .new-doc-btn {
+        background-color: #16a34a;
+        transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+        .new-doc-btn:hover {
+            background-color: #15803d;
+            box-shadow: 0 6px 14px rgba(22, 163, 74, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .new-doc-btn:active {
+            background-color: #166534;
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+        }
+
+    .inp.input-error {
+        border-color: #dc2626 !important;
+        box-shadow: 0 0 0 1px #dc2626 inset;
+    }
+
+    .err.show {
+        display: block !important;
+        color: #dc2626 !important;
+        font-size: 0.75rem !important;
+        margin-top: 0.25rem !important;
+    }
+</style>
+
+<div class="container mx-auto px-4 py-8">
+    <!-- HEADER -->
+    <header class="border-b border-gray-200 shadow-sm mb-6 bg-white rounded-lg p-4 flex justify-between items-center">
+        <div>
+            <h1 id="pageTitle" class="text-3xl font-bold text-gray-900 uppercase tracking-wide">Sales Document</h1>
+            <p id="pageHint" class="text-gray-500 text-sm mt-1"></p>
+        </div>
+        <div class="flex gap-2">
+            <a id="backBtn" class="bg-white border border-gray-300 text-gray-700 font-medium py-2.5 px-4 rounded-md text-sm hover:bg-gray-50 transition-colors shadow-sm" href="#">Back</a>
+            <button class="new-doc-btn text-white px-5 py-2.5 rounded-md font-medium shadow-sm" onclick="save()">Save Draft</button>
+        </div>
+    </header>
+
+    <!-- FORM CARD -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5 mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Customer *</label>
+                <select id="CustomerID" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="clearError('CustomerID'); customerChanged();"></select>
+                <span class="text-red-500 text-xs hidden mt-1 block err" id="err_CustomerID"></span>
+                <div id="custInfo" class="text-xs text-gray-500 mt-1"></div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1" id="dateLabel">Date *</label>
+                <input id="DocDate" type="date" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition" onchange="clearError('DocDate'); dateChanged();" />
+                <span class="text-red-500 text-xs hidden mt-1 block err" id="err_DocDate"></span>
+            </div>
+
+            <div data-for="quotation">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Valid until</label>
+                <input id="ValidUntil" type="date" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition" />
+                <span class="text-red-500 text-xs hidden mt-1 block err" id="err_ValidUntil"></span>
+            </div>
+
+            <div data-for="order">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Expected delivery</label>
+                <input id="ExpectedDeliveryDate" type="date" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition" />
+                <span class="text-red-500 text-xs hidden mt-1 block err" id="err_ExpectedDeliveryDate"></span>
+            </div>
+
+            <div data-for="invoice">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Due date</label>
+                <input id="DueDate" type="date" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition" />
+                <span class="text-red-500 text-xs hidden mt-1 block err" id="err_DueDate"></span>
+            </div>
+
+            <div data-for="return">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Type</label>
+                <select id="ReturnType" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="renderLines()">
+                    <option value="GoodsReturn">Goods return</option>
+                    <option value="PriceAdjustment">Price adjustment / allowance</option>
+                </select>
+            </div>
+
+            <div data-for="quotation order invoice">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Salesperson</label>
+                <select id="SalespersonID" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition bg-white"></select>
+            </div>
+
+            <div data-for="order invoice">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Customer PO number</label>
+                <input id="CustomerPONumber" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition" />
+            </div>
+
+            <div data-for="order">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Shipping address</label>
+                <select id="ShippingAddressID" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition bg-white"></select>
+            </div>
+
+            <div data-for="return" class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Against invoice</label>
+                <select id="InvoiceID" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="invoiceChanged()"></select>
+            </div>
+
+            <div data-for="return">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Reason</label>
+                <input id="Reason" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition" />
+            </div>
+
+            <div data-for="invoice">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Sales order</label>
+                <input id="OrderRef" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none bg-gray-50" readonly />
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Organization</label>
+                <select id="OrganizationID" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition bg-white" onchange="fillProjects()"></select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Project</label>
+                <select id="ProjectID" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition bg-white"></select>
+            </div>
+        </div>
+    </div>
+
+    <!-- LINES TABLE -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+        <div class="overflow-x-auto p-4">
+            <table class="min-w-full divide-y divide-gray-200 text-sm">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700 w-[28%]">PRODUCT / DESCRIPTION</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-[9%]">QTY</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-[11%]">UNIT PRICE</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-[8%]">DISC %</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700 w-[8%]">TAX %</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700">NET</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700">TAX</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-700">LINE TOTAL</th>
+                        <th class="px-4 py-3"></th>
+                    </tr>
+                </thead>
+                <tbody id="lines" class="bg-white divide-y divide-gray-200"></tbody>
+            </table>
+        </div>
+        <div class="p-3 border-t bg-gray-50">
+            <button id="addLineBtn" class="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-50 shadow-sm text-sm font-medium transition-colors" onclick="addLine()">+ Add line</button>
+            <span id="lineHint" class="text-xs text-gray-500 ml-2"></span>
+            <span class="text-red-500 text-xs hidden mt-2 block font-medium err" id="err_Lines"></span>
+        </div>
+    </div>
+
+    <!-- TOTALS & NOTES -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="md:col-span-2 bg-white rounded-lg shadow-sm border border-gray-200 p-5 space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                <textarea id="Notes" rows="3" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition"></textarea>
+            </div>
+            <div data-for="quotation">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Terms &amp; conditions</label>
+                <textarea id="Terms" rows="3" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-gray-500 transition"></textarea>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
+            <table class="w-full text-sm">
+                <tr><td class="py-2 text-gray-600">Subtotal</td><td class="py-2 text-right text-gray-900 font-medium" id="tSub">0.00</td></tr>
+                <tr><td class="py-2 text-gray-600">Line discounts</td><td class="py-2 text-right text-red-600 font-medium" id="tLineDisc">0.00</td></tr>
+                <tr data-for="quotation order invoice">
+                    <td class="py-2 text-gray-600">Document discount</td>
+                    <td class="py-1 text-right"><input id="HeaderDiscountAmount" type="number" min="0" step="0.01" class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm outline-none focus:border-gray-500 text-right" oninput="totals()" /></td>
+                </tr>
+                <tr><td class="py-2 text-gray-600">Tax</td><td class="py-2 text-right text-gray-900 font-medium" id="tTax">0.00</td></tr>
+                <tr data-for="quotation order invoice">
+                    <td class="py-2 text-gray-600">Shipping</td>
+                    <td class="py-1 text-right"><input id="ShippingCharge" type="number" min="0" step="0.01" class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm outline-none focus:border-gray-500 text-right" oninput="totals()" /></td>
+                </tr>
+                <tr class="border-t border-gray-200"><td class="py-3 font-bold text-gray-900">Total</td><td class="py-3 text-right font-bold text-lg text-gray-900" id="tTotal">0.00</td></tr>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const TYPE = '@ViewBag.DocType', DOC_ID = @ViewBag.DocId, FROM_ORDER = @ViewBag.FromOrder, FROM_INVOICE = @ViewBag.FromInvoice, PRE_CUSTOMER = @ViewBag.CustomerId;
+    const L = S.docLabels[TYPE];
+    let lk = {}, doc = {}, lines = [], customer = null;
+
+    function lockedFromSource(l) { return !!(l.SalesOrderDetailID || l.InvoiceDetailID); }
+
+    async function init() {
+        document.title = (DOC_ID ? 'Edit ' : 'New ') + L.one;
+        document.getElementById('pageTitle').textContent = (DOC_ID ? 'Edit ' : 'New ') + L.one.toUpperCase();
+        document.getElementById('backBtn').href = DOC_ID ? `/Sales/DocumentView?type=${TYPE}&id=${DOC_ID}` : { quotation: '/Sales/Quotations', order: '/Sales/Orders', invoice: '/Sales/Invoices', return: '/Sales/Returns' }[TYPE];
+        document.getElementById('pageHint').textContent = {
+            quotation: 'Prices come from the price rules; you can still change them per line.',
+            order: 'Confirm the order to allow deliveries and invoicing. Credit limit is checked on confirmation.',
+            invoice: 'Saved as draft. Post the invoice from the next screen to create the accounting entry.',
+            return: 'Create a credit note for returned goods or a price allowance. Posting reverses revenue, tax and the receivable.'
+        }[TYPE];
+        document.querySelectorAll('[data-for]').forEach(el => { if (!el.dataset.for.split(' ').includes(TYPE)) el.classList.add('hidden'); });
+        document.getElementById('dateLabel').textContent = { quotation: 'Quotation date *', order: 'Order date *', invoice: 'Invoice date *', return: 'Return date *' }[TYPE];
+
+        lk = (await S.get('/Sales/GetLookups')).data;
+        document.getElementById('CustomerID').innerHTML = S.options(lk.customers, 'CustomerID', c => `${c.CustomerCode} - ${c.CustomerName}`, null, '-- Select customer --');
+        document.getElementById('SalespersonID').innerHTML = S.options(lk.salespersons, 'SalespersonID', s => s.EmployeeName, null, '-- None --');
+        document.getElementById('OrganizationID').innerHTML = S.options(lk.organizations, 'OrganizationID', o => o.Name);
+
+        try {
+            if (DOC_ID) {
+                const res = await S.get('/Sales/GetDocument', { type: TYPE, id: DOC_ID });
+                doc = res.data.document;
+                if (doc.Status !== 'Draft') { location.href = `/Sales/DocumentView?type=${TYPE}&id=${DOC_ID}`; return; }
+            } else if (TYPE === 'invoice' && FROM_ORDER) {
+                doc = (await S.get('/Sales/BuildInvoiceFromOrder', { orderId: FROM_ORDER })).data;
+            } else if (TYPE === 'return' && FROM_INVOICE) {
+                doc = (await S.get('/Sales/BuildReturnFromInvoice', { invoiceId: FROM_INVOICE })).data;
+            } else {
+                doc = { CustomerID: PRE_CUSTOMER || '', Lines: [], HeaderDiscountAmount: 0, ShippingCharge: 0, OrganizationID: lk.organizations[0]?.OrganizationID };
+            }
+        } catch (e) { S.toast(e.message); doc = { Lines: [] }; }
+
+        S.set('CustomerID', doc.CustomerID);
+        S.set('DocDate', S.iso(doc[L.date] || new Date()));
+        ['ValidUntil', 'ExpectedDeliveryDate', 'DueDate'].forEach(k => S.set(k, doc[k] ? S.iso(doc[k]) : ''));
+        ['SalespersonID', 'CustomerPONumber', 'Notes', 'Terms', 'Reason', 'HeaderDiscountAmount', 'ShippingCharge'].forEach(k => S.set(k, doc[k]));
+        S.set('ReturnType', doc.ReturnType || 'GoodsReturn');
+        S.set('OrganizationID', doc.OrganizationID || lk.organizations[0]?.OrganizationID);
+        fillProjects(doc.ProjectID);
+        S.set('OrderRef', doc.OrderNumber || (doc.SalesOrderID ? '#' + doc.SalesOrderID : '(direct invoice)'));
+        lines = (doc.Lines || []).map(l => Object.assign({}, l));
+        if (!lines.length && !FROM_ORDER && !FROM_INVOICE) addLine(false);
+
+        const fromSource = (TYPE === 'invoice' && doc.SalesOrderID) || (TYPE === 'return' && doc.InvoiceID);
+        document.getElementById('CustomerID').disabled = !!fromSource;
+        if (fromSource) document.getElementById('lineHint').textContent = 'Lines come from the ' + (TYPE === 'invoice' ? 'sales order' : 'invoice') + '; quantities can be reduced.';
+
+        await customerChanged(true);
+        renderLines();
+    }
+
+    function fillProjects(selected) {
+        const org = S.val('OrganizationID');
+        document.getElementById('ProjectID').innerHTML = S.options(lk.projects.filter(p => String(p.OrganizationID) === String(org)), 'ProjectID', p => p.Name, selected);
+    }
+
+    async function customerChanged(initial) {
+        const id = S.val('CustomerID');
+        customer = null;
+        document.getElementById('custInfo').textContent = '';
+        if (!id) return;
+        try {
+            customer = (await S.get('/Sales/GetCustomer', { id })).data;
+            document.getElementById('custInfo').textContent =
+                `Terms ${customer.PaymentTermDays} days · Balance ${S.money(customer.Balance)}` + (customer.CreditLimit > 0 ? ` · Credit limit ${S.money(customer.CreditLimit)}` : '') + (customer.GroupName ? ` · ${customer.GroupName}` : '');
+            if (!initial && customer.SalespersonID) S.set('SalespersonID', customer.SalespersonID);
+            document.getElementById('ShippingAddressID').innerHTML = S.options(customer.Addresses.filter(a => a.AddressType === 'Shipping'), 'AddressID', a => a.FullAddress,
+                doc.ShippingAddressID || (customer.Addresses.find(a => a.AddressType === 'Shipping' && a.IsDefault) || {}).AddressID, '-- None --');
+            if (TYPE === 'invoice' && (!initial || !S.val('DueDate'))) dateChanged();
+            if (TYPE === 'return') {
+                const inv = (await S.get('/Sales/GetDocuments', { type: 'invoice', customerId: id })).data.filter(i => ['Posted', 'PartiallyPaid', 'Paid'].includes(i.Status));
+                document.getElementById('InvoiceID').innerHTML = S.options(inv, 'InvoiceID', i => `${i.InvoiceNumber} (${S.fmtDate(i.InvoiceDate)}) ${S.money(i.TotalAmount)}`, doc.InvoiceID, '-- No invoice --');
+            }
+            if (!initial) for (let i = 0; i < lines.length; i++) if (lines[i].ProductID && !lockedFromSource(lines[i])) await priceLine(i);
+            renderLines();
+        } catch (e) { S.toast(e.message); }
+    }
+
+    function dateChanged() {
+        if (TYPE === 'invoice' && customer) {
+            const d = new Date(S.val('DocDate')); d.setDate(d.getDate() + (customer.PaymentTermDays || 0));
+            S.set('DueDate', S.iso(d));
+        }
+    }
+
+    async function invoiceChanged() {
+        const invId = S.val('InvoiceID');
+        if (!invId) { lines = lines.filter(l => !l.InvoiceDetailID); renderLines(); return; }
+        if (!confirm('Load the returnable lines of this invoice? Current lines will be replaced.')) return;
+        try {
+            const r = (await S.get('/Sales/BuildReturnFromInvoice', { invoiceId: invId })).data;
+            lines = r.Lines; S.set('OrganizationID', r.OrganizationID); fillProjects(r.ProjectID);
+            renderLines();
+        } catch (e) { S.toast(e.message); }
+    }
+
+    function addLine(render = true) {
+        lines.push({ ProductID: '', Description: '', Quantity: 1, UnitPrice: 0, DiscountPercent: 0, TaxPercent: 0 });
+        if (render) renderLines();
+    }
+
+    async function productChanged(i, productId) {
+        lines[i].ProductID = productId;
+        const p = lk.products.find(x => String(x.ProductID) === String(productId));
+        lines[i].Description = p ? p.ProductName : '';
+        lines[i].UnitOfMeasure = p ? p.UnitOfMeasure : '';
+        await priceLine(i);
+        renderLines();
+    }
+
+    async function priceLine(i) {
+        const l = lines[i];
+        if (!l.ProductID) return;
+        try {
+            const q = (await S.get('/Sales/GetPrice', { productId: l.ProductID, customerId: S.val('CustomerID'), quantity: l.Quantity || 1, date: S.val('DocDate') })).data;
+            l.UnitPrice = q.UnitPrice; l.DiscountPercent = q.DiscountPercent; l.TaxPercent = q.TaxPercent; l.PriceSource = q.Source;
+        } catch (e) { S.toast(e.message); }
+    }
+
+    async function qtyChanged(i, v) {
+        lines[i].Quantity = S.num(v);
+        if (!lockedFromSource(lines[i])) { await priceLine(i); renderLines(); } else totals();
+    }
+
+    function calc(l) {
+        const gross = S.round2(S.num(l.Quantity) * S.num(l.UnitPrice));
+        const disc = S.round2(gross * S.num(l.DiscountPercent) / 100);
+        const net = gross - disc;
+        const tax = S.round2(net * S.num(l.TaxPercent) / 100);
+        return { gross, disc, net, tax, total: net + tax };
+    }
+
+    function renderLines() {
+        const returnType = S.val('ReturnType');
+        const prodOpts = sel => S.options(lk.products, 'ProductID', p => `${p.ProductCode} - ${p.ProductName}`, sel, '-- Select product --');
+        document.getElementById('lines').innerHTML = lines.map((l, i) => {
+            const locked = lockedFromSource(l);
+            const priceLocked = TYPE === 'return' && l.InvoiceDetailID && returnType === 'GoodsReturn';
+            const c = calc(l);
+            return `<tr class="hover:bg-gray-50">
+                <td class="px-4 py-3">${locked ? `<div class="font-semibold text-gray-900">${S.esc(l.ProductCode || '')} ${S.esc(l.ProductName || '')}</div>` : `<select class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm outline-none" onchange="productChanged(${i}, this.value)">${prodOpts(l.ProductID)}</select>`}
+                    <input class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-xs mt-1 outline-none" placeholder="Description" value="${S.esc(l.Description)}" oninput="lines[${i}].Description=this.value" />
+                    ${l.PriceSource ? `<div class="text-xs text-gray-400 mt-1">${S.esc(l.PriceSource)}</div>` : ''}</td>
+                <td class="px-4 py-3 text-right"><input class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm outline-none text-right" type="number" min="0" step="0.001" value="${l.Quantity}" onchange="qtyChanged(${i}, this.value)" />
+                    <div class="text-xs text-gray-400 text-right mt-1">${S.esc(l.UnitOfMeasure || '')}</div></td>
+                <td class="px-4 py-3 text-right"><input class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm outline-none text-right" type="number" min="0" step="0.01" value="${l.UnitPrice}" ${priceLocked ? 'readonly' : ''} oninput="lines[${i}].UnitPrice=S.num(this.value);totals()" /></td>
+                <td class="px-4 py-3 text-right"><input class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm outline-none text-right" type="number" min="0" max="100" step="0.01" value="${l.DiscountPercent}" ${locked && TYPE === 'return' ? 'readonly' : ''} oninput="lines[${i}].DiscountPercent=S.num(this.value);totals()" /></td>
+                <td class="px-4 py-3 text-right"><input class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm outline-none text-right" type="number" min="0" max="100" step="0.01" value="${l.TaxPercent}" ${locked && TYPE === 'return' ? 'readonly' : ''} oninput="lines[${i}].TaxPercent=S.num(this.value);totals()" /></td>
+                <td class="px-4 py-3 text-right text-gray-900 font-medium" id="net${i}">${S.money(c.net)}</td>
+                <td class="px-4 py-3 text-right text-gray-600" id="tax${i}">${S.money(c.tax)}</td>
+                <td class="px-4 py-3 text-right font-semibold text-gray-900" id="tot${i}">${S.money(c.total)}</td>
+                <td class="px-4 py-3 text-center"><button class="text-red-500 hover:text-red-700 text-lg font-bold" onclick="lines.splice(${i},1);renderLines()">&times;</button></td>
+            </tr>`;
+        }).join('') || '<tr><td class="px-4 py-8 text-center text-gray-500" colspan="9">No lines.</td></tr>';
+        totals();
+    }
+
+    function totals() {
+        let sub = 0, ld = 0, tax = 0;
+        lines.forEach((l, i) => {
+            const c = calc(l); sub += c.gross; ld += c.disc; tax += c.tax;
+            const set = (id, v) => { const el = document.getElementById(id + i); if (el) el.textContent = S.money(v); };
+            set('net', c.net); set('tax', c.tax); set('tot', c.total);
+        });
+        const hd = TYPE === 'return' ? 0 : S.num(S.val('HeaderDiscountAmount'));
+        const ship = TYPE === 'return' ? 0 : S.num(S.val('ShippingCharge'));
+        document.getElementById('tSub').textContent = S.money(sub);
+        document.getElementById('tLineDisc').textContent = '-' + S.money(ld);
+        document.getElementById('tTax').textContent = S.money(tax);
+        document.getElementById('tTotal').textContent = S.money(sub - ld - hd + tax + ship);
+    }
+
+    // ---------------- VALIDATION LOGIC ----------------
+    function clearErrors() {
+        document.querySelectorAll('.err').forEach(el => { el.textContent = ''; el.classList.add('hidden'); el.classList.remove('show'); });
+        document.querySelectorAll('.inp.input-error').forEach(el => el.classList.remove('input-error'));
+        document.querySelectorAll('.border-red-500').forEach(el => el.classList.remove('border-red-500'));
+        document.querySelectorAll('[id^="err_"]').forEach(el => { el.textContent = ''; el.classList.add('hidden'); el.classList.remove('show'); });
+    }
+
+    function setError(field, msg) {
+        const el = document.getElementById('err_' + field);
+        if (el) {
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            el.classList.add('show');
+        }
+        const inp = document.getElementById(field);
+        if (inp) inp.classList.add('input-error', 'border-red-500');
+    }
+
+    function clearError(field) {
+        const el = document.getElementById('err_' + field);
+        if (el) { el.textContent = ''; el.classList.add('hidden'); el.classList.remove('show'); }
+        const inp = document.getElementById(field);
+        if (inp) inp.classList.remove('input-error', 'border-red-500');
+    }
+    // ---------------------------------------------------
+
+    async function save() {
+        clearErrors();
+        let isValid = true;
+
+        const customerId = S.val('CustomerID');
+        const docDate = S.val('DocDate');
+
+        // Basic validation
+        if (!customerId) { setError('CustomerID', 'Customer is required.'); isValid = false; }
+        if (!docDate) { setError('DocDate', 'Date is required.'); isValid = false; }
+
+        if (!lines.length || !lines.some(l => l.ProductID && l.Quantity > 0)) {
+            setError('Lines', 'Add at least one line with a product and quantity.');
+            isValid = false;
+        }
+
+        if (!isValid) return;
+
+        const m = Object.assign({}, doc);
+        delete m.Lines; delete m.Allocations;
+        m.CustomerID = customerId;
+        m[L.date] = docDate;
+        m.OrganizationID = S.val('OrganizationID'); m.ProjectID = S.val('ProjectID');
+        m.Notes = S.val('Notes');
+        m.Lines = lines.filter(l => l.ProductID).map(l => ({
+            ProductID: l.ProductID, Description: l.Description, Quantity: S.num(l.Quantity), UnitPrice: S.num(l.UnitPrice),
+            DiscountPercent: S.num(l.DiscountPercent), TaxPercent: S.num(l.TaxPercent),
+            SalesOrderDetailID: l.SalesOrderDetailID || null, InvoiceDetailID: l.InvoiceDetailID || null
+        })).filter(l => l.Quantity > 0);
+
+        if (TYPE !== 'return') {
+            m.SalespersonID = S.val('SalespersonID') || null;
+            m.HeaderDiscountAmount = S.num(S.val('HeaderDiscountAmount'));
+            m.ShippingCharge = S.num(S.val('ShippingCharge'));
+        }
+        if (TYPE === 'quotation') { m.ValidUntil = S.val('ValidUntil') || null; m.Terms = S.val('Terms'); }
+        if (TYPE === 'order') { m.ExpectedDeliveryDate = S.val('ExpectedDeliveryDate') || null; m.CustomerPONumber = S.val('CustomerPONumber'); m.ShippingAddressID = S.val('ShippingAddressID') || null; }
+        if (TYPE === 'invoice') { m.DueDate = S.val('DueDate') || null; m.CustomerPONumber = S.val('CustomerPONumber'); }
+        if (TYPE === 'return') { m.ReturnType = S.val('ReturnType'); m.Reason = S.val('Reason'); m.InvoiceID = S.val('InvoiceID') || null; }
+
+        const url = { quotation: '/Sales/SaveQuotation', order: '/Sales/SaveOrder', invoice: '/Sales/SaveInvoice', return: '/Sales/SaveReturn' }[TYPE];
+        const res = await S.post(url, m);
+
+        if (S.result(res)) {
+            location.href = `/Sales/DocumentView?type=${TYPE}&id=${res.data}`;
+        } else {
+            // Handle backend validation errors if any
+            if (res.errors) {
+                Object.keys(res.errors).forEach(k => {
+                    setError(k, Array.isArray(res.errors[k]) ? res.errors[k][0] : res.errors[k]);
+                });
+            }
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+</script>

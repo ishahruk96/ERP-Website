@@ -1,0 +1,186 @@
+﻿@model ERP.Common.Models.AccountHead
+@{
+    ViewBag.Title = "Create Account Head";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="max-w-3xl mx-auto p-6">
+    <div class="mb-6">
+        <h2 class="text-3xl font-bold text-gray-800 mb-6">@ViewBag.Title</h2>
+        <p class="text-gray-600 mt-2">Add a new account head to the system</p>
+    </div>
+
+    <!-- Alert Message Section -->
+    @if (!string.IsNullOrEmpty(ViewBag.ErrorMessage))
+    {
+        <div id="alert-box" class="mb-4 flex items-center justify-between bg-red-100 border border-red-300 text-red-800 px-4 py-3 rounded-lg relative">
+            <span>@ViewBag.ErrorMessage</span>
+            <button type="button" id="alert-close" class="text-red-600 hover:text-red-800 ml-4">✕</button>
+        </div>
+    }
+    else if (!string.IsNullOrEmpty(ViewBag.SuccessMessage))
+    {
+        <div id="alert-box" class="mb-4 flex items-center justify-between bg-green-100 border border-green-300 text-green-800 px-4 py-3 rounded-lg relative">
+            <span>@ViewBag.SuccessMessage</span>
+            <button type="button" id="alert-close" class="text-green-600 hover:text-green-800 ml-4">✕</button>
+        </div>
+    }
+
+    <div class="bg-white rounded-lg shadow-md p-6 [border:1px_solid_#0000001c]">
+
+        @using (Html.BeginForm("HeadCreate", "Account", FormMethod.Post, new { id = "accountHeadForm", @class = "space-y-6", novalidate = "novalidate" }))
+        {
+            @Html.AntiForgeryToken()
+
+            <!-- Head Name -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Head Name <span class="text-red-500">*</span></label>
+                @Html.TextBoxFor(m => m.HeadName, new
+                {
+                    @class = "w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition duration-150",
+                    placeholder = "Enter head name",
+                    id = "HeadName"
+                })
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="HeadName"></p>
+            </div>
+
+            <!-- Account Type -->
+            <div>
+                <label for="account-type" class="block text-sm font-medium text-gray-700 mb-2">Account Type <span class="text-red-500">*</span></label>
+                <select id="account-type"
+                        name="AccountTypeID"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition duration-150 bg-white">
+                    <option value="">-- Select one --</option>
+                </select>
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="AccountTypeID"></p>
+            </div>
+
+            <!-- Description -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                @Html.TextAreaFor(m => m.Description, new
+                {
+                    rows = "4",
+                    @class = "w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition duration-150 resize-vertical",
+                    placeholder = "Enter description (optional)",
+                    id = "Description"
+                })
+                <p class="text-red-500 text-sm mt-1 hidden" data-valmsg-for="Description"></p>
+            </div>
+
+            <!-- Buttons -->
+            <div class="md:col-span-2 flex gap-2 pt-4">
+                <button type="submit"
+                        class="bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Save
+                </button>
+                <a href="@Url.Action("HeadList", "Account")"
+                   class="bg-gray-500 hover:bg-gray-600 text-white font-semibold px-6 py-2 rounded-md transition">
+                    Cancel
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Load Account Types via AJAX
+            $.getJSON('@Url.Action("GetAllType", "Account")', function (response) {
+                const ddlType = $('#account-type');
+                ddlType.empty();
+                ddlType.append($('<option>', { value: '', text: '-- Select one --' }));
+
+                const data = response.data || response.Data || response;
+                if (Array.isArray(data)) {
+                    $.each(data, function (i, item) {
+                        const id = item.AccountTypeID || item.accountTypeID || item.ID || item.id;
+                        const name = item.TypeName || item.typeName || item.Name || item.name;
+                        if (id && name) {
+                            ddlType.append($('<option>', {
+                                value: id,
+                                text: name
+                            }));
+                        }
+                    });
+                } else {
+                    console.error('Invalid data format from API', data);
+                }
+            }).fail(function(jqXHR, textStatus, errorThrown) {
+                console.error('Error loading account types:', textStatus, errorThrown);
+            });
+
+            // Close alert box
+            $(document).on("click", "#alert-close", function () {
+                $("#alert-box").fadeOut(300);
+            });
+
+            // Check for success message and redirect after delay
+            var successMessage = '@Html.Raw(ViewBag.SuccessMessage)';
+            if (successMessage && successMessage.includes('successfully')) {
+                setTimeout(function() {
+                    window.location.href = '@Url.Action("HeadList", "Account")';
+                }, 1500); // 1.5 seconds delay
+            }
+
+            // ====== Validation Helpers ======
+            function setError(fieldName, message) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text(message).removeClass('hidden');
+            }
+
+            function clearError(fieldName) {
+                const $msg = $(`[data-valmsg-for="${fieldName}"]`);
+                $msg.text('').addClass('hidden');
+            }
+
+            function validateForm() {
+                let isValid = true;
+
+                // Clear all first
+                ['HeadName', 'AccountTypeID'].forEach(clearError);
+
+                const headName = $('#HeadName').val();
+                if (!headName || !headName.trim()) {
+                    setError('HeadName', 'Head Name is required.');
+                    isValid = false;
+                }
+
+                const accountTypeId = $('#account-type').val();
+                if (!accountTypeId) {
+                    setError('AccountTypeID', 'Account Type is required.');
+                    isValid = false;
+                }
+
+                return isValid;
+            }
+
+            // Clear error on input/change
+            $('#HeadName').on('input change', function () {
+                clearError('HeadName');
+            });
+
+            $('#account-type').on('change', function () {
+                clearError('AccountTypeID');
+            });
+
+            $('#Description').on('input change', function () {
+                clearError('Description');
+            });
+
+            // Form submit validation
+            $('#accountHeadForm').on('submit', function (e) {
+                if (!validateForm()) {
+                    e.preventDefault();
+                    return false;
+                }
+            });
+        });
+    </script>
+}
+<style>
+    input, select, textarea {
+        max-width: 100%;
+    }
+</style>
